@@ -1,4 +1,5 @@
 import { Entity } from './Entity.js';
+import { Enemy } from './Enemy.js';
 import { CelSpriteAtlas } from '../render/CelSpriteAtlas.js';
 import { formatControlPrompts } from '../utils/textFormatter.js';
 
@@ -179,6 +180,7 @@ export class InteractableProp extends Entity {
       case 'broken_statue': return { w: 64, h: 80 };
       case 'rusted_greatsword': return { w: 48, h: 56 };
       case 'runic_obelisk': return { w: 56, h: 88 };
+      case 'watchtower': return { w: 64, h: 120 };
       case 'world_portal': return { w: 76, h: 76 };
       case 'elemental_brazier': return { w: 44, h: 52 };
       case 'root_totem': return { w: 48, h: 64 };
@@ -275,6 +277,13 @@ export class InteractableProp extends Entity {
         this.tags.push('interactable');
         this.tags.push('runic_resonator');
         this.hitbox = { offsetX: 12, offsetY: 60, width: 32, height: 22 };
+        break;
+
+      case 'watchtower':
+        this.tags.push('solid');
+        this.tags.push('interactable');
+        this.tags.push('watchtower');
+        this.hitbox = { offsetX: 10, offsetY: 82, width: 44, height: 32 };
         break;
 
       case 'world_portal':
@@ -1019,6 +1028,18 @@ export class InteractableProp extends Entity {
         }
       }
       if (context && context.camera) context.camera.shake(0.38, 0.25);
+
+      // Al despertar Raíces, Embestida o Éter (excluye Fuego), invocar un retador espejo del nuevo poder
+      if (displayElem !== 'Fuego' && !this._rivalSpawned) {
+        this._rivalSpawned = true;
+        Enemy.spawnMirrorRivalForElement(
+          displayElem,
+          this.pos.x + this.width * 0.5,
+          this.pos.y + this.height * 0.5,
+          context
+        );
+      }
+
       return `¡El Núcleo de ${displayElem} se funde con el Guantelete!`;
     }
 
@@ -1176,6 +1197,62 @@ export class InteractableProp extends Entity {
         : `¡Has consagrado y equipado ${unlockedName}! Revisa el Arsenal [I] cuando quieras.`;
     }
 
+    if (this.propType === 'watchtower') {
+      const isMobile = this._isMobileSession(context);
+      if (!this.isActivated) {
+        this.isActivated = true;
+        const towerEssence = this.essenceReward > 0 ? this.essenceReward : 4;
+        if (context && context.skillTreeManager) {
+          context.skillTreeManager.addEssence(towerEssence);
+        } else if (stateManager) {
+          const curEssence = stateManager.get('player_essence') ?? 0;
+          stateManager.set('player_essence', curEssence + towerEssence);
+        }
+        if (context && context.minimapRenderer && typeof context.minimapRenderer.revealAroundWorldPos === 'function') {
+          context.minimapRenderer.revealAroundWorldPos(
+            this.pos.x + this.width * 0.5,
+            this.pos.y + this.height * 0.5,
+            36
+          );
+        }
+        if (stateManager && context && context.progressionManager && typeof context.progressionManager.registerLinkEvent === 'function') {
+          const wId = stateManager.get('current_world');
+          if (wId) {
+            context.progressionManager.registerLinkEvent(wId, this.propId, context, {
+              x: this.pos.x + this.width * 0.5,
+              y: this.pos.y + 40
+            });
+          }
+        }
+        if (context && context.audioManager) {
+          if (typeof context.audioManager.playRunicResonance === 'function') {
+            context.audioManager.playRunicResonance();
+          } else if (typeof context.audioManager.playParry === 'function') {
+            context.audioManager.playParry();
+          }
+        }
+        if (context && context.vfxRenderer) {
+          if (typeof context.vfxRenderer.spawnCoreAwakening === 'function') {
+            context.vfxRenderer.spawnCoreAwakening(this.pos.x + this.width * 0.5, this.pos.y + 24, this.runeColor || '#D4A349');
+          } else {
+            context.vfxRenderer.spawnImpact('parry_spark', this.pos.x + this.width * 0.5, this.pos.y + 24, { radius: 36, duration: 0.45 });
+          }
+        }
+        if (context && context.camera) {
+          context.camera.shake(0.22, 0.14);
+        }
+        return formatControlPrompts(
+          `${this.label || 'Atalaya Vigía'} sincronizada (+${towerEssence} Esencia). Sector completo cartografiado: pulsa [M] o toca el Minimapa para ver el Mapa Completo.`,
+          isMobile
+        );
+      }
+      if (context && typeof context.openWorldMap === 'function') {
+        context.openWorldMap();
+        return null;
+      }
+      return formatControlPrompts('Atalaya sincronizada: abre el Mapa Regional Completo con [M] o tocando el Minimapa.', isMobile);
+    }
+
     if (this.propType === 'root_totem') {
       return this.isActivated
         ? 'El tótem silvestre resuena con tus raíces.'
@@ -1317,6 +1394,17 @@ export class InteractableProp extends Entity {
         ctx.globalAlpha = pulse;
         ctx.fillStyle = this.runeColor;
         ctx.fillRect(x + 12, y + 16, 32, 42);
+        ctx.restore();
+      }
+    } else if (this.propType === 'watchtower') {
+      const spr = CelSpriteAtlas.getWatchtowerSprite(this.biomeTint, this.isActivated || this.playerNearby);
+      if (spr) ctx.drawImage(spr, x, y);
+      if (this.isActivated || this.playerNearby) {
+        const pulse = (this.isActivated ? 0.28 : 0.16) + Math.sin(this.animClock * 1.5) * 0.10;
+        ctx.save();
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = this.runeColor || '#D4A349';
+        ctx.fillRect(x + 22, y + 12, 20, 12);
         ctx.restore();
       }
     } else if (this.propType === 'world_portal') {
@@ -1487,15 +1575,17 @@ export class InteractableProp extends Entity {
       }
       ctx.restore();
 
-      const orbSprite = CelSpriteAtlas.getOrBake(orbKey, 24, 24, (octx) => {
+      const orbSprite = CelSpriteAtlas.getOrBake(`${orbKey}_centered`, 24, 24, (octx) => {
         CelSpriteAtlas._inkEllipse(octx, 12, 12, 9, 9, orbMain, '#050811', 1);
         octx.fillStyle = orbHi;
-        octx.fillRect(7, 7, 7, 7);
+        octx.fillRect(8, 8, 8, 8);
         octx.fillStyle = '#fef08a';
-        octx.fillRect(9, 8, 4, 4);
+        octx.fillRect(10, 10, 4, 4);
+        octx.fillStyle = '#ffffff';
+        octx.fillRect(11, 10, 2, 2);
       });
       const floatY = Math.round(y + 6 + Math.sin(this.animClock * 1.4) * 3);
-      ctx.drawImage(orbSprite, Math.round(x + 16), floatY);
+      ctx.drawImage(orbSprite, Math.round(x + (this.width - 24) * 0.5), floatY);
     }
   }
 
@@ -1621,6 +1711,7 @@ export class InteractableProp extends Entity {
     else if (this.propType === 'broken_statue') action = 'ESTATUA';
     else if (this.propType === 'rusted_greatsword') action = 'ESPADÓN';
     else if (this.propType === 'runic_obelisk') action = 'OBELISCO';
+    else if (this.propType === 'watchtower') action = this.isActivated ? 'MAPA' : 'ATALAYA';
     else if (this.propType === 'weapon_shrine') action = 'RELICARIO';
     else if (this.propType === 'runic_gate') action = 'SELLADO';
     else if (this.propType === 'root_totem') action = 'TÓTEM';

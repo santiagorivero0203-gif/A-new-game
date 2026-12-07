@@ -115,15 +115,35 @@ export class Camera {
 
   /**
    * Calcula el zoom entero y las dimensiones lógicas nativas pixel-art (`logicalWidth` x `logicalHeight`)
-   * adaptándose tanto a 16:9 como a 9:16 frente a la base de 270 px para obtener cuadrícula 1:1 sin borrosidad.
+   * adaptándose tanto a 16:9 como a 9:16 frente a la base de 320 px, evitando zoom-out extremo
+   * que exponga regiones vacías del mapa al alejar el zoom del navegador (20%-80%).
    */
   updatePixelPerfectZoom() {
+    const vw = this.viewportWidth || 960;
+    const vh = this.viewportHeight || 540;
+    const isPortrait = vh > vw;
     const baseMinAxis = 320;
-    const minViewportAxis = Math.min(this.viewportWidth || 960, this.viewportHeight || 540);
-    this.zoom = Math.max(2, Math.round(minViewportAxis / baseMinAxis));
-    this.logicalWidth = Math.ceil((this.viewportWidth || 960) / this.zoom);
-    this.logicalHeight = Math.ceil((this.viewportHeight || 540) / this.zoom);
-    // Escala interna entera del canvas: usa 1x (nativa pixel-art ultra rápida ~230k px) o 2x solo en viewports pequeños
+    const minViewportAxis = Math.min(vw, vh);
+
+    // Tope máximo de área lógica visible: 640x360 en escritorio (32x18 -> 20x11 tiles máx)
+    const maxLogicalW = isPortrait ? 420 : 640;
+    const maxLogicalH = isPortrait ? 720 : 360;
+    const minZoomForCap = Math.ceil(Math.max(vw / maxLogicalW, vh / maxLogicalH));
+
+    let nextZoom = Math.max(2, minZoomForCap, Math.round(minViewportAxis / baseMinAxis));
+
+    // En zoom-in del navegador (120%-150%) sobre escritorio, conservar al menos 440px lógicos horizontales
+    if (!isPortrait && vw >= 640 && (vw / nextZoom) < 440) {
+      const clampedZoom = Math.floor(vw / 440);
+      if (clampedZoom >= minZoomForCap && clampedZoom >= 2) {
+        nextZoom = clampedZoom;
+      }
+    }
+
+    this.zoom = nextZoom;
+    this.logicalWidth = Math.ceil(vw / this.zoom);
+    this.logicalHeight = Math.ceil(vh / this.zoom);
+    // Escala interna entera del canvas: usa 1x (nativa pixel-art ultra rápida) o 2x en viewports compactos
     const twoXArea = (this.logicalWidth * 2) * (this.logicalHeight * 2);
     this.canvasScale = (twoXArea <= 420000 && this.zoom >= 2) ? 2 : 1;
   }
@@ -345,7 +365,8 @@ export class Camera {
     ctx.save();
     const cw = (ctx.canvas && ctx.canvas.width) ? ctx.canvas.width : this.logicalWidth;
     const ch = (ctx.canvas && ctx.canvas.height) ? ctx.canvas.height : this.logicalHeight;
-    const scale = (this.canvasScale || 1) * (1 + (this.zoomBoost || 0));
+    // Escala estrictamente entera (`canvasScale`) para conservar píxeles 1:1 nítidos sin deformación fraccional
+    const scale = this.canvasScale || 1;
     const tx = Math.round(cw * 0.5 - (this.pos.x + this.shakeOffset.x) * scale);
     const ty = Math.round(ch * 0.5 - (this.pos.y + this.shakeOffset.y) * scale);
     ctx.translate(tx, ty);

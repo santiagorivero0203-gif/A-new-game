@@ -10,36 +10,161 @@
   "biome": "ash_caldera",
   "layoutPreset": "ash_caldera",
   "weather": "embers",
-  "cols": 80,
-  "rows": 50,
+  "cols": 116,
+  "rows": 56,
   "tileSize": 32,
   "startDormant": false,
   "enableStealth": false,
   "ambientColor": "rgba(38, 18, 28, 0.36)",
-  "initialObjective": "Cruza el Paso Norte de Géiseres para reclamar el Núcleo Cinético y luego libera Bastión Forjaceniza",
-  "playerSpawn": { "x": 224, "y": 620 },
+  "initialObjective": "Cruza el Paso Norte de Géiseres para reclamar el Núcleo Cinético y libera Bastión Forjaceniza",
+  "playerSpawn": {
+    "x": 312,
+    "y": 608
+  },
   "spawnPoints": [
-    { "id": "default", "label": "Acantilado de Ceniza", "x": 224, "y": 620 },
-    { "id": "east_crucible", "label": "Gran Crisol", "x": 2128, "y": 656 }
+    {
+      "id": "default",
+      "label": "Acantilado Oeste",
+      "x": 208,
+      "y": 624
+    },
+    {
+      "id": "eastern_foundry",
+      "label": "Foso de Escoria",
+      "x": 2144,
+      "y": 624
+    }
   ],
-  "arenaCenter": { "x": 2220, "y": 672 },
+  "arenaCenter": {
+    "x": 3184,
+    "y": 624
+  },
   "perimeterConfig": null,
   "corridorZones": [
-    { "id": "m3_geyser_canyon", "x": 544, "y": 244, "width": 544, "height": 116, "label": "Cañón Norte de Géiseres" },
-    { "id": "m3_magma_bridge", "x": 1168, "y": 592, "width": 256, "height": 96, "label": "Puente Estrecho de Magma" }
+    {
+      "id": "m3_north_lava_bridge",
+      "x": 1152,
+      "y": 256,
+      "width": 128,
+      "height": 96,
+      "label": "Puente del Yunque"
+    },
+    {
+      "id": "m3_crucible_bridge",
+      "x": 1216,
+      "y": 596,
+      "width": 352,
+      "height": 84,
+      "label": "Puente de Hierro al Crisol"
+    },
+    {
+      "id": "m3_foundry_north_span",
+      "x": 2112,
+      "y": 352,
+      "width": 96,
+      "height": 160,
+      "label": "Pasarela del Bastión Norte"
+    },
+    {
+      "id": "m3_crucible_outer_span",
+      "x": 2656,
+      "y": 596,
+      "width": 224,
+      "height": 84,
+      "label": "Viaducto de Obsidiana"
+    }
   ],
   "solidColliders": [],
   "stealthZones": [],
   "lights": [
-    { "x": 224, "y": 620, "radius": 185, "color": "#f97316", "intensity": 0.72, "flickerSpeed": 2.8 },
-    { "x": 800, "y": 300, "radius": 240, "color": "#fb923c", "intensity": 0.78, "flickerSpeed": 3.2 },
-    { "x": 1472, "y": 288, "radius": 245, "color": "#38bdf8", "intensity": 0.82, "flickerSpeed": 2.4 },
-    { "x": 832, "y": 624, "radius": 310, "color": "#fbbf24", "intensity": 0.74, "flickerSpeed": 2.3 },
-    { "x": 800, "y": 1152, "radius": 240, "color": "#ea580c", "intensity": 0.76, "flickerSpeed": 3.1 },
-    { "x": 224, "y": 1120, "radius": 185, "color": "#fbbf24", "intensity": 0.74, "flickerSpeed": 2.6 },
-    { "x": 1600, "y": 640, "radius": 250, "color": "#ef4444", "intensity": 0.78, "flickerSpeed": 3.0 },
-    { "x": 2220, "y": 672, "radius": 310, "color": "#ef4444", "intensity": 0.82, "flickerSpeed": 3.4 },
-    { "x": 2400, "y": 660, "radius": 195, "color": "#c084fc", "intensity": 0.78, "flickerSpeed": 2.0 }
+    {
+      "x": 208,
+      "y": 624,
+      "radius": 185,
+      "color": "#f97316",
+      "intensity": 0.72,
+      "flickerSpeed": 2.8
+    },
+    {
+      "x": 800,
+      "y": 292,
+      "radius": 240,
+      "color": "#fb923c",
+      "intensity": 0.78,
+      "flickerSpeed": 3.2
+    },
+    {
+      "x": 1392,
+      "y": 272,
+      "radius": 245,
+      "color": "#38bdf8",
+      "intensity": 0.82,
+      "flickerSpeed": 2.4
+    },
+    {
+      "x": 848,
+      "y": 624,
+      "radius": 310,
+      "color": "#fbbf24",
+      "intensity": 0.74,
+      "flickerSpeed": 2.3
+    },
+    {
+      "x": 1312,
+      "y": 1152,
+      "radius": 250,
+      "color": "#ea580c",
+      "intensity": 0.78,
+      "flickerSpeed": 3.1
+    },
+    {
+      "x": 224,
+      "y": 1168,
+      "radius": 185,
+      "color": "#fbbf24",
+      "intensity": 0.74,
+      "flickerSpeed": 2.6
+    },
+    {
+      "x": 1824,
+      "y": 540,
+      "radius": 225,
+      "color": "#f97316",
+      "intensity": 0.74,
+      "flickerSpeed": 2.3
+    },
+    {
+      "x": 2144,
+      "y": 240,
+      "radius": 255,
+      "color": "#38bdf8",
+      "intensity": 0.78,
+      "flickerSpeed": 2.2
+    },
+    {
+      "x": 2144,
+      "y": 1280,
+      "radius": 255,
+      "color": "#fb923c",
+      "intensity": 0.74,
+      "flickerSpeed": 2.5
+    },
+    {
+      "x": 3184,
+      "y": 624,
+      "radius": 330,
+      "color": "#ef4444",
+      "intensity": 0.82,
+      "flickerSpeed": 3.1
+    },
+    {
+      "x": 3504,
+      "y": 624,
+      "radius": 210,
+      "color": "#c084fc",
+      "intensity": 0.78,
+      "flickerSpeed": 2
+    }
   ],
   "props": [
     {
@@ -49,18 +174,26 @@
       "targetSpawnId": "east_sanctuary",
       "worldLabel": "Pantano de Esporas",
       "portalColor": "#2dd4bf",
-      "x": 140,
-      "y": 548
+      "x": 170,
+      "y": 586
     },
-    { "id": "m3_basalt_outcrop_w", "propType": "cliff_rock", "x": 168, "y": 448 },
-    { "id": "m3_basalt_outcrop_ne", "propType": "cliff_rock", "x": 1356, "y": 212 },
-    { "id": "m3_basalt_outcrop_e1", "propType": "cliff_rock", "x": 2292, "y": 476 },
-    { "id": "m3_basalt_outcrop_e2", "propType": "cliff_rock", "x": 2292, "y": 836 },
+    {
+      "id": "m3_basalt_outcrop_w",
+      "propType": "cliff_rock",
+      "x": 176,
+      "y": 436
+    },
+    {
+      "id": "m3_basalt_outcrop_ne",
+      "propType": "cliff_rock",
+      "x": 1276,
+      "y": 188
+    },
     {
       "id": "ash_shortcut_barrier",
       "propType": "kinetic_barrier",
       "label": "Muralla de Basalto (Atajo)",
-      "x": 444,
+      "x": 456,
       "y": 606
     },
     {
@@ -68,7 +201,7 @@
       "propType": "kinetic_barrier",
       "label": "Sello de Basalto del Paso Norte",
       "x": 800,
-      "y": 416
+      "y": 412
     },
     {
       "id": "m3_geyser_north_1",
@@ -77,7 +210,7 @@
       "cycleTime": 3.6,
       "activeTime": 0.75,
       "hazardRadius": 40,
-      "phaseOffset": 0.0,
+      "phaseOffset": 0,
       "x": 620,
       "y": 292
     },
@@ -109,14 +242,14 @@
       "grantsElement": "Embestida",
       "essenceReward": 20,
       "label": "Núcleo Cinético",
-      "x": 1444,
-      "y": 248
+      "x": 1364,
+      "y": 238
     },
     {
       "id": "m3_broken_statue",
       "propType": "broken_statue",
-      "x": 736,
-      "y": 540,
+      "x": 740,
+      "y": 532,
       "biomeTint": "ash",
       "loreTitle": "Coloso de Bastión Forjaceniza",
       "loreText": "Aquí se templó el engarce cinético del Guantelete antes de que la caldera despertara con furia.",
@@ -125,7 +258,7 @@
     {
       "id": "m3_runic_obelisk",
       "propType": "runic_obelisk",
-      "x": 804,
+      "x": 820,
       "y": 728,
       "runeColor": "#fb923c",
       "loreTitle": "Obelisco del Crisol",
@@ -137,7 +270,7 @@
       "propType": "kinetic_pillar",
       "label": "Pilar del Bastión",
       "runeColor": "#38bdf8",
-      "x": 808,
+      "x": 816,
       "y": 608
     },
     {
@@ -155,9 +288,14 @@
       "label": "Pilar Sur de la Fragua",
       "runeColor": "#38bdf8",
       "x": 912,
-      "y": 1116
+      "y": 1120
     },
-    { "id": "m3_secret_rock_n", "propType": "cliff_rock", "x": 416, "y": 1068 },
+    {
+      "id": "m3_secret_rock_n",
+      "propType": "cliff_rock",
+      "x": 416,
+      "y": 1068
+    },
     {
       "id": "ash_secret_barrier",
       "propType": "kinetic_barrier",
@@ -170,75 +308,199 @@
       "propType": "weapon_shrine",
       "grantsWeapon": "forge_claymore",
       "label": "Temple de Magma del Alba",
-      "x": 224,
-      "y": 1120
+      "x": 212,
+      "y": 1134
     },
     {
       "id": "m3_east_gate",
       "propType": "runic_gate",
-      "sealedBy": ["forge_pillar_a", "forge_pillar_b", "miniboss_m3"],
+      "sealedBy": [
+        "forge_pillar_a",
+        "forge_pillar_b",
+        "miniboss_m3"
+      ],
       "runeColor": "#38bdf8",
       "label": "Compuerta del Crisol",
-      "sealedHint": "Activa ambos Pilares Cinéticos y derrota al Alcaide de Magma.",
-      "x": 1852,
+      "sealedHint": "Activa ambos Pilares Cinéticos y derrota al Alcaide de Magma en la cámara del sureste.",
+      "x": 1528,
       "y": 602
     },
-    { "id": "m3_sanctuary_altar", "propType": "sanctuary_altar", "x": 2080, "y": 504 },
-    { "id": "m3_horde_totem", "propType": "horde_totem", "x": 2080, "y": 808 },
+    {
+      "id": "m3_sanctuary_altar",
+      "propType": "sanctuary_altar",
+      "x": 2992,
+      "y": 484,
+      "biomeTint": "ash",
+      "label": "Altar de Escoria Ardiente"
+    },
+    {
+      "id": "m3_horde_totem",
+      "propType": "horde_totem",
+      "x": 3000,
+      "y": 780,
+      "label": "Estela del Gran Crisol"
+    },
     {
       "id": "m3_geyser_arena_1",
       "propType": "hazard_vent",
       "hazardKind": "magma_geyser",
-      "cycleTime": 4.0,
-      "activeTime": 0.72,
-      "hazardRadius": 40,
-      "phaseOffset": 0.5,
-      "x": 2168,
-      "y": 568
+      "x": 3120,
+      "y": 484,
+      "cycleTime": 3.4,
+      "activeTime": 0.85,
+      "hazardRadius": 46,
+      "phaseOffset": 0.8,
+      "label": "Géiser del Crisol"
     },
     {
       "id": "m3_geyser_arena_2",
       "propType": "hazard_vent",
       "hazardKind": "magma_geyser",
-      "cycleTime": 4.0,
-      "activeTime": 0.72,
-      "hazardRadius": 40,
+      "x": 3260,
+      "y": 760,
+      "cycleTime": 3.4,
+      "activeTime": 0.85,
+      "hazardRadius": 46,
       "phaseOffset": 2.3,
-      "x": 2268,
-      "y": 768
+      "label": "Fosa Volcánica"
     },
     {
       "id": "m3_portal_to_astral",
       "propType": "world_portal",
+      "x": 3466,
+      "y": 586,
+      "portalColor": "#c084fc",
       "targetWorld": "astral_citadel",
       "targetSpawnId": "default",
       "worldLabel": "Ciudadela Astral",
-      "portalColor": "#c084fc",
-      "sealedBy": ["boss_m3"],
-      "sealedHint": "El Coloso de la Fragua custodia el pasaje astral tras el Crisol.",
-      "x": 2384,
-      "y": 636
+      "sealedBy": [
+        "boss_m3"
+      ],
+      "sealedHint": "Sello del Crisol: derrota al Coloso de la Fragua para ascender a la Ciudadela."
+    },
+    {
+      "id": "m3_watchtower_west",
+      "propType": "watchtower",
+      "x": 1792,
+      "y": 486,
+      "biomeTint": "ash_caldera",
+      "runeColor": "#f97316",
+      "essenceReward": 5,
+      "label": "Atalaya de la Fundición Oeste"
+    },
+    {
+      "id": "m3_watchtower_north",
+      "propType": "watchtower",
+      "x": 2112,
+      "y": 170,
+      "biomeTint": "ash_caldera",
+      "runeColor": "#38bdf8",
+      "essenceReward": 6,
+      "label": "Atalaya del Bastión de Escoria"
+    },
+    {
+      "id": "m3_watchtower_south",
+      "propType": "watchtower",
+      "x": 2112,
+      "y": 1210,
+      "biomeTint": "ash_caldera",
+      "runeColor": "#fb923c",
+      "essenceReward": 6,
+      "label": "Atalaya de la Bóveda Sur"
+    },
+    {
+      "id": "forge_pillar_c",
+      "propType": "kinetic_pillar",
+      "x": 2224,
+      "y": 236,
+      "runeColor": "#38bdf8",
+      "essenceReward": 5,
+      "label": "Pilar Cinético del Bastión Norte"
+    },
+    {
+      "id": "m3_outer_obelisk",
+      "propType": "runic_obelisk",
+      "x": 1810,
+      "y": 1280,
+      "biomeTint": "ash",
+      "runeColor": "#fb923c",
+      "essenceReward": 5,
+      "label": "Estela de la Fragua Exterior",
+      "loreTitle": "Manual del Viaducto",
+      "loreText": "Golpea el Pilar Cinético del Bastión Norte con Embestida [Clic Der / K] para descender los sellos del Viaducto al Crisol."
+    },
+    {
+      "id": "m3_citadel_gate",
+      "propType": "runic_gate",
+      "x": 2776,
+      "y": 602,
+      "biomeTint": "ash",
+      "runeColor": "#38bdf8",
+      "sealedBy": [
+        "forge_pillar_c"
+      ],
+      "sealedHint": "Viaducto del Crisol sellado. Golpea el Pilar Cinético del Bastión Norte con Embestida [Clic Der / K]."
+    },
+    {
+      "id": "m3_frontier_geyser_1",
+      "propType": "hazard_vent",
+      "hazardKind": "magma_geyser",
+      "x": 2340,
+      "y": 520,
+      "cycleTime": 3.6,
+      "activeTime": 0.85,
+      "hazardRadius": 42,
+      "phaseOffset": 0.5,
+      "label": "Respiradero del Foso"
     }
   ],
   "entities": [
-    { "type": "house", "biome": "ash_caldera", "buildingType": "cottage", "label": "Barracón de Ceniza", "x": 564, "y": 472 },
-    { "type": "house", "biome": "ash_caldera", "buildingType": "forge", "label": "Gran Fragua Forjaceniza", "x": 924, "y": 472 },
-    { "type": "house", "biome": "ash_caldera", "buildingType": "alchemist", "label": "Alambique Ígneo", "x": 564, "y": 696 },
-    { "type": "house", "biome": "ash_caldera", "buildingType": "civic", "label": "Salón del Yunque", "x": 924, "y": 696 },
+    {
+      "type": "house",
+      "biome": "ash_caldera",
+      "buildingType": "cottage",
+      "label": "Barracón de Ceniza",
+      "x": 580,
+      "y": 464
+    },
+    {
+      "type": "house",
+      "biome": "ash_caldera",
+      "buildingType": "forge",
+      "label": "Gran Fragua Forjaceniza",
+      "x": 944,
+      "y": 464
+    },
+    {
+      "type": "house",
+      "biome": "ash_caldera",
+      "buildingType": "alchemist",
+      "label": "Alambique Ígneo",
+      "x": 580,
+      "y": 696
+    },
+    {
+      "type": "house",
+      "biome": "ash_caldera",
+      "buildingType": "civic",
+      "label": "Salón del Yunque",
+      "x": 944,
+      "y": 696
+    },
     {
       "type": "npc",
       "id": "valerio_m3_npc",
       "name": "Valerio el Explorador",
       "variant": "valerio",
       "role": "sage",
-      "x": 276,
-      "y": 556,
+      "x": 340,
+      "y": 552,
       "dialogues": {
         "highKarma": "Volver a encontrarte aquí da ánimos, Santi. El puente norte conduce al Yunque del Núcleo Cinético.",
         "lowKarma": "Santi... La caldera devora a quienes confían solo en su fuerza bruta. Toma primero el desvío norte.",
         "lines": [
           "Los guerreros de la Caldera visten coraza volcánica: la Embestida la hace trizas.",
-          "Bastión Forjaceniza aún resiste en el centro; visita su forja y alambique antes de cruzar el puente de magma."
+          "El Alcaide de Magma vigila la cámara del sureste; derrótalo y activa ambos Pilares para abrir el Gran Crisol."
         ]
       }
     },
@@ -251,8 +513,8 @@
       "biome": "ash_caldera",
       "shopTitle": "Gran Fragua Forjaceniza",
       "shopSubtitle": "«Acero volcánico para demoler armaduras del Crisol.»",
-      "x": 1004,
-      "y": 632,
+      "x": 1020,
+      "y": 624,
       "dialogues": {
         "lines": [
           "¡Mi yunque arde sin descanso! Trae tu Esencia para templar la Espada del Alba contra corazas pesadas."
@@ -268,11 +530,11 @@
       "biome": "ash_caldera",
       "shopTitle": "Alambique del Magma",
       "shopSubtitle": "«Elixires templados en ceniza azul para resistir el calor del Crisol.»",
-      "x": 644,
+      "x": 660,
       "y": 852,
       "dialogues": {
         "lines": [
-          "Un buen frasco de Furia Arcana hará temblar hasta al mismísimo Alcaide de Magma."
+          "Un buen frasco de Furia Arcana hará temblar hasta al mismísimo Alcaide de Magma en el sur."
         ]
       }
     },
@@ -283,15 +545,21 @@
       "variant": "guard",
       "role": "guard",
       "biome": "ash_caldera",
-      "x": 884,
+      "x": 912,
       "y": 572,
       "patrolPoints": [
-        { "x": 884, "y": 572 },
-        { "x": 884, "y": 692 }
+        {
+          "x": 912,
+          "y": 572
+        },
+        {
+          "x": 912,
+          "y": 672
+        }
       ],
       "dialogues": {
         "lines": [
-          "El Puente Estrecho de Magma está vigilado por el Alcaide. Rompe sus escudos con Embestida."
+          "El Alcaide bajó a la Cámara del Sureste tras los últimos temblores. Rompe su coraza con Embestida."
         ],
         "liberated": "¡El Coloso ha caído! ¡Los yunques de Forjaceniza vuelven a cantar en paz!"
       }
@@ -304,7 +572,7 @@
       "role": "villager",
       "biome": "ash_caldera",
       "wanderRadius": 44,
-      "x": 728,
+      "x": 740,
       "y": 684,
       "dialogues": {
         "lines": [
@@ -324,15 +592,14 @@
       "rewardShield": "obsidian_aegis",
       "rewardEssence": 26,
       "x": 704,
-      "y": 1136,
+      "y": 1140,
       "dialogues": {
         "underThreat": "¡Por la fragua! ¡Esos acorazados han tomado mi yunque sur! ¡Usa Embestida para romper su coraza!",
         "rescueComplete": "¡Qué impacto tan certero! Toma esta Égida de Obsidiana en el Arsenal [I]: resiste el fuego sin fisuras.",
         "highKarma": "Tu temple bajo las brasas honra a la vieja orden. Esa Égida de Obsidiana te salvará en la Ciudadela Astral.",
-        "lowKarma": "Gracias por despejar mi fragua. Quédate con la Égida de Obsidiana para resistir al Coloso.",
+        "lowKarma": "Gracias por despejar mi fragua. Quédate con la Égida de Obsidiana y sigue hacia el Alcaide al este.",
         "lines": [
-          "Si cruzas el puente occidental hallarás mi obra maestra: el Temple de Magma del Alba.",
-          "Impacta los dos Pilares Cinéticos y vence al Alcaide para abrir el Crisol del este."
+          "Al oeste está mi obra maestra: el Temple de Magma del Alba. Al este de aquí aguarda el Alcaide de Magma."
         ]
       }
     },
@@ -371,7 +638,9 @@
       "element": "fuego",
       "name": "Guarda del Crisol",
       "hasMetalArmor": true,
-      "customTags": ["ambush_forge"],
+      "customTags": [
+        "ambush_forge"
+      ],
       "x": 780,
       "y": 1144
     },
@@ -381,7 +650,9 @@
       "archetype": "duelist",
       "element": "fuego",
       "name": "Espadachín de Escoria",
-      "customTags": ["ambush_forge"],
+      "customTags": [
+        "ambush_forge"
+      ],
       "x": 664,
       "y": 1188
     },
@@ -391,8 +662,8 @@
       "archetype": "pyro_smith",
       "element": "fuego",
       "name": "Forjador Piroclástico",
-      "x": 1520,
-      "y": 560
+      "x": 1124,
+      "y": 1140
     },
     {
       "type": "enemy",
@@ -404,28 +675,110 @@
       "bossId": "miniboss_m3",
       "hasMetalArmor": true,
       "noRespawn": true,
-      "x": 1600,
-      "y": 624
+      "x": 1312,
+      "y": 1152
     },
     {
-      "type": "enemy",
       "id": "m3_boss_forge",
+      "type": "enemy",
       "archetype": "boss_forge",
       "element": "fuego",
       "name": "Coloso de la Fragua",
+      "x": 3168,
+      "y": 624,
       "bossId": "boss_m3",
-      "worldSeal": true,
-      "hasMetalArmor": true,
-      "noRespawn": true,
-      "scaleWithRelicTier": true,
-      "x": 2220,
-      "y": 656
+      "worldSeal": true
+    },
+    {
+      "id": "m3_outpost_forge",
+      "type": "house",
+      "biome": "ash_caldera",
+      "buildingType": "forge",
+      "x": 1896,
+      "y": 1200,
+      "label": "Fundición de Escoria Sur"
+    },
+    {
+      "id": "m3_outpost_civic",
+      "type": "house",
+      "biome": "ash_caldera",
+      "buildingType": "civic",
+      "x": 2236,
+      "y": 1200,
+      "label": "Torreón de Ingenieros"
+    },
+    {
+      "id": "scout_m3_npc",
+      "type": "npc",
+      "name": "Centinela Vulcano",
+      "role": "guard",
+      "x": 2180,
+      "y": 654,
+      "questText": "El Viaducto al Crisol exige activar el Pilar Cinético del Bastión Norte. Quebra las corazas volcánicas con Embestida.",
+      "dialogueLines": [
+        "Las atalayas de basalto dominan todo el Foso de Escoria. Sincronízalas para orientarte en el Mapa [M].",
+        "Los Forjadores Piro blindados resisten filos comunes hasta que quiebras su coraza con Embestida Cinética."
+      ]
+    },
+    {
+      "id": "m3_outer_tank_1",
+      "type": "enemy",
+      "archetype": "tank",
+      "element": "fuego",
+      "name": "Autómata de Escoria",
+      "x": 1940,
+      "y": 620
+    },
+    {
+      "id": "m3_outer_pyro_north",
+      "type": "enemy",
+      "archetype": "pyro_smith",
+      "element": "fuego",
+      "name": "Forjador del Bastión Norte",
+      "x": 2020,
+      "y": 260
+    },
+    {
+      "id": "m3_outer_duelist_mid",
+      "type": "enemy",
+      "archetype": "duelist",
+      "element": "fuego",
+      "name": "Espadachín de Magma",
+      "x": 2340,
+      "y": 624
+    },
+    {
+      "id": "m3_outer_duelist_south",
+      "type": "enemy",
+      "archetype": "duelist",
+      "element": "fuego",
+      "name": "Guardia de la Bóveda Sur",
+      "x": 2000,
+      "y": 1400
+    },
+    {
+      "id": "m3_outer_pyro_south",
+      "type": "enemy",
+      "archetype": "pyro_smith",
+      "element": "fuego",
+      "name": "Maestro de Escoria Sur",
+      "x": 2300,
+      "y": 1400
     }
   ],
   "clearingTrees": [],
   "foliage": [
-    { "x": 284, "y": 672 },
-    { "x": 1112, "y": 556 },
-    { "x": 1520, "y": 720 }
+    {
+      "x": 284,
+      "y": 672
+    },
+    {
+      "x": 1112,
+      "y": 556
+    },
+    {
+      "x": 1620,
+      "y": 608
+    }
   ]
 }

@@ -256,113 +256,98 @@ export class Tilemap {
   }
 
   /**
-   * Diseño de Prólogo: Mundo 1 — Claro de las Reliquias (`cave_exit_intro`).
-   * @private
-   */
-  /**
-   * Diseña el nivel inicial ("cave_exit_intro") como un mundo cohesivo de 5 zonas:
-   * - Zona 1 (NO): Acantilado norte, boca de cueva y patio empedrado inicial.
-   * - Zona 2 (SO): Ruina anfiteatro en piedra tallada con contrafuertes de acantilado y Acantilado Sur.
-   * - Zona 3 (Centro): Río sereno recto en el vado y puente de madera unificado 5x3 (x=22..26, y=17..19).
-   * - Zona 4 (NE): Acantilado norte, memorial de la gran espada, sendero y claro de emboscada de Valerio.
-   * - Zona 5 (Este): Gran Plaza del Santuario y terraza oriental del portal.
+   * Diseña el nivel inicial ("cave_exit_intro", 112x52) como mundo extenso multi-rama con Atalayas:
+   * - NO: Acantilado norte, boca de cueva y patio empedrado inicial.
+   * - SO: Ruina anfiteatro simétrica (Núcleo de Fuego centrado) cerrada por riscos sur.
+   * - Centro: Río sereno, puente quemable, Aldea del Alba (4 edificios únicos) y Atalaya de Vigía.
+   * - Rama Norte Dispersa: Claro de Valerio y Santuario del Roble Antiguo (Subjefe Ciervo Acorazado).
+   * - Valle Este de las Atalayas (x=52..82): Camino sinuoso, Cresta Vigía Norte (Brasero de Frontera + Atalaya),
+   *   Arboleda Hundida Sur (Puesto Avanzado + Atalaya Sur), Viaducto Estrecho sobre segundo río y Compuerta Final.
+   * - Extremo Este (x=88..109): Gran Santuario de la Zarza (Guardián Zarza) y Plaza del Portal al Pantano.
    * @private
    */
   _generateCaveExitLayout() {
     for (let y = 0; y < this.rows; y++) {
       for (let x = 0; x < this.cols; x++) {
-        // 1. Caminos de tierra batida (capa base vial antes de plazas, acantilados y río)
-        if (y >= 6 && y <= 8 && x >= 11 && x <= 14) {
-          this.grid[y][x] = 1;
-        }
-        if (x >= 13 && x <= 15 && y >= 8 && y <= 24) {
-          this.grid[y][x] = 1;
-        }
-        if (y >= 17 && y <= 19 && x >= 14 && x <= 38) {
-          this.grid[y][x] = 1;
-        }
-        // Calzada ampliada hacia Aldea del Alba, Garganta del Roble y Gran Plaza Este
-        if (y >= 19 && y <= 20 && x >= 38 && x <= 71) {
-          this.grid[y][x] = 1;
-        }
-        // Ramal norte hacia la emboscada de Valerio y claro norte
-        if (x >= 33 && x <= 35 && y >= 8 && y <= 17) {
-          this.grid[y][x] = 1;
-        }
-        if (x >= 32 && x <= 39 && y >= 7 && y <= 11) {
-          this.grid[y][x] = 1;
-        }
+        // 1. Caminos de tierra batida (sector oeste preservado + nuevo Valle Este)
+        if (y >= 6 && y <= 8 && x >= 11 && x <= 14) this.grid[y][x] = 1;
+        if (x >= 13 && x <= 15 && y >= 8 && y <= 24) this.grid[y][x] = 1;
+        if (y >= 17 && y <= 19 && x >= 14 && x <= 38) this.grid[y][x] = 1;
+        if (y >= 19 && y <= 20 && x >= 38 && x <= 104) this.grid[y][x] = 1;
+        // Rama norte hacia Valerio (x=31..38) y santuario del Ciervo Acorazado (x=38..48)
+        if (x >= 34 && x <= 36 && y >= 8 && y <= 17) this.grid[y][x] = 1;
+        if (y >= 7 && y <= 10 && x >= 30 && x <= 46) this.grid[y][x] = 1;
+        // Nuevos senderos del Valle de las Atalayas (Cresta Vigía Norte y Arboleda Sur)
+        if (x >= 63 && x <= 65 && y >= 10 && y <= 41) this.grid[y][x] = 1;
+        if (y >= 9 && y <= 11 && x >= 58 && x <= 74) this.grid[y][x] = 1;
+        if (y >= 39 && y <= 41 && x >= 56 && x <= 74) this.grid[y][x] = 1;
 
-        // 2. Plazas de losas talladas (tile = 5)
-        // Zona 1: Patio exterior de la cueva (NO)
-        if (x >= 5 && x <= 10 && y >= 5 && y <= 9) {
-          this.grid[y][x] = 5;
-        }
-        // Zona 2: Ruina anfiteatro (SO) centrada en (14, 27), r <= 3.5
-        const dxSw = x - 14;
-        const dySw = y - 27;
-        if (dxSw * dxSw + dySw * dySw <= 12.25) {
-          this.grid[y][x] = 5;
-        }
-        // Zona 4a: Memorial de la espada al cruzar el puente (x=28..30, y=15..17)
-        if (x >= 28 && x <= 30 && y >= 15 && y <= 17) {
-          this.grid[y][x] = 5;
-        }
-        // Zona 4b: Plaza Mayor de Aldea del Alba (39, 19.5), r <= 4.2
-        const dxTown = x - 39;
-        const dyTown = y - 19.5;
-        if (dxTown * dxTown + dyTown * dyTown <= 17.8) {
-          this.grid[y][x] = 5;
-        }
-        // Zona 5: Arena del Subjefe Ciervo Acorazado (58, 20), r <= 4.3
-        const dxMini = x - 58;
-        const dyMini = y - 20;
-        if (dxMini * dxMini + dyMini * dyMini <= 18.5) {
-          this.grid[y][x] = 5;
-        }
-        // Zona 6: Gran Plaza del Guardián Zarza (67, 20), r <= 5.5 y terraza del portal
-        const dxPlaza = x - 67;
-        const dyPlaza = y - 20;
-        if (dxPlaza * dxPlaza + dyPlaza * dyPlaza <= 30.25) {
-          this.grid[y][x] = 5;
-        }
-        if (x >= 70 && x <= 72 && y >= 18 && y <= 21) {
-          this.grid[y][x] = 5;
-        }
+        // 2. Plazas de losas talladas simétricas (tile = 5)
+        // Patio exterior de la cueva (NO)
+        if (x >= 5 && x <= 10 && y >= 5 && y <= 9) this.grid[y][x] = 5;
+        // Ruina SO simétrica (x=11..17, y=24..30 -> centro exacto 464, 880)
+        if (x >= 11 && x <= 17 && y >= 24 && y <= 30) this.grid[y][x] = 5;
+        // Memorial de la espada al cruzar el puente
+        if (x >= 28 && x <= 30 && y >= 15 && y <= 17) this.grid[y][x] = 5;
+        // Plaza Mayor de Aldea del Alba (centro x=36, y=19 -> 5x5)
+        if (x >= 34 && x <= 38 && y >= 17 && y <= 21) this.grid[y][x] = 5;
+        // Santuario Norte del Ciervo Acorazado (x=43..48, y=5..11)
+        if (x >= 43 && x <= 48 && y >= 5 && y <= 11) this.grid[y][x] = 5;
+        // Mirador de Atalaya Oeste (x=29..33, y=24..28)
+        if (x >= 29 && x <= 33 && y >= 24 && y <= 28) this.grid[y][x] = 5;
+        // Cresta Vigía Norte (Brasero de Frontera + Atalaya Norte)
+        if (x >= 62 && x <= 66 && y >= 7 && y <= 11) this.grid[y][x] = 5;
+        // Plaza del Puesto Avanzado Sur (Valle Este)
+        if (x >= 62 && x <= 66 && y >= 38 && y <= 42) this.grid[y][x] = 5;
+        // Gran Santuario del Guardián Zarza (x=92..99, y=16..23 -> centro ~3056, 640)
+        if (Math.hypot(x - 95.5, y - 19.5) <= 4.6) this.grid[y][x] = 5;
+        // Plaza del Portal Este simétrica (x=103..107, y=17..21 -> centro exacto 3376, 624)
+        if (x >= 103 && x <= 107 && y >= 17 && y <= 21) this.grid[y][x] = 5;
 
-        // 3. Mesetas y acantilados en Proyección de Gabinete (tile = 2)
-        if (y <= 3 && x <= 21) {
+        // 3. Mesetas y acantilados framing bordes exteriores y gargantas selladas (tile = 2)
+        if (x <= 2 || x >= 109 || y >= 47) {
+          this.grid[y][x] = 2;
+        }
+        if (y <= 3 && (x <= 21 || (x >= 27 && x <= 78) || x >= 85)) {
           this.grid[y][x] = 2;
         }
         // Muralla natural del umbral de la cueva (Roca Agrietada en x=13..15)
         if (y >= 10 && y <= 11 && ((x >= 0 && x <= 12) || (x >= 16 && x <= 22))) {
           this.grid[y][x] = 2;
         }
-        // Contrafuertes de acantilado flanqueando el acceso a la ruina SO
-        if (y >= 22 && y <= 23 && ((x >= 0 && x <= 11) || (x >= 17 && x <= 23))) {
+        // Contrafuertes flanqueando acceso SO y marco de las ruinas
+        if (y >= 22 && y <= 23 && ((x >= 0 && x <= 11) || (x >= 17 && x <= 22))) {
           this.grid[y][x] = 2;
         }
-        if (y >= 34 && x <= 20) {
+        if (y >= 32 && x <= 22) {
           this.grid[y][x] = 2;
         }
-        // Meseta norte del valle central (sobre Aldea del Alba)
-        if (y <= 4 && x >= 28 && x <= 48) {
+        // Cierre sur bajo Aldea del Alba hasta la garganta (evita bordes vacíos en y=32..47 oeste)
+        if (x >= 27 && x <= 48 && y >= 32 && y <= 46) {
           this.grid[y][x] = 2;
         }
-        // Garganta del Roble (pasillo estrecho x=49..54, y=19..20 flanqueado por acantilados)
-        if (x >= 49 && x <= 54 && (y <= 18 || y >= 21)) {
+        // Acantilados sellando completamente la garganta de x=48..51 salvo la puerta en y=19..20
+        if (x >= 51 && x <= 53 && y <= 13) {
           this.grid[y][x] = 2;
         }
-        // Muralla sellada entre Subjefe y Gran Plaza (compuerta rúnica en x=61..62, y=19..20)
-        if ((x === 61 || x === 62) && (y <= 18 || y >= 21)) {
+        if ((x >= 48 && x <= 51) && (y >= 13 && y <= 18)) {
           this.grid[y][x] = 2;
         }
-        // Marco rocoso norte/sur de la Gran Plaza Este (deja libre el borde oriental para roadGapY)
-        if (x >= 55 && (y <= 7 || y >= 34)) {
+        if ((x >= 48 && x <= 51) && y >= 21) {
+          this.grid[y][x] = 2;
+        }
+        // Esquinas interiores del Valle Este y muralla de la Compuerta de Frontera (x=85..86 salvo y=19..20)
+        if (x >= 77 && x <= 80 && y >= 32) {
+          this.grid[y][x] = 2;
+        }
+        if ((x === 85 || x === 86) && (y <= 18 || y >= 21)) {
+          this.grid[y][x] = 2;
+        }
+        if (x >= 87 && (y <= 12 || y >= 29)) {
           this.grid[y][x] = 2;
         }
 
-        // 4. Río cristalino: recto en y=15..21 sobre col 24 y curvo en extremos
+        // 4. Río cristalino Oeste (col ~24) + Río del Vigía Este (col ~81)
         let streamCenterX = 24;
         if (y < 15) {
           streamCenterX = 24 - Math.sin((15 - y) * 0.22) * 1.8;
@@ -372,9 +357,16 @@ export class Tilemap {
         if (Math.abs(x - streamCenterX) < 1.55) {
           this.grid[y][x] = 3;
         }
+        const eastStreamX = 81.5 + Math.sin(y * 0.20) * 1.1;
+        if (Math.abs(x - eastStreamX) < 1.5 && this.grid[y][x] !== 2) {
+          this.grid[y][x] = 3;
+        }
 
-        // 5. Puente de madera unificado 5x3 (x=22..26, y=17..19) encima del cauce
+        // 5. Puentes de madera / viaductos de piedra sobre ambos ríos (tile = 4)
         if (y >= 17 && y <= 19 && x >= 22 && x <= 26) {
+          this.grid[y][x] = 4;
+        }
+        if (y >= 19 && y <= 20 && x >= 79 && x <= 84) {
           this.grid[y][x] = 4;
         }
       }
@@ -382,142 +374,223 @@ export class Tilemap {
   }
 
   /**
-   * Mundo 2: Pantano de Esporas Bioluminiscentes (`marsh_of_spores`, 78x48).
-   * Incluye Poblado Velo Hongar central sobre palafitos, paso estrecho de raíces,
-   * arena del subjefe Tejedora del Cieno y el Santuario Inundado al este.
+   * Mundo 2: Pantano de Esporas Bioluminiscentes (`marsh_of_spores`, 114x54).
+   * Arquitectura extensa multi-isla con Atalayas de palafitos:
+   * - Embarcadero Oeste con portal centrado (x=4..8, y=17..21) y estanque anti-agua (col 7, row 6).
+   * - Poblado Velo Hongar central sobre palafitos + Atalaya Oeste.
+   * - Isla Druida Norte (Núcleo de Raíces centrado) y Santuario Sur (Lira + Tejedora del Cieno).
+   * - Archipiélago Este (x=50..82): Puesto Lacustre, Isla del Tótem Norte (+ Atalaya), Ciénaga Hundida Sur (+ Atalaya)
+   *   y Pasarela del Canal Exterior (x=83..88) sellada por Compuerta Exterior.
+   * - Extremo Este (x=90..111): Santuario Inundado (Matriarca Esporífera) y Plaza del Portal a Caldera.
    * @private
    */
   _generateMarshLayout() {
     for (let y = 0; y < this.rows; y++) {
       for (let x = 0; x < this.cols; x++) {
-        // 1. Acantilados musgosos al norte
-        if (y <= 2) {
+        // 1. Acantilados musgosos en bordes exteriores y marcos internos no jugables
+        if (y <= 2 || x <= 1 || y >= 50 || x >= 111) {
+          this.grid[y][x] = 2;
+          continue;
+        }
+        if (x >= 39 && x <= 48 && y <= 11) {
+          this.grid[y][x] = 2;
+          continue;
+        }
+        if (x >= 88 && (y <= 11 || y >= 31)) {
           this.grid[y][x] = 2;
           continue;
         }
 
-        // 2. Canales, estanque inicial (248, 208 -> col 7, row 6) y pasillo estrecho del este
+        // 2. Canales navegables con puentes, estanque de seguridad (col 7, row 6) y lagunas
         const inWestCanal = x >= 14 && x <= 15;
-        const inMidCanal = x >= 36 && x <= 38;
-        const inEastCanal = x >= 55 && x <= 58;
-        const inNorthCanal = (y === 12 || y === 13) && x >= 15 && x <= 37;
-        const inSouthCanal = (y === 27 || y === 28) && x >= 15 && x <= 37;
-        // Pasillo estrecho entre Poblado y Subjefe (x=39..43, y=19..20 flanqueado por agua)
-        const inRootCorridorWater = x >= 39 && x <= 43 && (y <= 18 || y >= 21);
-        const decorPondA = Math.hypot(x - 8, y - 7) < 3.2;
-        const decorPondB = Math.hypot(x - 8, y - 34) < 3.5;
-        const decorPondC = Math.hypot(x - 68, y - 7) < 3.4;
-        const decorPondD = Math.hypot(x - 68, y - 39) < 3.4;
+        const inMidCanal = (x === 37 || x === 38) && y <= 29;
+        const inEastCanal = x >= 45 && x <= 46; // Sella completamente paso N/S respecto a m2_east_gate
+        const inNorthCanal = (y === 12 || y === 13) && x >= 15 && x <= 38;
+        const inSouthCanal = (y === 27 || y === 28) && x >= 15 && x <= 46;
+        const inEastCorridorWater = x >= 39 && x <= 44 && ((y >= 14 && y <= 18) || (y >= 21 && y <= 26));
+        const inOuterNorthCanal = (y === 14 || y === 15) && x >= 47 && x <= 84;
+        const inOuterSouthCanal = (y === 29 || y === 30) && x >= 47 && x <= 84;
+        const inFrontierCanal = (x === 84 || x === 85); // Sella completamente el acceso al jefe este
+        const decorPondA = Math.hypot(x - 7, y - 6) < 2.8;
+        const decorPondSw = Math.hypot(x - 8, y - 38) < 6.0;
+        const decorPondMidSw = Math.hypot(x - 30, y - 45) < 4.2;
 
         if (
           inWestCanal || inMidCanal || inEastCanal || inNorthCanal ||
-          inSouthCanal || inRootCorridorWater || decorPondA || decorPondB || decorPondC || decorPondD
+          inSouthCanal || inEastCorridorWater || inOuterNorthCanal || inOuterSouthCanal ||
+          inFrontierCanal || decorPondA || decorPondSw || decorPondMidSw
         ) {
           this.grid[y][x] = 3;
         }
 
-        // 3. Senderos de barro y plazas druídicas transitables
-        if (y >= 18 && y <= 21 && x >= 5 && x <= 16) {
-          this.grid[y][x] = 1;
-        }
-        if (y >= 19 && y <= 20 && x >= 17 && x <= 35) {
-          this.grid[y][x] = 1;
-        }
-        if (x >= 24 && x <= 26 && y >= 7 && y <= 37) {
-          this.grid[y][x] = 1;
-        }
-        if (y >= 19 && y <= 20 && x >= 39 && x <= 71) {
-          this.grid[y][x] = 1;
+        if (x >= 3 && x <= 12 && y >= 8 && y <= 15 && this.grid[y][x] === 3 && !decorPondA) {
+          this.grid[y][x] = 0;
         }
 
-        // Plazas de piedra antigua (tile = 5)
-        if (x >= 5 && x <= 9 && y >= 17 && y <= 22) this.grid[y][x] = 5;
-        if (Math.hypot(x - 25, y - 19.5) <= 4.0) this.grid[y][x] = 5; // Plaza Poblado Velo Hongar
-        if (Math.hypot(x - 25, y - 7) <= 3.5) this.grid[y][x] = 5;    // Isla Norte
-        if (Math.hypot(x - 25, y - 34) <= 3.5) this.grid[y][x] = 5;   // Isla Sur
-        if (Math.hypot(x - 49, y - 19.5) <= 4.5) this.grid[y][x] = 5; // Arena Subjefe
-        if (Math.hypot(x - 68, y - 20) <= 6.8) this.grid[y][x] = 5;   // Santuario Inundado
+        // 3. Senderos de barro y áreas transitables
+        if (y >= 18 && y <= 21 && x >= 4 && x <= 16) this.grid[y][x] = 1;
+        if (y >= 19 && y <= 20 && x >= 17 && x <= 36) this.grid[y][x] = 1;
+        if (x >= 25 && x <= 27 && y >= 7 && y <= 37) this.grid[y][x] = 1;
+        if (y >= 34 && y <= 36 && x >= 25 && x <= 42) this.grid[y][x] = 1;
+        // Calzada Este principal cruzando ambos canales (x=39..106)
+        if (y >= 19 && y <= 20 && x >= 39 && x <= 106) this.grid[y][x] = 1;
+        // Ramal N-S del Archipiélago Profundo (x=64..66, y=7..42)
+        if (x >= 64 && x <= 66 && y >= 7 && y <= 42) this.grid[y][x] = 1;
+        if (y >= 8 && y <= 10 && x >= 58 && x <= 74) this.grid[y][x] = 1;
+        if (y >= 39 && y <= 41 && x >= 56 && x <= 76) this.grid[y][x] = 1;
+
+        // Enmarcar lagunas exteriores oeste/sur para evitar praderas vacías
+        if (x <= 13 && y >= 26 && this.grid[y][x] === 0) this.grid[y][x] = 3;
+        if (x >= 47 && x <= 51 && y >= 31 && this.grid[y][x] === 0) this.grid[y][x] = 3;
+        if (x >= 47 && x <= 51 && y <= 13 && this.grid[y][x] === 0) this.grid[y][x] = 3;
+
+        // Plazas de piedra antigua simétricas (tile = 5)
+        // Embarcadero Oeste (x=4..8, y=17..21 -> centro exacto 208, 624)
+        if (x >= 4 && x <= 8 && y >= 17 && y <= 21) this.grid[y][x] = 5;
+        // Plaza Poblado Velo Hongar (x=24..28, y=17..21)
+        if (x >= 24 && x <= 28 && y >= 17 && y <= 21) this.grid[y][x] = 5;
+        // Isla Norte (x=24..28, y=5..9 -> centro exacto 848, 240)
+        if (x >= 24 && x <= 28 && y >= 5 && y <= 9) this.grid[y][x] = 5;
+        // Claro de Lira Sur (x=19..23, y=33..37)
+        if (x >= 19 && x <= 23 && y >= 33 && y <= 37) this.grid[y][x] = 5;
+        // Nido Sur de la Tejedora (x=39..43, y=33..37)
+        if (x >= 39 && x <= 43 && y >= 33 && y <= 37) this.grid[y][x] = 5;
+        // Isla del Tótem Vigía Norte (x=63..67, y=6..10)
+        if (x >= 63 && x <= 67 && y >= 6 && y <= 10) this.grid[y][x] = 5;
+        // Puesto Lacustre Central del Archipiélago (x=63..67, y=18..22)
+        if (x >= 63 && x <= 67 && y >= 18 && y <= 22) this.grid[y][x] = 5;
+        // Ciénaga Hundida Sur (x=63..67, y=38..42)
+        if (x >= 63 && x <= 67 && y >= 38 && y <= 42) this.grid[y][x] = 5;
+        // Arena Santuario Inundado (x=94..101, y=16..23 -> centro ~3120, 624)
+        if (Math.hypot(x - 97.5, y - 19.5) <= 4.8) this.grid[y][x] = 5;
+        // Plaza del Portal Este (x=105..109, y=17..21 -> centro exacto 3440, 624)
+        if (x >= 105 && x <= 109 && y >= 17 && y <= 21) this.grid[y][x] = 5;
 
         // 4. Puentes de madera sobre canales (tile = 4)
-        if (x >= 13 && x <= 16 && y >= 18 && y <= 21) this.grid[y][x] = 4; // Puente Oeste (4 tiles alto para zarzas)
-        if (x >= 24 && x <= 26 && y >= 11 && y <= 14) this.grid[y][x] = 4; // Puente Norte
-        if (x >= 24 && x <= 26 && y >= 26 && y <= 29) this.grid[y][x] = 4; // Puente Sur
-        if (x >= 35 && x <= 39 && y >= 19 && y <= 20) this.grid[y][x] = 4; // Pasarela hacia corredor
-        if (x >= 54 && x <= 59 && y >= 19 && y <= 20) this.grid[y][x] = 4; // Puente Sellado Este
+        if (x >= 13 && x <= 16 && y >= 18 && y <= 21) this.grid[y][x] = 4;
+        if (x >= 25 && x <= 27 && y >= 11 && y <= 14) this.grid[y][x] = 4;
+        if (x >= 25 && x <= 27 && y >= 26 && y <= 29) this.grid[y][x] = 4;
+        if (x >= 36 && x <= 47 && y >= 19 && y <= 20) this.grid[y][x] = 4;
+        if (x >= 64 && x <= 66 && y >= 13 && y <= 16) this.grid[y][x] = 4;
+        if (x >= 64 && x <= 66 && y >= 28 && y <= 31) this.grid[y][x] = 4;
+        if (x >= 83 && x <= 86 && y >= 19 && y <= 20) this.grid[y][x] = 4;
       }
     }
   }
 
   /**
-   * Mundo 3: Caldera de Ceniza (`ash_caldera`, 80x50).
-   * Presenta el Bastión Forjaceniza amurallado en el centro, Cañón de Géiseres Norte,
-   * Puente Estrecho de Magma, Cámara del Subjefe Alcaide y el Gran Crisol del Este.
+   * Mundo 3: Caldera de Ceniza (`ash_caldera`, 116x56).
+   * Arquitectura volcánica extensa con fosos de magma reales y Atalayas de escoria:
+   * - Sector Oeste preservado: Acantilado Oeste, Cañón Norte hacia Embestida, Bastión Forjaceniza,
+   *   Fragua Sur + Cámara Secreta SO + Alcaide SE.
+   * - Foso de las Torres de Escoria (x=50..85): Bastión Norte de Forja (Pilar de Frontera + Atalaya),
+   *   Fundición Avanzada Central y Bóveda de Ceniza Sur (+ Atalaya Sur), sellado por puente estrecho en x=84..89.
+   * - Extremo Este (x=91..113): Gran Crisol (Coloso de la Fragua) y Plaza del Portal Astral.
    * @private
    */
   _generateAshCalderaLayout() {
     for (let y = 0; y < this.rows; y++) {
       for (let x = 0; x < this.cols; x++) {
-        // 1. Mesetas volcánicas norte y cañón de géiseres
-        if (y <= 3) {
+        // 1. Mesetas volcánicas perimetrales
+        if (y <= 3 || x <= 1 || y >= 52 || x >= 113) {
+          this.grid[y][x] = 2;
+          continue;
+        }
+        if (x >= 46 && x <= 49 && y <= 11) {
+          this.grid[y][x] = 2;
+          continue;
+        }
+        if (x >= 90 && (y <= 11 || y >= 31)) {
           this.grid[y][x] = 2;
           continue;
         }
 
-        // 2. Ríos y fosos de magma incandescente (tile = 3)
+        // 2. Fosos y ríos de magma incandescente (tile = 3)
         const westMagma = x >= 14 && x <= 15 && y >= 4;
-        const midMagma = x >= 37 && x <= 43 && y >= 14;
-        const eastMagma = x >= 57 && x <= 60 && y >= 4;
-        const northLavaTrench = (y === 13 || y === 14) && x >= 15;
-        const southLavaTrench = (y === 28 || y === 29) && x >= 15 && x <= 37;
+        const midMagma = x >= 39 && x <= 48 && y >= 12 && y <= 31;
+        const eastSealMagma = x >= 47 && x <= 48 && y >= 32; // Sella paso sur bajo m3_east_gate
+        const northLavaTrench = (y === 12 || y === 13) && x >= 15 && x <= 86;
+        const southLavaTrench = (y === 28 || y === 29) && x >= 15 && x <= 86;
         const swCornerLava = (y === 30 || y === 31) && x <= 14;
-        const northGeyserFlank = x >= 16 && x <= 36 && y >= 4 && y <= 6;
-        const crucibleCornerLava = Math.hypot(x - 73, y - 41) < 3.4;
+        const northGeyserFlank = x >= 16 && x <= 38 && y >= 4 && y <= 6;
+        const outerFrontierMagma = (x === 85 || x === 86); // Sella completamente el acceso al Gran Crisol
+        const outerSwLava = x >= 49 && x <= 51 && y >= 32;
 
         if (
-          westMagma || midMagma || eastMagma || northLavaTrench ||
-          southLavaTrench || swCornerLava || northGeyserFlank || crucibleCornerLava
+          westMagma || midMagma || eastSealMagma || northLavaTrench ||
+          southLavaTrench || swCornerLava || northGeyserFlank || outerFrontierMagma || outerSwLava
         ) {
           this.grid[y][x] = 3;
         }
 
         // 3. Calzadas de obsidiana y terrazas transitables (tile = 1 / 0)
-        if (x >= 6 && x <= 13 && y >= 9 && y <= 22) this.grid[y][x] = 1;
-        if (y >= 9 && y <= 10 && x >= 11 && x <= 48) this.grid[y][x] = 1;
-        if (y >= 19 && y <= 20 && x >= 5 && x <= 36 && (x < 14 || x > 15)) this.grid[y][x] = 1;
-        if (x >= 25 && x <= 26 && y >= 13 && y <= 37) this.grid[y][x] = 1;
-        if (y >= 35 && y <= 37 && x >= 6 && x <= 33) this.grid[y][x] = 1;
-        if (y >= 19 && y <= 20 && x >= 44 && x <= 73) this.grid[y][x] = 1;
+        if (x >= 5 && x <= 13 && y >= 8 && y <= 22) this.grid[y][x] = 1;
+        if (y >= 8 && y <= 10 && x >= 11 && x <= 44) this.grid[y][x] = 1;
+        if (y >= 19 && y <= 20 && x >= 5 && x <= 38 && (x < 14 || x > 15)) this.grid[y][x] = 1;
+        if (x >= 25 && x <= 26 && y >= 14 && y <= 37) this.grid[y][x] = 1;
+        if (y >= 35 && y <= 37 && x >= 6 && x <= 43) this.grid[y][x] = 1;
+        // Calzada Este principal cruzando ambas trincheras (x=47..109)
+        if (y >= 19 && y <= 20 && x >= 47 && x <= 109) this.grid[y][x] = 1;
+        // Ramal N-S del Foso de Escoria (x=66..68, y=7..43)
+        if (x >= 66 && x <= 68 && y >= 7 && y <= 43) this.grid[y][x] = 1;
+        if (y >= 8 && y <= 10 && x >= 58 && x <= 76) this.grid[y][x] = 1;
+        if (y >= 40 && y <= 42 && x >= 56 && x <= 78) this.grid[y][x] = 1;
 
-        // Asegurar terraza limpia para Bastión Forjaceniza (x=17..36, y=15..27) y Arena Subjefe (x=44..56, y=15..26)
-        if (x >= 17 && x <= 36 && y >= 15 && y <= 27 && this.grid[y][x] === 3) this.grid[y][x] = 0;
-        if (x >= 44 && x <= 56 && y >= 15 && y <= 26) this.grid[y][x] = 0;
+        // Terrazas limpias de obsidiana
+        if (x >= 17 && x <= 38 && y >= 15 && y <= 27 && this.grid[y][x] === 3) this.grid[y][x] = 0;
+        if (x >= 39 && x <= 45 && y >= 5 && y <= 11) this.grid[y][x] = 0;
+        if (x >= 18 && x <= 46 && y >= 32 && y <= 41) this.grid[y][x] = 0;
+        if (x >= 50 && x <= 83 && y >= 14 && y <= 27 && this.grid[y][x] === 3) this.grid[y][x] = 0;
+        if (x >= 52 && x <= 83 && y >= 5 && y <= 11 && this.grid[y][x] === 3) this.grid[y][x] = 0;
+        if (x >= 52 && x <= 83 && y >= 32 && y <= 49 && this.grid[y][x] === 3) this.grid[y][x] = 0;
+        if (x >= 91 && x <= 111 && y >= 13 && y <= 29) this.grid[y][x] = 0;
 
-        // Plazas de piedra forjada (tile = 5)
-        if (x >= 5 && x <= 9 && y >= 17 && y <= 22) this.grid[y][x] = 5;
-        if (Math.hypot(x - 25.5, y - 19.5) <= 4.2) this.grid[y][x] = 5; // Plaza Bastión Forjaceniza
-        if (Math.hypot(x - 46, y - 9) <= 3.6) this.grid[y][x] = 5;      // Yunque NE
-        if (Math.hypot(x - 25.5, y - 36) <= 3.5) this.grid[y][x] = 5;   // Fragua Sur
-        if (x >= 5 && x <= 10 && y >= 33 && y <= 39) this.grid[y][x] = 5; // Cámara Secreta SO
-        if (Math.hypot(x - 50, y - 20) <= 4.5) this.grid[y][x] = 5;     // Cámara Alcaide (Subjefe)
-        if (Math.hypot(x - 69, y - 21) <= 6.8) this.grid[y][x] = 5;     // Gran Crisol Este
+        // Plazas de piedra forjada simétricas (tile = 5)
+        // Acantilado Oeste (x=4..8, y=17..21 -> centro exacto 208, 624)
+        if (x >= 4 && x <= 8 && y >= 17 && y <= 21) this.grid[y][x] = 5;
+        // Plaza Bastión Forjaceniza
+        if (x >= 24 && x <= 28 && y >= 17 && y <= 21) this.grid[y][x] = 5;
+        // Yunque NE (x=41..45, y=6..10 -> centro exacto 1392, 272)
+        if (x >= 41 && x <= 45 && y >= 6 && y <= 10) this.grid[y][x] = 5;
+        // Fragua Sur Borin
+        if (x >= 23 && x <= 27 && y >= 34 && y <= 38) this.grid[y][x] = 5;
+        // Cámara Secreta SO (x=5..9, y=34..38 -> centro exacto 240, 1168)
+        if (x >= 5 && x <= 9 && y >= 34 && y <= 38) this.grid[y][x] = 5;
+        // Cámara del Alcaide SE (x=39..44, y=34..39)
+        if (x >= 39 && x <= 44 && y >= 34 && y <= 39) this.grid[y][x] = 5;
+        // Bastión Norte de Escoria (x=65..69, y=6..10)
+        if (x >= 65 && x <= 69 && y >= 6 && y <= 10) this.grid[y][x] = 5;
+        // Fundición Avanzada Central (x=65..69, y=18..22)
+        if (x >= 65 && x <= 69 && y >= 18 && y <= 22) this.grid[y][x] = 5;
+        // Bóveda de Ceniza Sur (x=65..69, y=39..43)
+        if (x >= 65 && x <= 69 && y >= 39 && y <= 43) this.grid[y][x] = 5;
+        // Gran Crisol Este (arena Coloso: x=96..103, y=16..23 -> centro ~3184, 624)
+        if (Math.hypot(x - 99.5, y - 19.5) <= 4.8) this.grid[y][x] = 5;
+        // Plaza Portal Este (x=107..111, y=17..21 -> centro exacto 3504, 624)
+        if (x >= 107 && x <= 111 && y >= 17 && y <= 21) this.grid[y][x] = 5;
 
         // 4. Puentes de hierro forjado sobre magma (tile = 4)
-        if (x >= 13 && x <= 16 && y >= 8 && y <= 11) this.grid[y][x] = 4;    // Desvío Norte
-        if (x >= 36 && x <= 40 && y >= 8 && y <= 11) this.grid[y][x] = 4;    // Hacia Yunque NE
-        if (x >= 13 && x <= 16 && y >= 19 && y <= 20) this.grid[y][x] = 4;   // Atajo Central (sellado con Basalto)
-        if (x >= 25 && x <= 26 && y >= 12 && y <= 15) this.grid[y][x] = 4;   // Conexión Norte -> Bastión (sellada)
+        if (x >= 13 && x <= 16 && y >= 8 && y <= 10) this.grid[y][x] = 4;    // Desvío Norte
+        if (x >= 36 && x <= 40 && y >= 8 && y <= 10) this.grid[y][x] = 4;    // Hacia Yunque NE
+        if (x >= 13 && x <= 16 && y >= 19 && y <= 20) this.grid[y][x] = 4;   // Atajo Central
+        if (x >= 25 && x <= 26 && y >= 12 && y <= 15) this.grid[y][x] = 4;   // Norte -> Bastión
         if (x >= 25 && x <= 26 && y >= 27 && y <= 30) this.grid[y][x] = 4;   // Bastión -> Fragua Sur
-        if (x >= 12 && x <= 16 && y >= 35 && y <= 36) this.grid[y][x] = 4;   // Puente Cámara Secreta SO
-        if (x >= 36 && x <= 44 && y >= 19 && y <= 20) this.grid[y][x] = 4;   // Puente Estrecho de Magma -> Subjefe
-        if (x >= 56 && x <= 61 && y >= 19 && y <= 20) this.grid[y][x] = 4;   // Puente Sellado al Gran Crisol
+        if (x >= 12 && x <= 16 && y >= 35 && y <= 36) this.grid[y][x] = 4;   // Cámara Secreta SO
+        if (x >= 38 && x <= 50 && y >= 19 && y <= 20) this.grid[y][x] = 4;   // Puente Estrecho -> Escoria
+        if (x >= 66 && x <= 68 && y >= 11 && y <= 15) this.grid[y][x] = 4;   // Escoria -> Bastión Norte
+        if (x >= 66 && x <= 68 && y >= 27 && y <= 32) this.grid[y][x] = 4;   // Escoria -> Bóveda Sur
+        if (x >= 83 && x <= 91 && y >= 19 && y <= 20) this.grid[y][x] = 4;   // Viaducto del Crisol
       }
     }
   }
 
   /**
-   * Mundo 4: Ciudadela Astral (`astral_citadel`, 84x50).
-   * Seis plataformas flotantes de cuarzo sobre el vacío cósmico: Enclave del Prisma,
-   * Observatorio Norte, Galería Sur, Atrio del Segador (Subjefe) y Gran Plaza del Cenit.
+   * Mundo 4: Ciudadela Astral (`astral_citadel`, 120x56).
+   * Islas flotantes de cuarzo sobre el vacío cósmico con Agujas Vigías:
+   * - Terraza Oeste, Enclave del Prisma, Observatorio Norte, Galería Sur y Atrio SE preservados.
+   * - Anillo de las Agujas Estelares (x=50..88): Concourse del Prisma Oriental, Aguja Astral Norte (Pilón de Frontera + Atalaya)
+   *   y Nave Estelar Sur (+ Puesto Estelar + Atalaya Sur), sellada hacia el Cenit por la Pasarela Estelar (x=85..92).
+   * - Extremo Este (x=93..117): Gran Plaza del Cenit (Arconte del Eclipse) y Portal Final de Unificación.
    * @private
    */
   _generateAstralCitadelLayout() {
@@ -527,37 +600,66 @@ export class Tilemap {
         this.grid[y][x] = 3;
 
         // Plataforma 1: Terraza de Llegada Oeste
-        if (x >= 3 && x <= 13 && y >= 16 && y <= 27) this.grid[y][x] = 0;
+        if (x >= 3 && x <= 12 && y >= 17 && y <= 25) this.grid[y][x] = 0;
         // Plataforma 2: Enclave del Prisma (Ciudad Astral)
-        if (x >= 17 && x <= 35 && y >= 14 && y <= 29) this.grid[y][x] = 0;
+        if (x >= 17 && x <= 37 && y >= 14 && y <= 28) this.grid[y][x] = 0;
         // Plataforma 3: Observatorio Norte
-        if (x >= 18 && x <= 35 && y >= 4 && y <= 11) this.grid[y][x] = y <= 4 ? 2 : 0;
+        if (x >= 19 && x <= 36 && y >= 4 && y <= 11) this.grid[y][x] = y <= 4 ? 2 : 0;
         // Plataforma 4: Galería Sur
         if (x >= 18 && x <= 35 && y >= 32 && y <= 42) this.grid[y][x] = 0;
-        // Plataforma 5: Atrio del Segador (Arena Subjefe)
-        if (x >= 45 && x <= 57 && y >= 15 && y <= 28) this.grid[y][x] = 0;
-        // Plataforma 6: Gran Plaza del Cenit Este
-        if (x >= 63 && x <= 81 && y >= 10 && y <= 33) this.grid[y][x] = y <= 10 ? 2 : 0;
+        // Plataforma 5: Atrio Disperso del Segador (SE)
+        if (x >= 38 && x <= 47 && y >= 32 && y <= 41) this.grid[y][x] = 0;
+
+        // Plataforma 6: Concourse del Prisma Oriental (Puente de Agujas Estelares)
+        if (x >= 49 && x <= 84 && y >= 15 && y <= 28) this.grid[y][x] = y <= 15 ? 2 : 0;
+        // Plataforma 7: Aguja Astral Norte (Pilón de Frontera + Atalaya)
+        if (x >= 57 && x <= 78 && y >= 4 && y <= 12) this.grid[y][x] = y <= 4 ? 2 : 0;
+        // Plataforma 8: Nave Estelar Sur (Puesto Estelar + Atalaya Sur)
+        if (x >= 54 && x <= 81 && y >= 33 && y <= 49) this.grid[y][x] = 0;
+        // Plataforma 9: Gran Plaza del Cenit Este (Arconte + Portal Final)
+        if (x >= 93 && x <= 116 && y >= 12 && y <= 31) this.grid[y][x] = y <= 12 ? 2 : 0;
 
         // Calzadas ceremoniales (tile = 1)
-        if (y >= 21 && y <= 22 && x >= 5 && x <= 35) this.grid[y][x] = 1;
-        if (x >= 25 && x <= 26 && y >= 8 && y <= 38) this.grid[y][x] = 1;
-        if (y >= 21 && y <= 22 && x >= 46 && x <= 78) this.grid[y][x] = 1;
+        if (y >= 21 && y <= 22 && x >= 6 && x <= 37) this.grid[y][x] = 1;
+        if (x >= 26 && x <= 28 && y >= 7 && y <= 38) this.grid[y][x] = 1;
+        if (y >= 36 && y <= 37 && x >= 24 && x <= 43) this.grid[y][x] = 1;
+        if (y >= 21 && y <= 22 && x >= 49 && x <= 84) this.grid[y][x] = 1;
+        if (x >= 66 && x <= 68 && y >= 7 && y <= 44) this.grid[y][x] = 1;
+        if (y >= 8 && y <= 10 && x >= 60 && x <= 75) this.grid[y][x] = 1;
+        if (y >= 40 && y <= 42 && x >= 58 && x <= 77) this.grid[y][x] = 1;
+        if (y >= 21 && y <= 22 && x >= 93 && x <= 113) this.grid[y][x] = 1;
 
-        // Plazas de cuarzo celestial (tile = 5)
-        if (x >= 5 && x <= 10 && y >= 19 && y <= 24) this.grid[y][x] = 5;
-        if (Math.hypot(x - 26, y - 21.5) <= 4.0) this.grid[y][x] = 5; // Plaza Enclave del Prisma
-        if (Math.hypot(x - 26, y - 7.5) <= 3.2) this.grid[y][x] = 5;  // Observatorio Norte
-        if (Math.hypot(x - 26, y - 36.5) <= 3.4) this.grid[y][x] = 5; // Galería Sur
-        if (Math.hypot(x - 51, y - 21.5) <= 4.4) this.grid[y][x] = 5; // Atrio del Segador
-        if (Math.hypot(x - 72, y - 21.5) <= 7.5) this.grid[y][x] = 5; // Gran Plaza del Cenit
+        // Plazas de cuarzo celestial simétricas (tile = 5)
+        // Terraza Oeste (x=4..8, y=19..23 -> centro exacto 208, 688)
+        if (x >= 4 && x <= 8 && y >= 19 && y <= 23) this.grid[y][x] = 5;
+        // Plaza Enclave del Prisma
+        if (x >= 25 && x <= 29 && y >= 19 && y <= 23) this.grid[y][x] = 5;
+        // Observatorio Norte (x=25..29, y=5..9 -> centro exacto 880, 240)
+        if (x >= 25 && x <= 29 && y >= 5 && y <= 9) this.grid[y][x] = 5;
+        // Galería Sur
+        if (x >= 24 && x <= 28 && y >= 34 && y <= 38) this.grid[y][x] = 5;
+        // Atrio del Segador (SE disperso)
+        if (x >= 40 && x <= 45 && y >= 34 && y <= 39) this.grid[y][x] = 5;
+        // Aguja Astral Norte (x=65..69, y=6..10)
+        if (x >= 65 && x <= 69 && y >= 6 && y <= 10) this.grid[y][x] = 5;
+        // Concourse Oriental (x=65..69, y=19..23)
+        if (x >= 65 && x <= 69 && y >= 19 && y <= 23) this.grid[y][x] = 5;
+        // Nave Estelar Sur (x=65..69, y=39..43)
+        if (x >= 65 && x <= 69 && y >= 39 && y <= 43) this.grid[y][x] = 5;
+        // Arena Cenit Este (x=99..106, y=17..25 -> centro ~3312, 672)
+        if (Math.hypot(x - 103, y - 21) <= 4.9) this.grid[y][x] = 5;
+        // Plaza Portal de Unificación (x=110..114, y=19..23 -> centro exacto 3600, 688)
+        if (x >= 110 && x <= 114 && y >= 19 && y <= 23) this.grid[y][x] = 5;
 
         // Pasarelas de cristal rúnico sobre el éter (tile = 4)
-        if (x >= 13 && x <= 17 && y >= 21 && y <= 22) this.grid[y][x] = 4; // P1 -> Enclave del Prisma
-        if (x >= 25 && x <= 27 && y >= 11 && y <= 14) this.grid[y][x] = 4; // Ciudad -> Observatorio Norte
-        if (x >= 25 && x <= 27 && y >= 29 && y <= 32) this.grid[y][x] = 4; // Ciudad -> Galería Sur
-        if (x >= 35 && x <= 45 && y >= 21 && y <= 22) this.grid[y][x] = 4; // Pasarela Estrecha -> Subjefe
-        if (x >= 57 && x <= 63 && y >= 21 && y <= 22) this.grid[y][x] = 4; // Puente Sellado -> Cenit
+        if (x >= 12 && x <= 17 && y >= 21 && y <= 22) this.grid[y][x] = 4; // P1 -> Enclave del Prisma
+        if (x >= 26 && x <= 28 && y >= 11 && y <= 14) this.grid[y][x] = 4; // Ciudad -> Observatorio Norte
+        if (x >= 26 && x <= 28 && y >= 28 && y <= 32) this.grid[y][x] = 4; // Ciudad -> Galería Sur
+        if (x >= 35 && x <= 38 && y >= 36 && y <= 37) this.grid[y][x] = 4; // Galería -> Atrio Segador SE
+        if (x >= 37 && x <= 49 && y >= 21 && y <= 22) this.grid[y][x] = 4; // Pasarela del Vacío -> Concourse
+        if (x >= 66 && x <= 68 && y >= 12 && y <= 15) this.grid[y][x] = 4; // Concourse -> Aguja Norte
+        if (x >= 66 && x <= 68 && y >= 28 && y <= 33) this.grid[y][x] = 4; // Concourse -> Nave Sur
+        if (x >= 84 && x <= 93 && y >= 21 && y <= 22) this.grid[y][x] = 4; // Pasarela Estelar -> Cenit
       }
     }
   }

@@ -88,12 +88,17 @@ export class House extends Entity {
         ? '#e879f9'
         : '#fde047';
     ctx.globalAlpha = winAlpha;
-    ctx.fillRect(x + 98, y + 82, 28, 22);
+    if (this.buildingType === 'civic') {
+      ctx.fillRect(x + 42, y + 84, 18, 18);
+      ctx.fillRect(x + 108, y + 84, 18, 18);
+    } else {
+      ctx.fillRect(x + 98, y + 84, 26, 20);
+    }
 
     // 2. Volutas de humo o vapor alquímico desde chimeneas / torres
     if (this.buildingType === 'cottage' || this.buildingType === 'forge' || this.buildingType === 'alchemist') {
-      const chimX = this.buildingType === 'forge' ? x + 124 : x + 125;
-      const chimY = this.buildingType === 'forge' ? y + 6 : y + 11;
+      const chimX = this.buildingType === 'forge' ? x + 123 : this.buildingType === 'alchemist' ? x + 126 : x + 121;
+      const chimY = this.buildingType === 'forge' ? y + 7 : this.buildingType === 'alchemist' ? y + 9 : y + 10;
       for (let i = 0; i < 3; i++) {
         const cycle = (t * 0.55 + i * 0.33) % 1;
         const px = Math.round(chimX + Math.sin(cycle * 6.28 + i) * 3.2);

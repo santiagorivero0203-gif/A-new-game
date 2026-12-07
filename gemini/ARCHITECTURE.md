@@ -209,7 +209,7 @@ sequenceDiagram
 - [`PerfOverlay`](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/src/render/PerfOverlay.js) renderiza FPS, ms de `update`/`render`, chunks activos/recordados y caché de sprites a ~4 Hz únicamente cuando `window.DEBUG_MODE === true`.
 
 ### 9.2. Compresión de Imágenes y Limpieza de `public/assets`
-- Cinemáticas y `cover.jpg` reescaladas de `2752x1536` a `1280x720` (calidad 82, `-78%` de RAM decodificada), `menu_sanctuary_bg.jpg` a `960x536`, `skill_combat_preview.jpg` a `640x358`, `gauntlet_crest.jpg` de `1024x1024` a `128x128` (`5.4 KB`), y decodificación asíncrona con `img.decode()` en `CinematicManager`.
+- Cinemáticas y `cover.jpg` reescaladas de `2752x1536` a `1280x720` (calidad 82, `-78%` de RAM decodificada), `menu_sanctuary_bg.jpg` anclado al estilo de estudio (`style_ref.png`), los 4 emblemas de disciplina (`skill_*_preview.jpg` a `640x360`, recortados desde una hoja `2×2` limpia), íconos funcionales migrados a SVG puro (`#hud-relic-icon`) eliminando bitmaps obsoletos, y decodificación asíncrona con `img.decode()` en `CinematicManager`.
 - Assets sin referencias movidos fuera de `public/` a `_assets_backup/unused/` (y originales respaldados en `_assets_backup/originals/`).
 
 ### 9.3. Cero Asignaciones por Frame (`StateManager`, `Entity`, `EntityManager`, `CombatManager`, `InteractionSystem`, `CelSpriteAtlas`)

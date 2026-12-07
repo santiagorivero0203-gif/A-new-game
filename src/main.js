@@ -113,6 +113,21 @@ const btnReplayTutorial = document.getElementById('btn-replay-tutorial');
 const artisanShopModalEl = document.getElementById('artisan-shop-modal');
 const btnCloseArtisan = document.getElementById('btn-close-artisan');
 const btnCloseArtisanX = document.getElementById('btn-close-artisan-x');
+const worldMapModalEl = document.getElementById('world-map-modal');
+const worldMapTitleEl = document.getElementById('world-map-title');
+const worldMapSubtitleEl = document.getElementById('world-map-subtitle');
+const worldMapExploredPctEl = document.getElementById('world-map-explored-pct');
+const worldMapTowersCountEl = document.getElementById('world-map-towers-count');
+const worldMapViewportEl = document.getElementById('world-map-viewport');
+const worldMapCanvasEl = document.getElementById('world-map-canvas');
+const worldMapPoiInfoEl = document.getElementById('world-map-poi-info');
+const btnCloseWorldMap = document.getElementById('btn-close-world-map');
+const btnCloseWorldMapX = document.getElementById('btn-close-world-map-x');
+const btnWorldMapZoomOut = document.getElementById('btn-world-map-zoom-out');
+const btnWorldMapReset = document.getElementById('btn-world-map-reset');
+const btnWorldMapZoomIn = document.getElementById('btn-world-map-zoom-in');
+const btnWorldMapCenter = document.getElementById('btn-world-map-center');
+const btnCodexOpenMap = document.getElementById('btn-codex-open-map');
 
 // 1. Instanciación de Sistemas Centrales
 const resourceManager = new ResourceManager();
@@ -182,6 +197,23 @@ function _resetTutorialProgress() {
   _saveTutorialProgress();
 }
 
+/**
+ * Reinicia íntegramente el estado de campaña de la sesión actual (sin tocar preferencias UI/audio ni niveles del editor).
+ * Garantiza un inicio dormido limpio mientras no exista un sistema formal de guardado/carga.
+ */
+function resetFreshCampaignSession() {
+  progressionManager.resetCampaign();
+  skillTreeManager.resetCampaign();
+  artisanSystem.resetCampaign();
+  equipmentManager.reset();
+  worldMemoryStore.clear();
+  _resetTutorialProgress();
+  inputManager.currentPower = 'Dormido';
+  hasShownCaveOpeningLine = false;
+  worldPowerRevealState.active = false;
+  worldPowerRevealState.orb = null;
+}
+
 function _clearTutorialSpotlights() {
   for (let i = 0; i < tutorialGuideState.spotlightIds.length; i++) {
     const el = document.getElementById(tutorialGuideState.spotlightIds[i]);
@@ -214,14 +246,14 @@ function _openTutorialStep(stepKey) {
     spotlights = ['hud-container', 'objective-hud-tracker'];
     bodyHtml = `
       <div class="tutorial-tip-row">
-        <span class="tutorial-tip-icon">♥</span>
+        <span class="tutorial-tip-icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>
         <div class="tutorial-tip-text">
           <strong>Vitalidad, Energía y Égida (Arriba a la Izquierda):</strong>
           Los corazones y la barra rubí muestran tu vida. Debajo verás tu <strong>Energía Elemental</strong> y la micro-barra dorada de postura de tu <strong>Escudo</strong>.
         </div>
       </div>
       <div class="tutorial-tip-row">
-        <span class="tutorial-tip-icon">◆</span>
+        <span class="tutorial-tip-icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span>
         <div class="tutorial-tip-text">
           <strong>Brújula Minimalista de Rumbo (Arriba al Centro):</strong>
           El diamante dorado se desliza sobre la línea cardinal e indica la dirección y distancia en metros (<code>m</code>) hacia tu objetivo actual. ¡Camina hacia la <strong>Espada del Alba</strong> clavada frente a la cueva!
@@ -237,21 +269,21 @@ function _openTutorialStep(stepKey) {
       : ['hud-posture-wrap', 'objective-hud-tracker'];
     bodyHtml = `
       <div class="tutorial-tip-row">
-        <span class="tutorial-tip-icon">⚔</span>
+        <span class="tutorial-tip-icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y2="20" x2="20" y1="16"/><line x1="19" y1="21" x2="21" y2="19"/></svg></span>
         <div class="tutorial-tip-text">
           <strong>Combo de 3 Tajos (${isTouch ? 'Botón ESPADA' : 'Clic Izquierdo o [J]'}):</strong>
           Encadena 3 cortes rítmicos (con una brevísima pausa táctica entre golpes). Cada tajo conectado recarga tu <strong>Energía Elemental</strong>.
         </div>
       </div>
       <div class="tutorial-tip-row">
-        <span class="tutorial-tip-icon">🛡</span>
+        <span class="tutorial-tip-icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
         <div class="tutorial-tip-text">
           <strong>Guardia y Parry Perfecto (${isTouch ? 'Botón GUARDIA' : '[Shift] o Clic Central'}):</strong>
           Mantén para bloquear o púlsalo justo antes de un impacto o proyectil para devolverlo y quebrar la postura enemiga.
         </div>
       </div>
       <div class="tutorial-tip-row">
-        <span class="tutorial-tip-icon">⚡</span>
+        <span class="tutorial-tip-icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
         <div class="tutorial-tip-text">
           <strong>Esquiva, Carrera y Agacharse:</strong>
           ${isTouch
@@ -270,28 +302,28 @@ function _openTutorialStep(stepKey) {
       : ['hud-relic-badge', 'hud-container', 'btn-quick-talents'];
     bodyHtml = `
       <div class="tutorial-tip-row">
-        <span class="tutorial-tip-icon">🔥</span>
+        <span class="tutorial-tip-icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></span>
         <div class="tutorial-tip-text">
           <strong>Poder Elemental Débil / Rápido (${isTouch ? 'Botón FUEGO' : 'Clic Derecho o [K]'}):</strong>
           Lanza proyectiles o pulsos rápidos (como la Bola de Fuego) que queman las <strong>Zarzas del Puente</strong>, encienden braseros y destruyen escudos de madera.
         </div>
       </div>
       <div class="tutorial-tip-row">
-        <span class="tutorial-tip-icon">✦</span>
+        <span class="tutorial-tip-icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"/></svg></span>
         <div class="tutorial-tip-text">
           <strong>Poder Elemental Fuerte (${isTouch ? 'Botón FUERTE' : 'Tecla [L]'}):</strong>
           Consume más energía para desatar una descarga pesada de alto impacto en área.
         </div>
       </div>
       <div class="tutorial-tip-row">
-        <span class="tutorial-tip-icon">✚</span>
+        <span class="tutorial-tip-icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/><circle cx="12" cy="12" r="9"/></svg></span>
         <div class="tutorial-tip-text">
           <strong>Curación (${isTouch ? 'Botón CURAR' : 'Tecla [Q]'}) y Cambio de Poder (${isTouch ? 'Botón FUE o deslizar FUEGO' : '[R], [1]-[4] o Rueda'}):</strong>
           Usa energía para restaurar corazones (o crear un Escudo de Vitalidad si tienes la vida llena) y alterna poderes cuando desbloquees más núcleos.
         </div>
       </div>
       <div class="tutorial-tip-row">
-        <span class="tutorial-tip-icon">★</span>
+        <span class="tutorial-tip-icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
         <div class="tutorial-tip-text">
           <strong>Árbol de Habilidades (${isTouch ? 'Botón ★ arriba a la derecha' : 'Tecla [U] o botón ★'}):</strong>
           Toca cualquier habilidad para <strong>verificar qué hace</strong> y elige libremente cuál desbloquear con tu Esencia.
@@ -587,13 +619,16 @@ try {
 
 const minimapRenderer = new MinimapRenderer(hudMinimapCanvas, hudMinimapWrap, {
   viewRadiusTiles: 20,
-  refreshInterval: 0.14
+  refreshInterval: 0.14,
+  disableClickCollapse: true
 });
 if (_initialMinimapCollapsed) {
   minimapRenderer.toggleCollapsed(true);
 }
 const _minimapMarkers = [];
 const _minimapMarkerPool = [];
+const _worldMapMarkers = [];
+const _worldMapMarkerPool = [];
 
 /**
  * Persiste preferencias globales de HUD (minimapa visible/plegado) entre sesiones.
@@ -642,9 +677,11 @@ function syncMinimapBtnLabel() {
 syncMinimapBtnLabel();
 
 if (hudMinimapWrap) {
-  hudMinimapWrap.addEventListener('click', () => {
-    _saveUiPrefs();
-    syncMinimapBtnLabel();
+  addTouchClick(hudMinimapWrap, (e) => {
+    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    if (stateManager.get('game_state') === 'STATE_PLAYING') {
+      openWorldMapModal();
+    }
   });
 }
 
@@ -677,6 +714,7 @@ function _fillMinimapMarkers() {
     const p = props[i];
     if (!p || p.isDead) continue;
     if (p.propType === 'world_portal') push(p.pos.x + p.width * 0.5, p.pos.y + p.height * 0.5, 'portal');
+    else if (p.propType === 'watchtower') push(p.pos.x + p.width * 0.5, p.pos.y + p.height * 0.5, p.isActivated ? 'watchtower_active' : 'watchtower');
     else if (p.propType === 'sanctuary_altar') push(p.pos.x + p.width * 0.5, p.pos.y + p.height * 0.5, 'altar');
     else if (p.propType === 'relic_pedestal' && !p.isConsumed) push(p.pos.x + p.width * 0.5, p.pos.y + p.height * 0.5, 'rel_sanctuary');
   }
@@ -910,9 +948,9 @@ function ensureWorldInitialized() {
     isPlaytest: false,
     startDormant: levelInfo.startDormant
   });
-  if (player.unlockedElements.size > 0 && player.currentAbility) {
-    inputManager.currentPower = progressionManager.toDisplayElement(player.currentAbility);
-  }
+  inputManager.currentPower = (player.unlockedElements.size > 0 && player.currentAbility)
+    ? progressionManager.toDisplayElement(player.currentAbility)
+    : 'Dormido';
 
   minimapRenderer.setMapData(
     tilemap.grid,
@@ -1284,6 +1322,10 @@ function resizeCanvases() {
   if (typeof engine !== 'undefined' && engine && engine.isPaused && stateManager.get('game_state') === 'STATE_PAUSED') {
     engine.renderOnce();
   }
+  if (typeof isWorldMapOpen === 'function' && isWorldMapOpen()) {
+    _clampWorldMapPan();
+    renderWorldMapModal();
+  }
 }
 window.addEventListener('resize', resizeCanvases);
 window.addEventListener('orientationchange', resizeCanvases);
@@ -1311,6 +1353,8 @@ const _gameContext = {
   audioManager,
   vfxRenderer,
   uiManager,
+  minimapRenderer,
+  openWorldMap: () => openWorldMapModal(),
   openArtisanShop: (npc) => openArtisanShop(npc),
   engine: null,
   tilemap: null,
@@ -1459,7 +1503,6 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
     !teleportState.active
   ) {
     cinematicDirector.updateCorridorZones(player, currentLevelData?.corridorZones, camera, rawDeltaTime);
-    cinematicDirector.checkArenaIntros(player, entityManager.getByTag('enemy'), gameContext);
   }
 
   updateTeleportTransition(rawDeltaTime);
@@ -1853,6 +1896,9 @@ const WORLD_REVEAL_HINTS = {
   astral_citadel: '¡El Núcleo de Éter Magnético brilla en el Observatorio Norte! Quema las zarzas del puente norte en el Vestíbulo.'
 };
 
+// Sin sistema formal de Guardado/Continuar activo, cada arranque inicia una sesión de campaña dormida limpia.
+resetFreshCampaignSession();
+
 /**
  * Inicia la guía in-engine (solo en la primera entrada al mundo) lanzando un orbe guía
  * hacia el Pedestal del Núcleo Elemental y enfocando brevemente la cámara en su ubicación.
@@ -2032,11 +2078,18 @@ if (btnVictoryMenu) {
 }
 
 async function enterCaveExitGameplay() {
+  const hadInitializedWorld = worldInitialized;
   try {
     await ensureInitialWorldData();
     ensureWorldInitialized();
     if (!worldInitialized) {
       throw new Error('No se pudo inicializar el escenario inicial');
+    }
+    if (hadInitializedWorld || _isPlaytestingLevel || currentWorldKey !== 'cave_exit_intro') {
+      _isPlaytestingLevel = false;
+      if (btnEditorReturn) btnEditorReturn.classList.add('hidden');
+      resetFreshCampaignSession();
+      await loadWorld('cave_exit_intro');
     }
   } catch (err) {
     console.error('[Main] Error cargando el escenario inicial:', err);
@@ -2315,6 +2368,425 @@ if (artisanShopModalEl) {
   });
 }
 
+// =========================================================================
+// MAPA REGIONAL INTERACTIVO EN TAMAÑO COMPLETO (#world-map-modal, [M])
+// =========================================================================
+const worldMapViewState = {
+  zoom: 1.0,
+  panX: 0,
+  panY: 0,
+  selectedIndex: -1,
+  isPanning: false,
+  dragMoved: false,
+  startX: 0,
+  startY: 0,
+  origPanX: 0,
+  origPanY: 0
+};
+
+function isWorldMapOpen() {
+  return !!(worldMapModalEl && !worldMapModalEl.classList.contains('hidden'));
+}
+
+function _collectWorldMapMarkers() {
+  _worldMapMarkers.length = 0;
+  let activeTowers = 0;
+  let totalTowers = 0;
+
+  const pushMarker = (x, y, kind, color, title, desc) => {
+    const idx = _worldMapMarkers.length;
+    let slot = _worldMapMarkerPool[idx];
+    if (!slot) {
+      slot = { x: 0, y: 0, kind: '', color: '', title: '', desc: '', sx: 0, sy: 0, hitRadius: 0 };
+      _worldMapMarkerPool[idx] = slot;
+    }
+    slot.x = x;
+    slot.y = y;
+    slot.kind = kind;
+    slot.color = color || '';
+    slot.title = title || '';
+    slot.desc = desc || '';
+    slot.sx = 0;
+    slot.sy = 0;
+    slot.hitRadius = 0;
+    _worldMapMarkers.push(slot);
+  };
+
+  // Indexar entidades montadas actualmente para consultar estado en vivo
+  const mountedProps = new Map();
+  const mountedById = new Map();
+  const curProps = entityManager.getByTag('prop');
+  for (let i = 0; i < curProps.length; i++) {
+    if (curProps[i]?.propId) mountedProps.set(curProps[i].propId, curProps[i]);
+  }
+  const curEnemies = entityManager.getByTag('enemy');
+  for (let i = 0; i < curEnemies.length; i++) {
+    const uid = curEnemies[i]?.uid || curEnemies[i]?.enemyId;
+    if (uid) mountedById.set(uid, curEnemies[i]);
+  }
+
+  const levelProps = Array.isArray(currentLevelData?.props) ? currentLevelData.props : [];
+  for (let i = 0; i < levelProps.length; i++) {
+    const p = levelProps[i];
+    if (!p) continue;
+    const pid = p.id;
+    const live = pid ? mountedProps.get(pid) : null;
+    const mem = pid ? chunkManager.entityMemory.get(pid) : null;
+    const isDead = live ? live.isDead : Boolean(mem?.isDead);
+    const isConsumed = live ? live.isConsumed : Boolean(mem?.isConsumed);
+    const isActivated = live ? live.isActivated : Boolean(mem?.isActivated);
+    if (isDead) continue;
+
+    let w = 48; let h = 48;
+    if (p.propType === 'world_portal') { w = 76; h = 76; }
+    else if (p.propType === 'watchtower') { w = 64; h = 120; }
+    else if (p.propType === 'sanctuary_altar') { w = 76; h = 102; }
+    else if (p.propType === 'relic_pedestal' || p.propType === 'weapon_shrine') { w = 56; h = 68; }
+    else if (p.propType === 'runic_gate') { w = 72; h = 68; }
+
+    const cx = p.x + w * 0.5;
+    const cy = p.y + h * 0.5;
+
+    if (p.propType === 'watchtower') {
+      totalTowers++;
+      if (isActivated) activeTowers++;
+      pushMarker(
+        cx, cy,
+        isActivated ? 'watchtower_active' : 'watchtower',
+        p.runeColor || '#D4A349',
+        p.label || 'Atalaya Vigía',
+        isActivated ? 'Atalaya sincronizada · sector cartografiado.' : 'Atalaya sin sincronizar · acércate y pulsa [E] para cartografiar el sector.'
+      );
+    } else if (p.propType === 'world_portal') {
+      const sealed = Array.isArray(p.sealedBy) && p.sealedBy.length > 0 && !progressionManager.areRequirementsMet(currentWorldKey, p.sealedBy);
+      pushMarker(
+        cx, cy, 'portal', p.portalColor || '#38BDF8',
+        `Portal: ${p.worldLabel || 'Región Vecina'}`,
+        sealed ? (p.sealedHint || 'Sellado hasta derrotar al Guardián de esta región.') : 'Portal dimensional abierto [E].'
+      );
+    } else if (p.propType === 'relic_pedestal' && !isConsumed) {
+      pushMarker(
+        cx, cy, 'rel_sanctuary', '#38BDF8',
+        `Núcleo de ${p.grantsElement || 'Reliquia'}`,
+        'Pedestal elemental del Guantelete Ancestral.'
+      );
+    } else if (p.propType === 'sanctuary_altar') {
+      pushMarker(
+        cx, cy, 'altar', '#D4A349',
+        p.label || 'Altar del Santuario',
+        'Restaura vitalidad y abre el Árbol de Habilidades [E].'
+      );
+    } else if (p.propType === 'weapon_shrine' && !isConsumed) {
+      pushMarker(
+        cx, cy, 'rel_sanctuary', '#EAB308',
+        p.label || 'Relicario de Temple',
+        'Consagra un encantamiento o escudo permanente.'
+      );
+    } else if (p.propType === 'runic_gate') {
+      const sealed = Array.isArray(p.sealedBy) && p.sealedBy.length > 0 && !progressionManager.areRequirementsMet(currentWorldKey, p.sealedBy);
+      if (sealed) {
+        pushMarker(
+          cx, cy, 'gate_locked', '#E11D48',
+          'Compuerta Rúnica Sellada',
+          p.sealedHint || 'Activa los mecanismos enlazados de la zona para abrirla.'
+        );
+      }
+    }
+  }
+
+  const levelEntities = Array.isArray(currentLevelData?.entities) ? currentLevelData.entities : [];
+  for (let i = 0; i < levelEntities.length; i++) {
+    const e = levelEntities[i];
+    if (!e) continue;
+    if (e.type === 'npc') {
+      const isArtisan = e.role === 'blacksmith' || e.role === 'alchemist';
+      pushMarker(
+        e.x + 16, e.y + 16,
+        isArtisan ? 'artisan' : 'npc',
+        isArtisan ? '#D4A349' : '#34D399',
+        e.name || 'Habitante',
+        e.role === 'blacksmith' ? 'Herrero del Gremio · Forja mejoras [E]'
+          : e.role === 'alchemist' ? 'Mago Alquimista · Pociones y Esencia [E]'
+            : e.role === 'rescue' ? 'Aliado en peligro en la región'
+              : 'Habitante / Sabio de la región'
+      );
+    } else if (e.type === 'enemy') {
+      const uid = e.id || null;
+      const liveEn = uid ? mountedById.get(uid) : null;
+      const memEn = uid ? chunkManager.entityMemory.get(uid) : null;
+      const isDeadEn = liveEn ? liveEn.isDead : Boolean(memEn?.isDead);
+      if (isDeadEn) continue;
+      if (e.worldSeal) {
+        pushMarker(e.x + 22, e.y + 22, 'boss', '#E11D48', e.name || 'Guardián Regional', 'Guardián principal de la región (custodia el Portal).');
+      } else if (e.isMiniBoss) {
+        pushMarker(e.x + 20, e.y + 20, 'miniboss', '#FB923C', e.name || 'Subjefe', 'Subjefe regional (custodia sellos y alas laterales).');
+      } else {
+        pushMarker(e.x + 16, e.y + 16, 'enemy', '#EF4444', e.name || 'Enemigo', 'Patrulla enemiga activa.');
+      }
+    }
+  }
+
+  if (_compassObjectiveX !== null && _compassObjectiveY !== null) {
+    pushMarker(
+      _compassObjectiveX, _compassObjectiveY,
+      'objective', _compassObjectiveColor || '#EAB308',
+      'Objetivo Activo',
+      stateManager.get('level_objective') || 'Objetivo actual de la misión.'
+    );
+  }
+
+  return { activeTowers, totalTowers };
+}
+
+function renderWorldMapModal() {
+  if (!worldMapCanvasEl || !player || !tilemap) return;
+  const vpW = Math.max(480, Math.round(worldMapViewportEl?.clientWidth || 960));
+  const vpH = Math.max(280, Math.round(worldMapViewportEl?.clientHeight || 500));
+  if (worldMapCanvasEl.width !== vpW || worldMapCanvasEl.height !== vpH) {
+    worldMapCanvasEl.width = vpW;
+    worldMapCanvasEl.height = vpH;
+  }
+
+  const { activeTowers, totalTowers } = _collectWorldMapMarkers();
+  const res = minimapRenderer.renderFullMap(worldMapCanvasEl, {
+    playerX: player.pos.x + player.width * 0.5,
+    playerY: player.pos.y + player.height * 0.5,
+    playerFacing: player.facing || 'down',
+    markers: _worldMapMarkers,
+    zoom: worldMapViewState.zoom,
+    panX: worldMapViewState.panX,
+    panY: worldMapViewState.panY,
+    selectedIndex: worldMapViewState.selectedIndex
+  });
+
+  if (worldMapTitleEl) {
+    worldMapTitleEl.textContent = (currentWorldMeta?.name || currentLevelData?.name || 'MAPA REGIONAL').toUpperCase();
+  }
+  if (worldMapSubtitleEl) {
+    worldMapSubtitleEl.textContent = `${currentLevelData?.cols || tilemap.cols}×${currentLevelData?.rows || tilemap.rows} losetas · Arrastra para mover, rueda para zoom, clic en iconos para inspeccionar.`;
+  }
+  if (worldMapExploredPctEl) {
+    worldMapExploredPctEl.textContent = `${res.exploredPct}%`;
+  }
+  if (worldMapTowersCountEl) {
+    worldMapTowersCountEl.textContent = `${activeTowers} / ${totalTowers}`;
+  }
+  if (btnWorldMapReset) {
+    btnWorldMapReset.textContent = `${worldMapViewState.zoom.toFixed(1)}x`;
+  }
+}
+
+function openWorldMapModal() {
+  if (!worldMapModalEl || tutorialGuideState.active) return;
+  const curState = stateManager.get('game_state');
+  if (curState === 'STATE_CINEMATIC' || curState === 'STATE_MENU' || !worldInitialized || !player) return;
+
+  if (isSanctuaryOpen()) {
+    sanctuaryModalEl.classList.add('hidden');
+    sanctuaryModalEl.classList.remove('is-main-menu-settings');
+    uiManager.unmountSanctuary();
+  }
+  if (isArtisanShopOpen()) {
+    artisanShopModalEl.classList.add('hidden');
+  }
+
+  if (curState === 'STATE_PLAYING') {
+    stateManager.set('game_state', 'STATE_PAUSED');
+    uiManager.setGameState('STATE_PAUSED');
+    engine.pause(true);
+  }
+
+  worldMapViewState.zoom = 1.0;
+  worldMapViewState.panX = 0;
+  worldMapViewState.panY = 0;
+  worldMapViewState.selectedIndex = -1;
+  if (worldMapPoiInfoEl) {
+    worldMapPoiInfoEl.textContent = 'Explora la región o sincroniza Atalayas [E] para revelar sectores lejanos.';
+  }
+  worldMapModalEl.classList.remove('hidden');
+  renderWorldMapModal();
+  if (audioManager && typeof audioManager.playRunicResonance === 'function') {
+    audioManager.playRunicResonance();
+  }
+}
+
+function closeWorldMapModal() {
+  if (!isWorldMapOpen()) return;
+  worldMapModalEl.classList.add('hidden');
+  stateManager.set('game_state', 'STATE_PLAYING');
+  uiManager.setGameState('STATE_PLAYING');
+  engine.resume();
+}
+
+function _clampWorldMapPan() {
+  const maxPanX = Math.max(120, (worldMapCanvasEl?.width || 960) * 0.48 * worldMapViewState.zoom);
+  const maxPanY = Math.max(90, (worldMapCanvasEl?.height || 500) * 0.48 * worldMapViewState.zoom);
+  worldMapViewState.panX = Math.max(-maxPanX, Math.min(maxPanX, worldMapViewState.panX));
+  worldMapViewState.panY = Math.max(-maxPanY, Math.min(maxPanY, worldMapViewState.panY));
+}
+
+function _selectWorldMapPoiAtClient(clientX, clientY) {
+  if (!worldMapCanvasEl) return;
+  const rect = worldMapCanvasEl.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  const sx = ((clientX - rect.left) / rect.width) * worldMapCanvasEl.width;
+  const sy = ((clientY - rect.top) / rect.height) * worldMapCanvasEl.height;
+
+  let bestIdx = -1;
+  let bestDistSq = 20 * 20;
+  for (let i = 0; i < _worldMapMarkers.length; i++) {
+    const m = _worldMapMarkers[i];
+    if (!m || m.hitRadius <= 0) continue;
+    const dx = sx - m.sx;
+    const dy = sy - m.sy;
+    const d2 = dx * dx + dy * dy;
+    if (d2 <= bestDistSq) {
+      bestDistSq = d2;
+      bestIdx = i;
+    }
+  }
+
+  worldMapViewState.selectedIndex = bestIdx;
+  if (worldMapPoiInfoEl) {
+    if (bestIdx >= 0) {
+      const sel = _worldMapMarkers[bestIdx];
+      worldMapPoiInfoEl.textContent = `${sel.title} — ${sel.desc}`;
+    } else {
+      worldMapPoiInfoEl.textContent = 'Explora la región o sincroniza Atalayas [E] para revelar sectores lejanos.';
+    }
+  }
+  renderWorldMapModal();
+}
+
+addTouchClick(btnCloseWorldMap, () => closeWorldMapModal());
+addTouchClick(btnCloseWorldMapX, () => closeWorldMapModal());
+addTouchClick(btnCodexOpenMap, () => openWorldMapModal());
+
+addTouchClick(btnWorldMapZoomIn, () => {
+  worldMapViewState.zoom = Math.min(3.0, Number((worldMapViewState.zoom + 0.35).toFixed(2)));
+  _clampWorldMapPan();
+  renderWorldMapModal();
+});
+addTouchClick(btnWorldMapZoomOut, () => {
+  worldMapViewState.zoom = Math.max(1.0, Number((worldMapViewState.zoom - 0.35).toFixed(2)));
+  if (worldMapViewState.zoom <= 1.01) {
+    worldMapViewState.zoom = 1.0;
+    worldMapViewState.panX = 0;
+    worldMapViewState.panY = 0;
+  } else {
+    _clampWorldMapPan();
+  }
+  renderWorldMapModal();
+});
+addTouchClick(btnWorldMapReset, () => {
+  worldMapViewState.zoom = 1.0;
+  worldMapViewState.panX = 0;
+  worldMapViewState.panY = 0;
+  renderWorldMapModal();
+});
+addTouchClick(btnWorldMapCenter, () => {
+  if (!player || !tilemap || !worldMapCanvasEl) return;
+  if (worldMapViewState.zoom < 1.7) worldMapViewState.zoom = 1.75;
+  const cw = worldMapCanvasEl.width;
+  const ch = worldMapCanvasEl.height;
+  const pad = 20;
+  const fitScale = Math.min((cw - pad * 2) / tilemap.cols, (ch - pad * 2) / tilemap.rows) * worldMapViewState.zoom;
+  const pTileX = (player.pos.x + player.width * 0.5) / tilemap.tileSize;
+  const pTileY = (player.pos.y + player.height * 0.5) / tilemap.tileSize;
+  worldMapViewState.panX = (tilemap.cols * 0.5 - pTileX) * fitScale;
+  worldMapViewState.panY = (tilemap.rows * 0.5 - pTileY) * fitScale;
+  _clampWorldMapPan();
+  renderWorldMapModal();
+});
+
+if (worldMapModalEl) {
+  worldMapModalEl.addEventListener('click', (e) => {
+    if (e.target === worldMapModalEl) closeWorldMapModal();
+  });
+}
+
+if (worldMapViewportEl) {
+  worldMapViewportEl.addEventListener('wheel', (e) => {
+    if (!isWorldMapOpen()) return;
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.25 : -0.25;
+    worldMapViewState.zoom = Math.max(1.0, Math.min(3.0, Number((worldMapViewState.zoom + delta).toFixed(2))));
+    if (worldMapViewState.zoom <= 1.01) {
+      worldMapViewState.zoom = 1.0;
+      worldMapViewState.panX = 0;
+      worldMapViewState.panY = 0;
+    } else {
+      _clampWorldMapPan();
+    }
+    renderWorldMapModal();
+  }, { passive: false });
+
+  worldMapViewportEl.addEventListener('mousedown', (e) => {
+    if (!isWorldMapOpen() || (e.target && typeof e.target.closest === 'function' && e.target.closest('.world-map-toolbar'))) return;
+    worldMapViewState.isPanning = true;
+    worldMapViewState.dragMoved = false;
+    worldMapViewState.startX = e.clientX;
+    worldMapViewState.startY = e.clientY;
+    worldMapViewState.origPanX = worldMapViewState.panX;
+    worldMapViewState.origPanY = worldMapViewState.panY;
+    worldMapViewportEl.classList.add('is-panning');
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!worldMapViewState.isPanning) return;
+    const dx = e.clientX - worldMapViewState.startX;
+    const dy = e.clientY - worldMapViewState.startY;
+    if (Math.abs(dx) + Math.abs(dy) > 6) worldMapViewState.dragMoved = true;
+    worldMapViewState.panX = worldMapViewState.origPanX + dx;
+    worldMapViewState.panY = worldMapViewState.origPanY + dy;
+    _clampWorldMapPan();
+    renderWorldMapModal();
+  });
+
+  window.addEventListener('mouseup', (e) => {
+    if (!worldMapViewState.isPanning) return;
+    worldMapViewState.isPanning = false;
+    worldMapViewportEl.classList.remove('is-panning');
+    if (!worldMapViewState.dragMoved) {
+      _selectWorldMapPoiAtClient(e.clientX, e.clientY);
+    }
+  });
+
+  worldMapViewportEl.addEventListener('touchstart', (e) => {
+    if (!isWorldMapOpen() || (e.target && typeof e.target.closest === 'function' && e.target.closest('.world-map-toolbar'))) return;
+    const t = e.touches && e.touches[0];
+    if (!t) return;
+    worldMapViewState.isPanning = true;
+    worldMapViewState.dragMoved = false;
+    worldMapViewState.startX = t.clientX;
+    worldMapViewState.startY = t.clientY;
+    worldMapViewState.origPanX = worldMapViewState.panX;
+    worldMapViewState.origPanY = worldMapViewState.panY;
+  }, { passive: true });
+
+  worldMapViewportEl.addEventListener('touchmove', (e) => {
+    if (!worldMapViewState.isPanning) return;
+    const t = e.touches && e.touches[0];
+    if (!t) return;
+    const dx = t.clientX - worldMapViewState.startX;
+    const dy = t.clientY - worldMapViewState.startY;
+    if (Math.abs(dx) + Math.abs(dy) > 8) worldMapViewState.dragMoved = true;
+    worldMapViewState.panX = worldMapViewState.origPanX + dx;
+    worldMapViewState.panY = worldMapViewState.origPanY + dy;
+    _clampWorldMapPan();
+    renderWorldMapModal();
+  }, { passive: true });
+
+  worldMapViewportEl.addEventListener('touchend', (e) => {
+    if (!worldMapViewState.isPanning) return;
+    worldMapViewState.isPanning = false;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (!worldMapViewState.dragMoved && t) {
+      _selectWorldMapPoiAtClient(t.clientX, t.clientY);
+    }
+  });
+}
+
 // Enlazar botones de navegación del Santuario y HUD
 const hudRelicBadge = document.getElementById('hud-relic-badge');
 if (hudRelicBadge) {
@@ -2355,6 +2827,7 @@ document.querySelectorAll('[data-sanctuary-tab]').forEach((tabBtn) => {
 
 addTouchClick(btnToMainMenu, () => {
   if (sanctuaryModalEl) sanctuaryModalEl.classList.add('hidden');
+  if (worldMapModalEl) worldMapModalEl.classList.add('hidden');
   uiManager.unmountSanctuary();
   if (mainMenuEl) {
     mainMenuEl.classList.add('menu-cover-active');
@@ -2389,15 +2862,7 @@ addTouchClick(btnResetCampaign, async () => {
   const rSpan = btnResetCampaign.querySelector('span');
   if (rSpan) rSpan.textContent = 'REINICIAR CAMPAÑA';
 
-  progressionManager.resetCampaign();
-  skillTreeManager.resetCampaign();
-  artisanSystem.resetCampaign();
-  equipmentManager.reset();
-  worldMemoryStore.clear();
-  _resetTutorialProgress();
-  hasShownCaveOpeningLine = false;
-  worldPowerRevealState.active = false;
-  worldPowerRevealState.orb = null;
+  resetFreshCampaignSession();
   closeSanctuary();
   if (worldInitialized) {
     await loadWorld('cave_exit_intro');
@@ -2433,13 +2898,7 @@ addTouchClick(btnClearSaveData, () => {
   clearTimeout(_clearConfirmTimeout);
   btnClearSaveData.classList.remove('confirm-armed');
 
-  progressionManager.resetCampaign();
-  skillTreeManager.resetCampaign();
-  artisanSystem.resetCampaign();
-  equipmentManager.reset();
-  worldMemoryStore.clear();
-  _resetTutorialProgress();
-  hasShownCaveOpeningLine = false;
+  resetFreshCampaignSession();
   if (btnClearSaveData) {
     btnClearSaveData.disabled = true;
     const span = btnClearSaveData.querySelector('span');
@@ -2468,6 +2927,9 @@ async function launchLevelEditor() {
   if (sanctuaryModalEl) {
     sanctuaryModalEl.classList.add('hidden');
     uiManager.unmountSanctuary();
+  }
+  if (worldMapModalEl) {
+    worldMapModalEl.classList.add('hidden');
   }
 
   const { openLevelEditor } = await import('./editor/LevelEditor.js');
@@ -2605,11 +3067,16 @@ if (btnReplayTutorial) {
 // 13. Callbacks de Entrada (Talentos [U], Pausa [Esc], Selección Elemental Validada)
 inputManager.onTalents(() => {
   if (tutorialGuideState.active || stateManager.get('game_state') === 'STATE_MENU' || stateManager.get('game_state') === 'STATE_CINEMATIC') return;
+  if (isWorldMapOpen()) worldMapModalEl.classList.add('hidden');
   toggleSanctuaryTab('skills');
 });
 
 inputManager.onPause(() => {
   if (tutorialGuideState.active || stateManager.get('game_state') === 'STATE_CINEMATIC') return;
+  if (isWorldMapOpen()) {
+    closeWorldMapModal();
+    return;
+  }
   if (isArtisanShopOpen()) {
     closeArtisanShop();
     return;
@@ -2828,16 +3295,17 @@ window.addEventListener('keydown', (e) => {
     }
   }
 
-  // Accesos rápidos a Arsenal [I], Crónica/Códice [M] y Minimapa [N] durante la partida
-  if (!tutorialGuideState.active && (currentState === 'STATE_PLAYING' || (isSanctuaryOpen() && !isMainMenuSettingsOpen())) && !e.repeat) {
-    if (e.code === 'KeyI') {
+  // Accesos rápidos a Arsenal [I], Mapa Completo [M] y Minimapa [N] durante la partida
+  if (!tutorialGuideState.active && (currentState === 'STATE_PLAYING' || isWorldMapOpen() || (isSanctuaryOpen() && !isMainMenuSettingsOpen())) && !e.repeat) {
+    if (e.code === 'KeyI' && !isWorldMapOpen()) {
       e.preventDefault();
       toggleSanctuaryTab('arsenal');
       return;
     }
     if (e.code === 'KeyM') {
       e.preventDefault();
-      toggleSanctuaryTab('codex');
+      if (isWorldMapOpen()) closeWorldMapModal();
+      else openWorldMapModal();
       return;
     }
     if (e.code === 'KeyN' && currentState === 'STATE_PLAYING') {

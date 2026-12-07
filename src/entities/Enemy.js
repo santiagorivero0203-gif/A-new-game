@@ -133,6 +133,49 @@ export const ENEMY_ARCHETYPES = {
     postureDamage: 34,
     essenceReward: 7
   },
+  rival_roots: {
+    maxHealth: 155,
+    speed: 108,
+    aggroRange: 215,
+    preferredMinDist: 72,
+    attackRange: 170,
+    telegraphTime: 0.42,
+    attackDuration: 0.22,
+    cooldownTime: 1.35,
+    lungeSpeed: 325,
+    projectileSpeed: 235,
+    projectileAltitude: 'high',
+    postureDamage: 30,
+    essenceReward: 14
+  },
+  rival_kinetic: {
+    maxHealth: 190,
+    speed: 104,
+    aggroRange: 220,
+    attackRange: 138,
+    telegraphTime: 0.46,
+    attackDuration: 0.26,
+    cooldownTime: 1.30,
+    lungeSpeed: 405,
+    postureDamage: 46,
+    hasMetalArmor: true,
+    essenceReward: 18
+  },
+  rival_ether: {
+    maxHealth: 215,
+    speed: 114,
+    aggroRange: 225,
+    preferredMinDist: 82,
+    attackRange: 185,
+    telegraphTime: 0.40,
+    attackDuration: 0.22,
+    cooldownTime: 1.25,
+    lungeSpeed: 360,
+    projectileSpeed: 250,
+    projectileAltitude: 'high',
+    postureDamage: 36,
+    essenceReward: 22
+  },
   miniboss_stag: {
     maxHealth: 210,
     speed: 94,
@@ -369,6 +412,7 @@ export class Enemy extends Entity {
     this.koSpinAngle = 0;
     this.introRoarTimer = 0;
     this._introShown = false;
+    this._firstParryCinematicShown = false;
     this._lastHitAttack = null;
     this._blinkCooldown = 0;
     /** @type {number} Rastro suavizado de daño [0..1] para la barra de vida flotante sobre el enemigo */
@@ -710,26 +754,81 @@ export class Enemy extends Entity {
 
     const cx = this.pos.x + this.width / 2;
     const cy = this.pos.y + this.height / 2;
-
-    // Remate dramático estilo Super Smash Bros para Jefes Regionales y Mini-Jefes
-    if (this.isBoss || this.isMiniBoss) {
-      const pl = context ? context.player : null;
-      const ldx = pl ? (cx - (pl.pos.x + pl.width * 0.5)) : 1;
-      const ldy = pl ? (cy - (pl.pos.y + pl.height * 0.5)) : -0.4;
-      const len = Math.hypot(ldx, ldy) || 1;
-      this.koLaunchTimer = this.isBoss ? 0.85 : 0.65;
-      this.koVelX = (ldx / len) * (this.isBoss ? 195 : 165);
-      this.koVelY = (ldy / len) * (this.isBoss ? 195 : 165) - 35;
-      this.koSpinAngle = 0;
-      if (context && context.cinematicDirector && typeof context.cinematicDirector.triggerSmashKO === 'function') {
-        context.cinematicDirector.triggerSmashKO(this, this._lastHitAttack, context);
-      }
-    }
     const dx = this.attackVector.x;
     const dy = this.attackVector.y;
 
     this.scaleX = 1.26;
     this.scaleY = 0.78;
+
+    // Retadores Espejo de Poderes (Raíces, Embestida, Éter)
+    if (this.archetype === 'rival_roots') {
+      this._bossVolleyToggle = (this._bossVolleyToggle + 1) % 2;
+      if (this._bossVolleyToggle === 0 && (projSys || combat)) {
+        const baseAng = Math.atan2(dy, dx);
+        for (const off of [-0.18, 0.18]) {
+          const ang = baseAng + off;
+          const odx = Math.cos(ang);
+          const ody = Math.sin(ang);
+          if (projSys && typeof projSys.spawn === 'function') {
+            projSys.spawn({
+              owner: this,
+              type: 'projectile',
+              element: 'plantas',
+              spriteKey: 'poison_orb',
+              isFriendly: false,
+              reflectable: true,
+              damage: 20,
+              postureDamage: 26,
+              duration: 1.9,
+              x: cx + odx * 16,
+              y: cy + ody * 16,
+              dx: odx,
+              dy: ody,
+              speed: this.config.projectileSpeed || 235,
+              radius: 8,
+              altitude: 'high',
+              destroyOnHit: true,
+              applyEffect: { tag: 'inmovilizado_raices', duration: 0.9 }
+            });
+          }
+        }
+        return;
+      }
+    } else if (this.archetype === 'rival_ether') {
+      if (projSys && typeof projSys.spawn === 'function') {
+        const baseAng = Math.atan2(dy, dx);
+        for (const off of [-0.22, 0.22]) {
+          const ang = baseAng + off;
+          const odx = Math.cos(ang);
+          const ody = Math.sin(ang);
+          projSys.spawn({
+            owner: this,
+            type: 'projectile',
+            element: 'eter',
+            spriteKey: 'ether_orb',
+            isFriendly: false,
+            reflectable: true,
+            damage: 22,
+            postureDamage: 30,
+            duration: 2.0,
+            x: cx + odx * 16,
+            y: cy + ody * 16,
+            dx: odx,
+            dy: ody,
+            speed: this.config.projectileSpeed || 250,
+            radius: 8,
+            altitude: 'high',
+            destroyOnHit: true,
+            applyEffect: { tag: 'sobrecarga_eter', duration: 2.2 }
+          });
+        }
+        return;
+      }
+    } else if (this.archetype === 'rival_kinetic' && combat) {
+      if (context && context.vfxRenderer) {
+        context.vfxRenderer.spawnImpact('kinetic_impact', cx + dx * 20, cy + dy * 20, { radius: 44, duration: 0.34 });
+      }
+    }
 
     const isRangedKiter = (
       this.archetype === 'artillery' ||
@@ -1342,6 +1441,7 @@ export class Enemy extends Entity {
           this.archetype === 'artillery' ||
           this.archetype === 'sentinel_ether' ||
           this.archetype === 'spore_alchemist' ||
+          this.archetype === 'rival_roots' ||
           this.archetype === 'miniboss_weaver' ||
           this.archetype === 'boss_spore'
         ) {
@@ -1362,12 +1462,14 @@ export class Enemy extends Entity {
         } else if (
           this.archetype === 'duelist' ||
           this.archetype === 'void_blinker' ||
+          this.archetype === 'rival_kinetic' ||
+          this.archetype === 'rival_ether' ||
           this.archetype === 'miniboss_reaver' ||
           this.archetype === 'boss_astral'
         ) {
-          // Paso dimensional lateral (Blink) en void_blinker / miniboss_reaver antes de estocar
+          // Paso dimensional lateral (Blink) en void_blinker / rival_ether / miniboss_reaver antes de estocar
           if (
-            (this.archetype === 'void_blinker' || this.archetype === 'miniboss_reaver') &&
+            (this.archetype === 'void_blinker' || this.archetype === 'rival_ether' || this.archetype === 'miniboss_reaver') &&
             this._blinkCooldown <= 0 &&
             distToPlayer >= 72 &&
             distToPlayer <= 165
@@ -1589,20 +1691,23 @@ export class Enemy extends Entity {
       return;
     }
 
-    // 0. Línea / Anillo de Telegrafía Táctica antes de atacar (los conos de visión se dibujan en la capa de suelo)
+    // 0. Línea / Anillo de Telegrafía Táctica antes de atacar (destello dorado de Parry en último tramo >= 75%)
     if (this.aiState === 'TELEGRAPH') {
       const progress = 1 - Math.max(0, this.aiTimer / this.config.telegraphTime);
+      const isParryPeak = progress >= 0.75;
       const isRangedTele = (
         this.archetype === 'artillery' ||
         this.archetype === 'sentinel_ether' ||
         this.archetype === 'spore_alchemist' ||
         this.archetype === 'miniboss_weaver' ||
-        this.archetype === 'boss_spore'
+        this.archetype === 'boss_spore' ||
+        this.archetype === 'rival_roots' ||
+        this.archetype === 'rival_ether'
       );
       ctx.save();
-      ctx.strokeStyle = '#ef4444';
+      ctx.strokeStyle = isParryPeak ? '#D4A349' : '#ef4444';
       ctx.globalAlpha = 0.35 + progress * 0.55;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = isParryPeak ? 2.5 : 2;
       if (!isRangedTele) {
         const reach = (this.archetype === 'duelist' || this.archetype === 'void_blinker' || this.archetype === 'boss_astral' || this.archetype === 'miniboss_reaver')
           ? 76 : (this.archetype === 'hound' || this.archetype === 'stalker_ambusher' || this.archetype === 'miniboss_stag') ? 68 : 48;
@@ -1616,6 +1721,16 @@ export class Enemy extends Entity {
         ctx.beginPath();
         ctx.arc(cx, cy, Math.round(18 * (1 - progress * 0.4)), 0, Math.PI * 2);
         ctx.stroke();
+      }
+      if (isParryPeak) {
+        // Destello rítmico de cruz sobre el enemigo para alinear visualmente la ventana de Parry
+        ctx.globalAlpha = 0.94;
+        ctx.fillStyle = '#D4A349';
+        ctx.fillRect(cx - 5, y - 7, 10, 2);
+        ctx.fillRect(cx - 1, y - 11, 2, 10);
+        ctx.fillStyle = '#FEF08A';
+        ctx.fillRect(cx - 3, y - 6, 6, 1);
+        ctx.fillRect(cx, y - 9, 1, 6);
       }
       ctx.restore();
     }
@@ -1869,5 +1984,84 @@ export class Enemy extends Entity {
       ctx.fillStyle = pipColor;
       ctx.fillRect(barX - 6, barY - 1, 4, barH + 2);
     }
+  }
+
+  /**
+   * Genera un enemigo retador con habilidades afines al nuevo poder elemental despertado
+   * (Raíces, Embestida o Éter; excluye Fuego por diseño de prólogo).
+   * @param {string} displayElem - 'Raíces' | 'Embestida' | 'Éter'
+   * @param {number} originX - Centro X del pedestal reclamado
+   * @param {number} originY - Centro Y del pedestal reclamado
+   * @param {Object|null} context
+   * @returns {Enemy|null}
+   */
+  static spawnMirrorRivalForElement(displayElem, originX, originY, context = null) {
+    if (!displayElem || displayElem === 'Fuego' || displayElem === 'Dormido') return null;
+
+    const norm = String(displayElem).toLowerCase();
+    let cfg = null;
+    if (norm.includes('raí') || norm.includes('rai') || norm.includes('plant')) {
+      cfg = { archetype: 'rival_roots', element: 'plantas', name: 'Acechador de Raíces', fx: 'earth_root' };
+    } else if (norm.includes('embest') || norm.includes('kinet') || norm.includes('cin')) {
+      cfg = { archetype: 'rival_kinetic', element: 'kinetic', name: 'Rompemuros Cinético', fx: 'kinetic_impact' };
+    } else if (norm.includes('éter') || norm.includes('eter') || norm.includes('astral')) {
+      cfg = { archetype: 'rival_ether', element: 'astral', name: 'Espectro de Polaridad', fx: 'ether_arc' };
+    }
+    if (!cfg) return null;
+
+    const tilemap = context && context.tilemap ? context.tilemap : null;
+    const physics = context && context.physics ? context.physics : null;
+    const offsets = [
+      [0, 86], [86, 0], [-86, 0], [0, -86],
+      [74, 62], [-74, 62], [74, -62], [-74, -62]
+    ];
+
+    let spawnX = Math.round(originX - 16);
+    let spawnY = Math.round(originY + 64);
+
+    for (let i = 0; i < offsets.length; i++) {
+      const candX = Math.round(originX + offsets[i][0] - 16);
+      const candY = Math.round(originY + offsets[i][1] - 16);
+      if (tilemap && typeof tilemap.getTile === 'function') {
+        const col = Math.floor((candX + 16) / (tilemap.tileSize || 32));
+        const row = Math.floor((candY + 20) / (tilemap.tileSize || 32));
+        const t = tilemap.getTile(col, row);
+        if (t !== 0 && t !== 1 && t !== 4 && t !== 5) continue;
+      }
+      spawnX = candX;
+      spawnY = candY;
+      break;
+    }
+
+    const rival = new Enemy(spawnX, spawnY, cfg.element, cfg.name, cfg.archetype);
+    rival.noRespawn = true;
+    rival.tags.push('no_respawn');
+    rival.tags.push('power_rival');
+    rival.isAlerted = true;
+    rival.aiState = 'CHASE';
+    rival.aiTimer = 0.7;
+
+    if (physics && typeof physics.moveWithCollisions === 'function') {
+      const safe = physics.moveWithCollisions(rival, spawnX, spawnY);
+      rival.pos.set(safe.x, safe.y);
+      rival.initialX = safe.x;
+      rival.initialY = safe.y;
+    }
+
+    if (context && context.entityManager && typeof context.entityManager.addEntity === 'function') {
+      context.entityManager.addEntity(rival);
+    }
+    if (context && context.vfxRenderer) {
+      context.vfxRenderer.spawnImpact(cfg.fx, rival.pos.x + 16, rival.pos.y + 16, { radius: 42, duration: 0.45 });
+    }
+    if (context && context.state && typeof context.state.set === 'function') {
+      context.state.set('active_dialogue', {
+        speaker: cfg.name.toUpperCase(),
+        text: `¡Un portador afín a ${displayElem} emerge para poner a prueba tu nuevo poder!`,
+        timer: 3.4
+      });
+    }
+
+    return rival;
   }
 }

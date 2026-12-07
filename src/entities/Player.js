@@ -92,6 +92,8 @@ export class Player extends Entity {
     this.SWORD_RECOVERY_TIME = 0.08;
     /** @type {string|null} Acción pre-encolada en los últimos milisegundos de una animación ('attack'|'ability'|'strong') */
     this.queuedAction = null;
+    /** @type {number} Tiempo de vida útil de la acción pre-encolada (s) */
+    this.queuedActionTimer = 0;
 
     // --- Temporizadores de Utilidad, Defensa y Daño ---
     this.healCooldown = 0;
@@ -1083,6 +1085,13 @@ export class Player extends Entity {
     if (this.attackTimer <= 0 && this.swordCooldown > 0) {
       this.swordCooldown = Math.max(0, this.swordCooldown - deltaTime);
     }
+    if (this.queuedActionTimer > 0) {
+      this.queuedActionTimer -= deltaTime;
+      if (this.queuedActionTimer <= 0) {
+        this.queuedActionTimer = 0;
+        this.queuedAction = null;
+      }
+    }
     if (this.parryCooldown > 0) this.parryCooldown -= deltaTime;
     if (this.healCooldown > 0) this.healCooldown -= deltaTime;
     if (this.healTimer > 0) this.healTimer -= deltaTime;
@@ -1235,6 +1244,7 @@ export class Player extends Entity {
           this.dashCooldown = PLAYER_STATS.slide_cooldown || 0.25;
           this.attackTimer = 0;
           this.queuedAction = null;
+          this.queuedActionTimer = 0;
           if (combatManager) combatManager.cancelAttacksFrom(this);
           this.swordCooldown = 0;
           const surfaceSlideFactor = (context && typeof context.surfaceSlideFactor === 'number') ? context.surfaceSlideFactor : 1.0;
@@ -1305,6 +1315,7 @@ export class Player extends Entity {
             // Cancelar cola de ataque si el jugador levanta el escudo de emergencia
             this.attackTimer = 0;
             this.queuedAction = null;
+            this.queuedActionTimer = 0;
             this._updateSmartAim(input, camera, moveX, moveY);
 
             this.fsmState = 'STATE_DEFEND';
@@ -1349,6 +1360,7 @@ export class Player extends Entity {
 
           this.attackTimer = 0;
           this.queuedAction = null;
+          this.queuedActionTimer = 0;
           if (combatManager) {
             combatManager.cancelAttacksFrom(this);
           }
@@ -1505,17 +1517,20 @@ export class Player extends Entity {
         }
       }
 
-      // 5. Cola de Pre-Entrada (Input Queueing AAA): prioriza habilidades elementales ante ataques físicos
-      if ((this.attackTimer > 0 && this.attackTimer <= 0.24) || this.isDashing) {
+      // 5. Cola de Pre-Entrada (Input Queueing AAA): abarca fin de tajo, micro-recarga de espada y Dash
+      if ((this.attackTimer > 0 && this.attackTimer <= 0.24) || this.swordCooldown > 0 || this.isDashing) {
         if (input.isStrongAttackPressed) {
           if (typeof input.consumeStrongAttack === 'function') input.consumeStrongAttack();
           this.queuedAction = 'strong';
+          this.queuedActionTimer = 0.22;
         } else if (input.isAbilityPressed) {
           if (typeof input.consumeAbility === 'function') input.consumeAbility();
           this.queuedAction = 'ability';
+          this.queuedActionTimer = 0.22;
         } else if (input.isAttackPressed && !this.queuedAction) {
           if (typeof input.consumeAttack === 'function') input.consumeAttack();
           this.queuedAction = 'attack';
+          this.queuedActionTimer = 0.22;
         }
       }
 
@@ -1527,7 +1542,10 @@ export class Player extends Entity {
       // 6.1 Combo Rítmico de Espada o recogida contextual de Espada del Alba si aún no se empuña
       if (wantAttack && !wantAbility && !wantStrong && ((this.swordCooldown <= 0 && this.attackTimer <= 0 && canAttack) || this.isDashing)) {
         if (typeof input.consumeAttack === 'function') input.consumeAttack();
-        if (this.queuedAction === 'attack') this.queuedAction = null;
+        if (this.queuedAction === 'attack') {
+          this.queuedAction = null;
+          this.queuedActionTimer = 0;
+        }
 
         if (!this.hasSword) {
           const entitiesList = context.entityManager
@@ -1580,7 +1598,7 @@ export class Player extends Entity {
       else if (wantAbility && (canAttack || canSpellWeave) && !this.isDashing && this.fsmState !== 'STATE_DEFEND') {
         if (!this.hasElement(this.currentAbility)) {
           if (typeof input.consumeAbility === 'function') input.consumeAbility();
-          if (this.queuedAction === 'ability') this.queuedAction = null;
+          if (this.queuedAction === 'ability') { this.queuedAction = null; this.queuedActionTimer = 0; }
           if (this._dormantHintCooldown <= 0) {
             this._dormantHintCooldown = 2.6;
             if (context.audioManager) context.audioManager.playHitImpact('resisted');
@@ -1599,7 +1617,7 @@ export class Player extends Entity {
           const abilityCost = Math.max(9, Math.round(15 * effMult));
           if (ab && this.energy >= abilityCost) {
             if (typeof input.consumeAbility === 'function') input.consumeAbility();
-            if (this.queuedAction === 'ability') this.queuedAction = null;
+            if (this.queuedAction === 'ability') { this.queuedAction = null; this.queuedActionTimer = 0; }
             this.energy -= abilityCost;
             this._updateSmartAim(input, camera, moveX, moveY);
             this.fsmState = 'STATE_ATTACK_WEAK';
@@ -1610,7 +1628,7 @@ export class Player extends Entity {
             this.scaleY = 0.88;
           } else if (ab && this._dormantHintCooldown <= 0) {
             if (typeof input.consumeAbility === 'function') input.consumeAbility();
-            if (this.queuedAction === 'ability') this.queuedAction = null;
+            if (this.queuedAction === 'ability') { this.queuedAction = null; this.queuedActionTimer = 0; }
             this._dormantHintCooldown = 1.2;
             if (context.audioManager) context.audioManager.playHitImpact('resisted');
           }
@@ -1620,7 +1638,7 @@ export class Player extends Entity {
       else if (wantStrong && (canAttack || canSpellWeave) && !this.isDashing && this.fsmState !== 'STATE_DEFEND' && this.fsmState !== 'STATE_ATTACK_STRONG') {
         if (!this.hasElement(this.currentAbility)) {
           if (typeof input.consumeStrongAttack === 'function') input.consumeStrongAttack();
-          if (this.queuedAction === 'strong') this.queuedAction = null;
+          if (this.queuedAction === 'strong') { this.queuedAction = null; this.queuedActionTimer = 0; }
           if (this._dormantHintCooldown <= 0) {
             this._dormantHintCooldown = 2.6;
             if (context.audioManager) context.audioManager.playHitImpact('resisted');
@@ -1643,7 +1661,7 @@ export class Player extends Entity {
             const dur = ab.executeStrong(this, context);
             if (dur > 0) {
               if (typeof input.consumeStrongAttack === 'function') input.consumeStrongAttack();
-              if (this.queuedAction === 'strong') this.queuedAction = null;
+              if (this.queuedAction === 'strong') { this.queuedAction = null; this.queuedActionTimer = 0; }
               this.energy -= strongCost;
               this.fsmState = 'STATE_ATTACK_STRONG';
               this.stateTimer = dur;
@@ -1653,7 +1671,7 @@ export class Player extends Entity {
             }
           } else if (ab && this._dormantHintCooldown <= 0) {
             if (typeof input.consumeStrongAttack === 'function') input.consumeStrongAttack();
-            if (this.queuedAction === 'strong') this.queuedAction = null;
+            if (this.queuedAction === 'strong') { this.queuedAction = null; this.queuedActionTimer = 0; }
             this._dormantHintCooldown = 1.2;
             if (context.audioManager) context.audioManager.playHitImpact('resisted');
           }

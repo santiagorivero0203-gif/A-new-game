@@ -95,7 +95,7 @@ export class CombatManager {
       case 'A': return 1.20;
       case 'B': return 1.10;
       case 'C': return 1.05;
-      default:  return 1.00;
+      default: return 1.00;
     }
   }
 
@@ -265,16 +265,16 @@ export class CombatManager {
         const attHit = attack.hitbox;
         const candidates = (context.entityManager && typeof context.entityManager.queryNearby === 'function')
           ? context.entityManager.queryNearby(
+            attHit.x - 16, attHit.y - 16,
+            attHit.x + attHit.width + 16, attHit.y + attHit.height + 16,
+            this._attackQueryBuf
+          )
+          : (context.entityManager && context.entityManager.spatialGrid)
+            ? context.entityManager.spatialGrid.queryBounds(
               attHit.x - 16, attHit.y - 16,
               attHit.x + attHit.width + 16, attHit.y + attHit.height + 16,
               this._attackQueryBuf
             )
-          : (context.entityManager && context.entityManager.spatialGrid)
-            ? context.entityManager.spatialGrid.queryBounds(
-                attHit.x - 16, attHit.y - 16,
-                attHit.x + attHit.width + 16, attHit.y + attHit.height + 16,
-                this._attackQueryBuf
-              )
             : entities;
         const entLen = candidates.length;
         for (let eIdx = 0; eIdx < entLen; eIdx++) {
@@ -292,9 +292,9 @@ export class CombatManager {
           const entHit = entity.getHitbox();
 
           if (attHit.x < entHit.x + entHit.width &&
-              attHit.x + attHit.width > entHit.x &&
-              attHit.y < entHit.y + entHit.height &&
-              attHit.y + attHit.height > entHit.y) {
+            attHit.x + attHit.width > entHit.x &&
+            attHit.y < entHit.y + entHit.height &&
+            attHit.y + attHit.height > entHit.y) {
 
             if (isDestructibleProp) {
               if (attack.hitEntities && attack.hitEntities.has(entity)) continue;
@@ -345,11 +345,11 @@ export class CombatManager {
 
     if (!entity.facing) return false;
     switch (entity.facing) {
-      case 'up':    return dy <= 4;
-      case 'down':  return dy >= -4;
-      case 'left':  return dx <= 4;
+      case 'up': return dy <= 4;
+      case 'down': return dy >= -4;
+      case 'left': return dx <= 4;
       case 'right': return dx >= -4;
-      default:      return false;
+      default: return false;
     }
   }
 
@@ -424,9 +424,21 @@ export class CombatManager {
 
           if (isParry) {
             // --- PARRY PERFECTO AAA ---
+            const parriedBoss = attack.owner;
             if (context && context.engine) context.engine.hitStop(0.065);
             if (context && context.audioManager) context.audioManager.playParry();
             if (context && context.camera) context.camera.shake(0.36, 0.18);
+
+            if (
+              parriedBoss &&
+              (parriedBoss.isBoss || parriedBoss.isMiniBoss) &&
+              !parriedBoss._firstParryCinematicShown &&
+              context &&
+              context.cinematicDirector &&
+              typeof context.cinematicDirector.triggerFirstParryCinematic === 'function'
+            ) {
+              context.cinematicDirector.triggerFirstParryCinematic(parriedBoss, context);
+            }
 
             if (context && context.vfxRenderer) {
               context.vfxRenderer.spawnImpact('parry_spark', attackCenter.x, attackCenter.y, { radius: 34, duration: 0.36 });
@@ -477,8 +489,8 @@ export class CombatManager {
                 hitbox: {
                   x: px - burstRadius,
                   y: py - burstRadius,
-                  width: 136,
-                  height: 136
+                  width: burstRadius * 2,
+                  height: burstRadius * 2
                 }
               });
             }
@@ -570,7 +582,7 @@ export class CombatManager {
                       applyEffect: { tag: 'staggered', duration: 2.0 },
                       hitEntities: new Set(),
                       hitbox: { x: sx - 8, y: sy - 8, width: 16, height: 16 },
-                      update: function(dt) {
+                      update: function (dt) {
                         this.x += this.dx * this.speed * dt;
                         this.y += this.dy * this.speed * dt;
                         this.hitbox.x = this.x - 8;
@@ -929,6 +941,15 @@ export class CombatManager {
             angle: attack.aimAngle || 0,
             isFinisher: !!attack.isFinisher
           });
+          if (attack.isPerfectTempo && !isCriticalRiposte) {
+            context.vfxRenderer.spawnImpact('parry_spark', entity.pos.x + entity.width / 2, entity.pos.y + entity.height / 2, {
+              radius: 16,
+              duration: 0.18
+            });
+          }
+        }
+        if (attack.isPerfectTempo && !attack.isFinisher && !isCriticalRiposte && !attack.isFriendlySynergy && context && context.uiManager && context.camera) {
+          context.uiManager.spawnDamageNumber(entity.pos.x + entity.width / 2, entity.pos.y - 12, '✦ TEMPO', '#D4A349');
         }
       }
 

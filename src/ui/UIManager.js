@@ -22,7 +22,6 @@ export class UIManager {
     // 1. HUD Principal Cel-Shaded del Jugador (Top-Left)
     this.hudContainer = document.getElementById('hud-container');
     this.hudRelicBadge = document.getElementById('hud-relic-badge');
-    this.hudCrestImg = document.getElementById('hud-crest-img');
     this.hudRelicIcon = document.getElementById('hud-relic-icon');
     this.hudRelicCircle = this.hudRelicIcon ? this.hudRelicIcon.querySelector('circle') : null;
     this.hudCrestTag = document.getElementById('hud-crest-tag');
@@ -89,6 +88,7 @@ export class UIManager {
 
     // 2. Hub Unificado del Santuario (4 Pestañas)
     this.sanctuaryModal = document.getElementById('skill-tree-modal');
+    this.stInspectorPreview = document.getElementById('st-inspector-preview');
     this.stPreviewImg = document.getElementById('st-preview-img');
     this.sanctuaryTabBtns = Array.from(document.querySelectorAll('[data-sanctuary-tab]'));
     this.sanctuaryPanes = Array.from(document.querySelectorAll('[data-sanctuary-pane]'));
@@ -1003,16 +1003,6 @@ export class UIManager {
 
     const isPlaying = gameState === 'STATE_PLAYING';
 
-    if (this.hudCrestImg) {
-      if (isPlaying) {
-        if (this.hudCrestImg.dataset?.src && !this.hudCrestImg.getAttribute('src')) {
-          this.hudCrestImg.setAttribute('src', this.hudCrestImg.dataset.src);
-        }
-      } else if (gameState === 'STATE_MENU' && typeof this.hudCrestImg.removeAttribute === 'function') {
-        this.hudCrestImg.removeAttribute('src');
-      }
-    }
-
     if (this.gameplayLayer) {
       this.gameplayLayer.classList.toggle('hidden', !isPlaying);
     }
@@ -1377,6 +1367,14 @@ export class UIManager {
 
     if (validTab === 'skills' && skillTreeManager) {
       this.renderSkillTree(skillTreeManager, audioManager);
+      const skillsPane = this.sanctuaryModal?.querySelector('[data-sanctuary-pane="skills"]');
+      if (skillsPane) {
+        skillsPane.classList.remove('hidden');
+        skillsPane.scrollTop = 0;
+      }
+      if (this.skillTreeList?.parentElement) {
+        this.skillTreeList.parentElement.scrollTop = 0;
+      }
     } else if (validTab === 'arsenal') {
       this.renderArsenalTab(deps);
     } else if (validTab === 'codex') {
@@ -2147,6 +2145,9 @@ export class UIManager {
 
     if (this.stInspectorTitle) {
       this.stInspectorTitle.textContent = maxRank > 1 ? `${skill.name.toUpperCase()} · R${rank}/${maxRank}` : skill.name.toUpperCase();
+    }
+    if (this.stInspectorPreview) {
+      this.stInspectorPreview.dataset.discipline = skill.tree || 'wrath';
     }
     if (this.stPreviewImg) {
       const previewMap = {

@@ -10,42 +10,168 @@
   "biome": "marsh_of_spores",
   "layoutPreset": "marsh_of_spores",
   "weather": "spores",
-  "cols": 78,
-  "rows": 48,
+  "cols": 114,
+  "rows": 54,
   "tileSize": 32,
   "startDormant": false,
   "enableStealth": true,
   "ambientColor": "rgba(7, 22, 18, 0.30)",
-  "initialObjective": "Incinera las zarzas del puente oeste [Fuego], explora Poblado Velo Hongar y despierta Raíces en la Isla Norte",
-  "playerSpawn": { "x": 224, "y": 620 },
+  "initialObjective": "Incinera las zarzas del puente oeste [Fuego], explora Poblado Velo Hongar y despierta Raíces al Norte",
+  "playerSpawn": {
+    "x": 312,
+    "y": 608
+  },
   "spawnPoints": [
-    { "id": "default", "label": "Embarcadero Oeste", "x": 224, "y": 620 },
-    { "id": "east_sanctuary", "label": "Santuario Inundado", "x": 2096, "y": 620 }
+    {
+      "id": "default",
+      "label": "Embarcadero Oeste",
+      "x": 208,
+      "y": 624
+    },
+    {
+      "id": "eastern_archipelago",
+      "label": "Archipiélago Profundo",
+      "x": 2080,
+      "y": 624
+    }
   ],
-  "arenaCenter": { "x": 2176, "y": 640 },
+  "arenaCenter": {
+    "x": 3120,
+    "y": 624
+  },
   "perimeterConfig": {
     "enabled": true,
     "step": 108,
     "hasOpenRoad": true,
-    "roadGapY": [540, 740]
+    "roadGapY": [
+      540,
+      740
+    ]
   },
   "corridorZones": [
-    { "id": "m2_west_bridge_corridor", "x": 416, "y": 576, "width": 144, "height": 128, "label": "Puente de Zarzas" },
-    { "id": "m2_root_corridor", "x": 1248, "y": 592, "width": 176, "height": 96, "label": "Paso de Raíces Oscuras" }
+    {
+      "id": "m2_east_causeway",
+      "x": 1200,
+      "y": 596,
+      "width": 288,
+      "height": 84,
+      "label": "Pasarela del Velo"
+    },
+    {
+      "id": "m2_south_marsh_pass",
+      "x": 800,
+      "y": 848,
+      "width": 96,
+      "height": 96,
+      "label": "Ciénaga de los Palafitos"
+    },
+    {
+      "id": "m2_north_isle_bridge",
+      "x": 2048,
+      "y": 416,
+      "width": 96,
+      "height": 128,
+      "label": "Puente del Tótem Vigía"
+    },
+    {
+      "id": "m2_frontier_canal_bridge",
+      "x": 2656,
+      "y": 596,
+      "width": 144,
+      "height": 84,
+      "label": "Compuerta del Canal Exterior"
+    }
   ],
   "solidColliders": [],
   "stealthZones": [
-    { "x": 544, "y": 128, "width": 576, "height": 208 }
+    {
+      "x": 544,
+      "y": 128,
+      "width": 640,
+      "height": 224
+    }
   ],
   "lights": [
-    { "x": 224, "y": 620, "radius": 185, "color": "#2dd4bf", "intensity": 0.65, "flickerSpeed": 1.6 },
-    { "x": 800, "y": 624, "radius": 290, "color": "#5eead4", "intensity": 0.72, "flickerSpeed": 1.7 },
-    { "x": 784, "y": 224, "radius": 240, "color": "#4ade80", "intensity": 0.76, "flickerSpeed": 1.9 },
-    { "x": 960, "y": 224, "radius": 155, "color": "#4ade80", "intensity": 0.62, "flickerSpeed": 2.1 },
-    { "x": 784, "y": 1088, "radius": 240, "color": "#2dd4bf", "intensity": 0.66, "flickerSpeed": 1.5 },
-    { "x": 1568, "y": 624, "radius": 240, "color": "#a855f7", "intensity": 0.66, "flickerSpeed": 2.1 },
-    { "x": 2176, "y": 640, "radius": 300, "color": "#5eead4", "intensity": 0.76, "flickerSpeed": 1.8 },
-    { "x": 2360, "y": 620, "radius": 195, "color": "#f97316", "intensity": 0.75, "flickerSpeed": 2.4 }
+    {
+      "x": 208,
+      "y": 624,
+      "radius": 185,
+      "color": "#2dd4bf",
+      "intensity": 0.65,
+      "flickerSpeed": 1.6
+    },
+    {
+      "x": 848,
+      "y": 624,
+      "radius": 290,
+      "color": "#5eead4",
+      "intensity": 0.72,
+      "flickerSpeed": 1.7
+    },
+    {
+      "x": 848,
+      "y": 240,
+      "radius": 240,
+      "color": "#4ade80",
+      "intensity": 0.76,
+      "flickerSpeed": 1.9
+    },
+    {
+      "x": 672,
+      "y": 1120,
+      "radius": 240,
+      "color": "#2dd4bf",
+      "intensity": 0.66,
+      "flickerSpeed": 1.5
+    },
+    {
+      "x": 1312,
+      "y": 1120,
+      "radius": 240,
+      "color": "#a855f7",
+      "intensity": 0.68,
+      "flickerSpeed": 2.1
+    },
+    {
+      "x": 1776,
+      "y": 540,
+      "radius": 220,
+      "color": "#2dd4bf",
+      "intensity": 0.7,
+      "flickerSpeed": 1.8
+    },
+    {
+      "x": 2080,
+      "y": 240,
+      "radius": 250,
+      "color": "#4ade80",
+      "intensity": 0.74,
+      "flickerSpeed": 2
+    },
+    {
+      "x": 2080,
+      "y": 1260,
+      "radius": 240,
+      "color": "#a855f7",
+      "intensity": 0.72,
+      "flickerSpeed": 1.9
+    },
+    {
+      "x": 3120,
+      "y": 624,
+      "radius": 330,
+      "color": "#5eead4",
+      "intensity": 0.78,
+      "flickerSpeed": 1.8
+    },
+    {
+      "x": 3440,
+      "y": 624,
+      "radius": 210,
+      "color": "#f97316",
+      "intensity": 0.76,
+      "flickerSpeed": 2.4
+    }
   ],
   "props": [
     {
@@ -55,26 +181,41 @@
       "targetSpawnId": "east_sanctuary",
       "worldLabel": "Aldea del Alba",
       "portalColor": "#fde047",
-      "x": 140,
-      "y": 548
+      "x": 170,
+      "y": 586
     },
     {
       "id": "m2_broken_statue",
       "propType": "broken_statue",
-      "x": 336,
-      "y": 664,
+      "x": 344,
+      "y": 660,
       "biomeTint": "marsh",
       "loreTitle": "Efigie Sumergida de las Esporas",
       "loreText": "El musgo bioluminiscente conserva la memoria de antiguos druidas que erigieron el Poblado Velo Hongar.",
       "essenceReward": 8
     },
-    { "id": "m2_west_bridge_rock_n", "propType": "cliff_rock", "x": 452, "y": 554 },
-    { "id": "m2_west_bridge_vines", "propType": "burnable_vines", "x": 448, "y": 592 },
-    { "id": "m2_west_bridge_rock_s", "propType": "cliff_rock", "x": 452, "y": 652 },
+    {
+      "id": "m2_west_bridge_rock_n",
+      "propType": "cliff_rock",
+      "x": 452,
+      "y": 554
+    },
+    {
+      "id": "m2_west_bridge_vines",
+      "propType": "burnable_vines",
+      "x": 448,
+      "y": 592
+    },
+    {
+      "id": "m2_west_bridge_rock_s",
+      "propType": "cliff_rock",
+      "x": 452,
+      "y": 652
+    },
     {
       "id": "m2_rusted_greatsword",
       "propType": "rusted_greatsword",
-      "x": 608,
+      "x": 640,
       "y": 200,
       "loreTitle": "Espada del Vigía del Cieno",
       "loreText": "La hoja absorbió la humedad cenagosa, pero su empuñadura aún retiene calor rúnico.",
@@ -86,22 +227,22 @@
       "grantsElement": "Raíces",
       "essenceReward": 16,
       "label": "Núcleo de Raíces",
-      "x": 776,
-      "y": 192
+      "x": 820,
+      "y": 206
     },
     {
       "id": "marsh_root_totem_a",
       "propType": "root_totem",
       "label": "Tótem Norte del Pantano",
       "runeColor": "#4ade80",
-      "x": 960,
+      "x": 1024,
       "y": 212
     },
     {
       "id": "m2_runic_obelisk",
       "propType": "runic_obelisk",
-      "x": 780,
-      "y": 552,
+      "x": 820,
+      "y": 556,
       "runeColor": "#2dd4bf",
       "loreTitle": "Obelisco de Velo Hongar",
       "loreText": "Las esporas retroceden ante el pulso silvestre de la Reliquia.",
@@ -112,7 +253,7 @@
       "propType": "hazard_vent",
       "hazardKind": "spore_pool",
       "hazardRadius": 40,
-      "x": 1044,
+      "x": 1076,
       "y": 608
     },
     {
@@ -120,61 +261,175 @@
       "propType": "root_totem",
       "label": "Tótem Sur del Pantano",
       "runeColor": "#4ade80",
-      "x": 960,
-      "y": 1068
+      "x": 928,
+      "y": 1088
     },
     {
       "id": "m2_east_gate",
       "propType": "runic_gate",
-      "sealedBy": ["marsh_root_totem_a", "marsh_root_totem_b", "miniboss_m2"],
+      "sealedBy": [
+        "marsh_root_totem_a",
+        "marsh_root_totem_b",
+        "miniboss_m2"
+      ],
       "runeColor": "#4ade80",
       "label": "Compuerta de Esporas",
-      "sealedHint": "Ancla los 2 Tótems Silvestres (Norte y Sur) y derrota a la Tejedora del Cieno.",
-      "x": 1784,
+      "sealedHint": "Ancla los 2 Tótems Silvestres (Norte y Sur) y derrota a la Tejedora del Cieno al sureste.",
+      "x": 1468,
       "y": 602
     },
-    { "id": "m2_sanctuary_altar", "propType": "sanctuary_altar", "x": 2016, "y": 468 },
-    { "id": "m2_horde_totem", "propType": "horde_totem", "x": 2016, "y": 780 },
+    {
+      "id": "m2_sanctuary_altar",
+      "propType": "sanctuary_altar",
+      "x": 2944,
+      "y": 484,
+      "biomeTint": "marsh",
+      "label": "Altar Sumergido del Velo"
+    },
+    {
+      "id": "m2_horde_totem",
+      "propType": "horde_totem",
+      "x": 2952,
+      "y": 780,
+      "label": "Estela del Fango Profundo"
+    },
     {
       "id": "m2_spore_pool_arena",
       "propType": "hazard_vent",
       "hazardKind": "spore_pool",
-      "hazardRadius": 40,
-      "x": 2168,
-      "y": 532
+      "x": 3120,
+      "y": 484,
+      "cycleTime": 4,
+      "activeTime": 1,
+      "hazardRadius": 46,
+      "phaseOffset": 1.1,
+      "label": "Charco de Esporas Tóxicas"
     },
     {
       "id": "m2_portal_to_ash",
       "propType": "world_portal",
+      "x": 3402,
+      "y": 586,
+      "portalColor": "#f97316",
       "targetWorld": "ash_caldera",
       "targetSpawnId": "default",
       "worldLabel": "Caldera de Ceniza",
-      "portalColor": "#f97316",
-      "sealedBy": ["boss_m2"],
-      "sealedHint": "La Matriarca Esporífera retiene la energía del portal hacia la Caldera de Ceniza.",
-      "x": 2340,
-      "y": 598
+      "sealedBy": [
+        "boss_m2"
+      ],
+      "sealedHint": "Sello del Velo: derrota a la Matriarca Esporífera."
+    },
+    {
+      "id": "m2_watchtower_west",
+      "propType": "watchtower",
+      "x": 1744,
+      "y": 486,
+      "biomeTint": "marsh_of_spores",
+      "runeColor": "#2dd4bf",
+      "essenceReward": 5,
+      "label": "Atalaya del Canal Central"
+    },
+    {
+      "id": "m2_watchtower_north",
+      "propType": "watchtower",
+      "x": 2048,
+      "y": 170,
+      "biomeTint": "marsh_of_spores",
+      "runeColor": "#4ade80",
+      "essenceReward": 6,
+      "label": "Atalaya de la Isla Septentrional"
+    },
+    {
+      "id": "m2_watchtower_south",
+      "propType": "watchtower",
+      "x": 2048,
+      "y": 1210,
+      "biomeTint": "marsh_of_spores",
+      "runeColor": "#a855f7",
+      "essenceReward": 6,
+      "label": "Atalaya de la Ciénaga Hundida"
+    },
+    {
+      "id": "marsh_root_totem_c",
+      "propType": "root_totem",
+      "x": 2152,
+      "y": 236,
+      "runeColor": "#4ade80",
+      "essenceReward": 5,
+      "label": "Tótem de Frontera Norte"
+    },
+    {
+      "id": "m2_outer_obelisk",
+      "propType": "runic_obelisk",
+      "x": 1760,
+      "y": 1260,
+      "biomeTint": "marsh",
+      "runeColor": "#2dd4bf",
+      "essenceReward": 5,
+      "label": "Monolito del Archipiélago",
+      "loreTitle": "Cartografía del Velo",
+      "loreText": "Ancla el Tótem de la Isla Septentrional con Raíces para abrir la Compuerta del Canal Exterior hacia la Matriarca."
+    },
+    {
+      "id": "m2_citadel_gate",
+      "propType": "runic_gate",
+      "x": 2716,
+      "y": 602,
+      "biomeTint": "marsh",
+      "runeColor": "#4ade80",
+      "sealedBy": [
+        "marsh_root_totem_c"
+      ],
+      "sealedHint": "Compuerta Exterior sellada. Ancla el Tótem de Frontera Norte con Raíces [Clic Der / K]."
     }
   ],
   "entities": [
-    { "type": "house", "biome": "marsh_of_spores", "buildingType": "cottage", "label": "Choza Palafito", "x": 564, "y": 396 },
-    { "type": "house", "biome": "marsh_of_spores", "buildingType": "forge", "label": "Forja del Pantano", "x": 888, "y": 396 },
-    { "type": "house", "biome": "marsh_of_spores", "buildingType": "alchemist", "label": "Destilería de Esporas", "x": 564, "y": 660 },
-    { "type": "house", "biome": "marsh_of_spores", "buildingType": "civic", "label": "Salón Druídico", "x": 888, "y": 660 },
+    {
+      "type": "house",
+      "biome": "marsh_of_spores",
+      "buildingType": "cottage",
+      "label": "Choza Palafito",
+      "x": 584,
+      "y": 396
+    },
+    {
+      "type": "house",
+      "biome": "marsh_of_spores",
+      "buildingType": "forge",
+      "label": "Forja del Pantano",
+      "x": 916,
+      "y": 396
+    },
+    {
+      "type": "house",
+      "biome": "marsh_of_spores",
+      "buildingType": "alchemist",
+      "label": "Destilería de Esporas",
+      "x": 584,
+      "y": 668
+    },
+    {
+      "type": "house",
+      "biome": "marsh_of_spores",
+      "buildingType": "civic",
+      "label": "Salón Druídico",
+      "x": 916,
+      "y": 668
+    },
     {
       "type": "npc",
       "id": "tarak_m2_npc",
       "name": "Sabio Tarak",
       "variant": "tarak",
       "role": "sage",
-      "x": 272,
-      "y": 564,
+      "x": 344,
+      "y": 556,
       "dialogues": {
         "highKarma": "Tu senda brilla entre la niebla de esporas. Usa los arbustos altos del norte [Ctrl / C] para acechar.",
         "lowKarma": "No subestimes el sigilo ni la paciencia en estas ciénagas, Santi.",
         "lines": [
           "El puente oeste conserva zarzas secas sensibles a tu Fuego. Tras él se alza Poblado Velo Hongar.",
-          "En la isla norte duerme el Núcleo de Raíces; combina Raíces + Fuego sobre los enredados."
+          "En la isla norte duerme el Núcleo de Raíces; en el nido del sureste acecha la Tejedora del Cieno."
         ]
       }
     },
@@ -187,7 +442,7 @@
       "biome": "marsh_of_spores",
       "shopTitle": "Forja Palafito de Velo Hongar",
       "shopSubtitle": "«Acero tratado contra la corrosión cenagosa y golpe letal contra corazas.»",
-      "x": 960,
+      "x": 992,
       "y": 556,
       "dialogues": {
         "lines": [
@@ -204,11 +459,11 @@
       "biome": "marsh_of_spores",
       "shopTitle": "Destilería Bioluminiscente",
       "shopSubtitle": "«Esporas purificadas en tónicos de vitalidad, agilidad y éter puro.»",
-      "x": 644,
-      "y": 816,
+      "x": 668,
+      "y": 824,
       "dialogues": {
         "lines": [
-          "Mis mezclas contrarrestan la fatiga de las marismas antes de enfrentar a la Tejedora."
+          "Mis mezclas contrarrestan la fatiga de las marismas antes de enfrentar a la Tejedora en el ala sur."
         ]
       }
     },
@@ -219,15 +474,21 @@
       "variant": "guard",
       "role": "guard",
       "biome": "marsh_of_spores",
-      "x": 800,
-      "y": 656,
+      "x": 824,
+      "y": 648,
       "patrolPoints": [
-        { "x": 800, "y": 656 },
-        { "x": 864, "y": 656 }
+        {
+          "x": 824,
+          "y": 648
+        },
+        {
+          "x": 884,
+          "y": 648
+        }
       ],
       "dialogues": {
         "lines": [
-          "Más allá del Paso de Raíces Oscuras acecha la Tejedora del Cieno. Ten listo tu escudo."
+          "La compuerta del este exige anclar ambos Tótems y purgar a la Tejedora en el nido del sur."
         ],
         "liberated": "¡Las esporas tóxicas se disipan al fin sobre Poblado Velo Hongar!"
       }
@@ -240,11 +501,11 @@
       "role": "villager",
       "biome": "marsh_of_spores",
       "wanderRadius": 44,
-      "x": 716,
-      "y": 692,
+      "x": 744,
+      "y": 684,
       "dialogues": {
         "lines": [
-          "Lira la Herbolaria quedó atrapada en la isla del sur intentando sellar el tótem silvestre."
+          "Lira la Herboraria bajó hacia el sur intentando sellar el tótem silvestre."
         ],
         "liberated": "¡Gracias a ti los palafitos vuelven a florecer con luz serena!"
       }
@@ -252,7 +513,7 @@
     {
       "type": "npc",
       "id": "lira_m2_npc",
-      "name": "Lira la Herbolaria",
+      "name": "Lira la Herboraria",
       "variant": "valerio",
       "role": "rescue",
       "rescueTag": "ambush_marsh",
@@ -260,14 +521,14 @@
       "rewardWeapon": "thorn_saber",
       "rewardEssence": 22,
       "x": 640,
-      "y": 1068,
+      "y": 1088,
       "dialogues": {
         "underThreat": "¡Cuidado! ¡Esas babas se dividen al morir y las esporas bloquean mi retirada!",
-        "rescueComplete": "¡Me salvaste de quedar sepultada en esporas! He imbuido tu Espada del Alba con el Encantamiento de Zarza Viva.",
-        "highKarma": "Nadie en Velo Hongar olvidará tu auxilio. Ese Encantamiento de Zarza corta incluso entre raíces espesas.",
-        "lowKarma": "Salí viva por tu intervención. Usa el Encantamiento de Zarza y sella el tótem sur.",
+        "rescueComplete": "¡Me salvaste de quedar sepultada! Imbuí tu Espada del Alba con el Encantamiento de Zarza Viva.",
+        "highKarma": "Nadie en Velo Hongar olvidará tu auxilio. Sigue la calzada hacia el este para enfrentar a la Tejedora.",
+        "lowKarma": "Salí viva por tu intervención. Usa el Encantamiento de Zarza, sella el tótem y purga el nido al este.",
         "lines": [
-          "Dispara el poder de Raíces sobre el tótem oriental de esta isla para abrir el sello tras la Tejedora."
+          "Dispara el poder de Raíces sobre el tótem y derrota a la Tejedora del Cieno en el nido del sureste."
         ]
       }
     },
@@ -278,7 +539,7 @@
       "element": "plantas",
       "name": "Baba Mitótica",
       "canSplit": true,
-      "x": 1092,
+      "x": 1112,
       "y": 616
     },
     {
@@ -287,7 +548,7 @@
       "archetype": "hound",
       "element": "plantas",
       "name": "Vigilante del Musgo",
-      "x": 688,
+      "x": 700,
       "y": 268
     },
     {
@@ -296,7 +557,7 @@
       "archetype": "artillery",
       "element": "plantas",
       "name": "Centinela de Esporas",
-      "x": 884,
+      "x": 940,
       "y": 196
     },
     {
@@ -306,9 +567,11 @@
       "element": "plantas",
       "name": "Baba Voraz",
       "canSplit": true,
-      "customTags": ["ambush_marsh"],
+      "customTags": [
+        "ambush_marsh"
+      ],
       "x": 724,
-      "y": 1052
+      "y": 1064
     },
     {
       "type": "enemy",
@@ -317,9 +580,11 @@
       "element": "plantas",
       "name": "Baba Voraz",
       "canSplit": true,
-      "customTags": ["ambush_marsh"],
+      "customTags": [
+        "ambush_marsh"
+      ],
       "x": 808,
-      "y": 1108
+      "y": 1120
     },
     {
       "type": "enemy",
@@ -327,9 +592,11 @@
       "archetype": "artillery",
       "element": "plantas",
       "name": "Acechador Fúngico",
-      "customTags": ["ambush_marsh"],
+      "customTags": [
+        "ambush_marsh"
+      ],
       "x": 680,
-      "y": 1136
+      "y": 1152
     },
     {
       "type": "enemy",
@@ -337,8 +604,8 @@
       "archetype": "spore_alchemist",
       "element": "plantas",
       "name": "Alquimista Fúngico",
-      "x": 1468,
-      "y": 564
+      "x": 1140,
+      "y": 1108
     },
     {
       "type": "enemy",
@@ -349,40 +616,167 @@
       "isMiniBoss": true,
       "bossId": "miniboss_m2",
       "noRespawn": true,
-      "x": 1560,
-      "y": 616
+      "x": 1312,
+      "y": 1120
     },
     {
-      "type": "enemy",
       "id": "m2_boss_spore",
+      "type": "enemy",
       "archetype": "boss_spore",
       "element": "plantas",
       "name": "Matriarca Esporífera",
+      "x": 3104,
+      "y": 608,
       "bossId": "boss_m2",
-      "worldSeal": true,
-      "noRespawn": true,
-      "scaleWithRelicTier": true,
+      "worldSeal": true
+    },
+    {
+      "id": "m2_outpost_cottage",
+      "type": "house",
+      "biome": "marsh_of_spores",
+      "buildingType": "cottage",
+      "x": 1848,
+      "y": 1180,
+      "label": "Palafito del Cartógrafo"
+    },
+    {
+      "id": "m2_outpost_alchemist",
+      "type": "house",
+      "biome": "marsh_of_spores",
+      "buildingType": "alchemist",
       "x": 2176,
-      "y": 624
+      "y": 1180,
+      "label": "Invernadero de Esporas Avanzado"
+    },
+    {
+      "id": "scout_m2_npc",
+      "type": "npc",
+      "name": "Exploradora Sylva",
+      "role": "guard",
+      "x": 2132,
+      "y": 654,
+      "questText": "Este archipiélago conecta tres islas ocultas. Sube las atalayas y ancla el Tótem de la Isla Norte con Raíces.",
+      "dialogueLines": [
+        "Cada atalaya ilumina los canales sumergidos en tu Mapa Completo [M].",
+        "Ten cuidado con las pozas bioluminiscentes antes de cruzar al Santuario de la Matriarca."
+      ]
+    },
+    {
+      "id": "m2_outer_slime_1",
+      "type": "enemy",
+      "archetype": "slime",
+      "element": "plantas",
+      "name": "Babosa de Fango Profundo",
+      "x": 1872,
+      "y": 620
+    },
+    {
+      "id": "m2_outer_alchemist",
+      "type": "enemy",
+      "archetype": "spore_alchemist",
+      "element": "plantas",
+      "name": "Alquimista del Archipiélago",
+      "x": 2260,
+      "y": 620
+    },
+    {
+      "id": "m2_outer_artillery_n",
+      "type": "enemy",
+      "archetype": "artillery",
+      "element": "plantas",
+      "name": "Artillero de la Isla Norte",
+      "x": 1960,
+      "y": 260
+    },
+    {
+      "id": "m2_outer_hound_s",
+      "type": "enemy",
+      "archetype": "hound",
+      "element": "plantas",
+      "name": "Acechador de Ciénaga Sur",
+      "x": 1940,
+      "y": 1368
+    },
+    {
+      "id": "m2_outer_slime_s",
+      "type": "enemy",
+      "archetype": "slime",
+      "element": "plantas",
+      "name": "Babosa Lumínica Sur",
+      "x": 2224,
+      "y": 1368
     }
   ],
   "clearingTrees": [
-    { "x": 168, "y": 468 },
-    { "x": 176, "y": 732 },
-    { "x": 548, "y": 148 },
-    { "x": 1036, "y": 148 },
-    { "x": 548, "y": 952 },
-    { "x": 1036, "y": 1140 },
-    { "x": 2256, "y": 400 },
-    { "x": 2256, "y": 824 }
+    {
+      "x": 168,
+      "y": 468
+    },
+    {
+      "x": 176,
+      "y": 732
+    },
+    {
+      "x": 564,
+      "y": 148
+    },
+    {
+      "x": 1076,
+      "y": 148
+    },
+    {
+      "x": 564,
+      "y": 976
+    },
+    {
+      "x": 1068,
+      "y": 1200
+    },
+    {
+      "x": 1860,
+      "y": 740
+    },
+    {
+      "x": 2360,
+      "y": 500
+    },
+    {
+      "x": 2940,
+      "y": 380
+    },
+    {
+      "x": 2940,
+      "y": 840
+    }
   ],
   "foliage": [
-    { "x": 608, "y": 268 },
-    { "x": 656, "y": 224 },
-    { "x": 724, "y": 284 },
-    { "x": 852, "y": 276 },
-    { "x": 920, "y": 168 },
-    { "x": 1484, "y": 700 },
-    { "x": 1968, "y": 588 }
+    {
+      "x": 608,
+      "y": 268
+    },
+    {
+      "x": 672,
+      "y": 224
+    },
+    {
+      "x": 740,
+      "y": 284
+    },
+    {
+      "x": 908,
+      "y": 276
+    },
+    {
+      "x": 968,
+      "y": 168
+    },
+    {
+      "x": 1244,
+      "y": 1052
+    },
+    {
+      "x": 1600,
+      "y": 600
+    }
   ]
 }

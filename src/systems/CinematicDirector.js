@@ -1,11 +1,11 @@
 /**
  * @module CinematicDirector
- * @description Director cinemático in-engine Zero-GC encargado de modular el ritmo del juego
- * mediante cámara lenta dinámica (`engine.timeScale`), acercamiento suave (`camera.zoomBoost`),
- * viñeta atmosférica en pasillos estrechos, presentaciones de Mini-Jefes/Jefes y el remate
- * dramático estilo Super Smash Bros (`triggerSmashKO`).
+ * @description Director cinemático in-engine Zero-GC encargado de modular momentos clave de jefes:
+ * cámara lenta en el Primer Parry Perfecto (`triggerFirstParryCinematic`), viñeta sutil en desfiladeros
+ * y el remate definitivo estilo Super Smash Bros (`triggerSmashKO`) en el golpe mortal.
+ * Conserva `zoomBoost = 0` para preservar nitidez 1:1 en todo momento.
  * @author Be a Legend Team
- * @version 1.0.0
+ * @version 2.0.0
  */
 
 const ELEM_KO_COLORS = {
@@ -24,7 +24,7 @@ export class CinematicDirector {
     this.corridorLabel = '';
     this._corridorVignetteAlpha = 0;
 
-    /** Estado del KO estilo Super Smash Bros */
+    /** Estado del KO estilo Super Smash Bros (solo golpe mortal definitivo) */
     this.koState = {
       active: false,
       elapsed: 0,
@@ -40,14 +40,25 @@ export class CinematicDirector {
       revealY: null
     };
 
+    /** Estado de mini-cinemática en el Primer Parry Perfecto contra Jefe o Mini-Jefe */
+    this.parryState = {
+      active: false,
+      elapsed: 0,
+      duration: 0.72,
+      enemyName: '',
+      color: '#D4A349',
+      midX: 0,
+      midY: 0
+    };
+
     /** Cache reutilizable Zero-GC para target cinemático de cámara */
     this._camTargetCache = { x: 0, y: 0 };
 
-    /** Estado de presentación in-engine al entrar en arena de Jefe o Mini-Jefe */
+    /** Estado reservado (deshabilitado para evitar intros por cercanía) */
     this.introState = {
       active: false,
       elapsed: 0,
-      duration: 1.25,
+      duration: 0,
       enemyName: '',
       subtitle: '',
       color: '#fb923c',
@@ -63,6 +74,8 @@ export class CinematicDirector {
   reset(context = null) {
     this.koState.active = false;
     this.koState.elapsed = 0;
+    this.parryState.active = false;
+    this.parryState.elapsed = 0;
     this.introState.active = false;
     this.introState.elapsed = 0;
     this.narrowCorridorActive = false;
@@ -83,9 +96,48 @@ export class CinematicDirector {
   }
 
   /**
-   * Dispara la secuencia dramática estilo Super Smash Bros al derrotar a un Jefe o Mini-Jefe:
-   * congelación breve en cámara súper lenta, destello y relámpago diagonal en el golpe final,
-   * zoom sobre el impacto y paneo hacia la compuerta o portal liberado.
+   * Dispara la mini-cinemática de Primer Parry Perfecto contra un Jefe o Mini-Jefe.
+   * Solo se ejecuta una vez por jefe (`enemy._firstParryCinematicShown`).
+   * @param {Object} enemy
+   * @param {Object|null} [context=null]
+   */
+  triggerFirstParryCinematic(enemy, context = null) {
+    if (!enemy || enemy._firstParryCinematicShown) return;
+    if (!enemy.isBoss && !enemy.isMiniBoss) return;
+    if (this.koState.active) return;
+
+    enemy._firstParryCinematicShown = true;
+    const ex = enemy.pos.x + (enemy.width || 32) * 0.5;
+    const ey = enemy.pos.y + (enemy.height || 32) * 0.5;
+    const pl = context ? context.player : null;
+    const px = pl ? pl.pos.x + pl.width * 0.5 : ex;
+    const py = pl ? pl.pos.y + pl.height * 0.5 : ey;
+
+    this.introState.active = false;
+    this.parryState.active = true;
+    this.parryState.elapsed = 0;
+    this.parryState.duration = 0.72;
+    this.parryState.enemyName = (enemy.name || 'GUARDIÁN').toUpperCase();
+    this.parryState.color = '#D4A349';
+    this.parryState.midX = Math.round((px + ex) * 0.5);
+    this.parryState.midY = Math.round((py + ey) * 0.5);
+
+    if (context && context.engine && typeof context.engine.setTimeScale === 'function') {
+      context.engine.setTimeScale(0.12);
+    }
+    if (context && context.camera) {
+      context.camera.targetZoomBoost = 0;
+      this._camTargetCache.x = this.parryState.midX;
+      this._camTargetCache.y = this.parryState.midY;
+      context.camera.cinematicTarget = this._camTargetCache;
+      context.camera.shake(0.58, 0.24);
+    }
+  }
+
+  /**
+   * Dispara la secuencia dramática estilo Super Smash Bros al derrotar definitivamente
+   * a un Jefe o Mini-Jefe (solo en el golpe mortal): congelación breve, destello diagonal,
+   * líneas de impacto y paneo hacia el sello o portal liberado sin distorsión de píxeles.
    * @param {Object} enemy
    * @param {Object|null} attack
    * @param {Object} context
@@ -108,6 +160,7 @@ export class CinematicDirector {
     const isBoss = Boolean(enemy.isBoss);
 
     this.introState.active = false;
+    this.parryState.active = false;
     this.koState.active = true;
     this.koState.elapsed = 0;
     this.koState.duration = isBoss ? 1.95 : 1.55;
@@ -121,7 +174,6 @@ export class CinematicDirector {
     this.koState.revealX = null;
     this.koState.revealY = null;
 
-    // Buscar si su enlace liberó una compuerta o portal cercano para enfocarla en Fase 3
     if (context && context.entityManager && (enemy.bossId || enemy.linkId)) {
       const unlockId = enemy.linkId || enemy.bossId;
       const props = context.entityManager.getByTag('prop');
@@ -135,11 +187,16 @@ export class CinematicDirector {
       }
     }
 
-    if (context && context.engine && typeof context.engine.setTimeScale === 'function') {
-      context.engine.setTimeScale(0.05);
+    if (context && context.engine) {
+      if (typeof context.engine.hitStopTimer === 'number') {
+        context.engine.hitStopTimer = 0;
+      }
+      if (typeof context.engine.setTimeScale === 'function') {
+        context.engine.setTimeScale(0.05);
+      }
     }
     if (context && context.camera) {
-      context.camera.targetZoomBoost = isBoss ? 0.28 : 0.21;
+      context.camera.targetZoomBoost = 0;
       this._camTargetCache.x = this.koState.midX;
       this._camTargetCache.y = this.koState.midY;
       context.camera.cinematicTarget = this._camTargetCache;
@@ -151,58 +208,14 @@ export class CinematicDirector {
   }
 
   /**
-   * Evalúa si Santi acaba de entrar al rango visual de un Jefe o Mini-Jefe aún no presentado.
-   * @param {Object} player
-   * @param {Array<Object>} enemies
-   * @param {Object} context
+   * Reservado: ya no dispara cinemáticas por cercanía; se mantiene firma por compatibilidad.
    */
-  checkArenaIntros(player, enemies, context) {
-    if (!player || !enemies || this.koState.active || this.introState.active) return;
-    if (context && context.camera && context.camera.cinematicTarget) return;
-
-    const px = player.pos.x + player.width * 0.5;
-    const py = player.pos.y + player.height * 0.5;
-
-    for (let i = 0; i < enemies.length; i++) {
-      const e = enemies[i];
-      if (!e || e.isDead || e._introShown) continue;
-      if (!e.isBoss && !e.isMiniBoss) continue;
-
-      const ex = e.pos.x + e.width * 0.5;
-      const ey = e.pos.y + e.height * 0.5;
-      const dSq = (ex - px) * (ex - px) + (ey - py) * (ey - py);
-      if (dSq > 205 * 205) continue;
-
-      e._introShown = true;
-      e.introRoarTimer = 1.1;
-      const pal = ELEM_KO_COLORS[e.elementalAffinity] || ELEM_KO_COLORS.fuego;
-      this.introState.active = true;
-      this.introState.elapsed = 0;
-      this.introState.duration = 1.25;
-      this.introState.enemyName = (e.name || 'GUARDIÁN').toUpperCase();
-      this.introState.subtitle = e.isBoss ? 'GUARDIÁN REGIONAL' : 'CAMPEÓN DEL PASO';
-      this.introState.color = pal.bolt;
-      this.introState.targetX = Math.round((px + ex * 2) / 3);
-      this.introState.targetY = Math.round((py + ey * 2) / 3);
-
-      if (context && context.engine && typeof context.engine.setTimeScale === 'function') {
-        context.engine.setTimeScale(0.38);
-      }
-      if (context && context.camera) {
-        context.camera.targetZoomBoost = 0.14;
-        this._camTargetCache.x = this.introState.targetX;
-        this._camTargetCache.y = this.introState.targetY;
-        context.camera.cinematicTarget = this._camTargetCache;
-      }
-      if (context && context.audioManager && typeof context.audioManager.playBossIntroRoar === 'function') {
-        context.audioManager.playBossIntroRoar(e.elementalAffinity);
-      }
-      break;
-    }
+  checkArenaIntros() {
+    // Las cinemáticas de jefes ahora ocurren exclusivamente en Primer Parry y Golpe Final.
   }
 
   /**
-   * Evalúa si el jugador camina por un pasillo estrecho para ajustar cámara, ritmo y viñeta.
+   * Evalúa si el jugador camina por un desfiladero estrecho para ajustar ritmo y viñeta sutil sin zoom borroso.
    * @param {Object} player
    * @param {Array<Object>|null} corridorZones
    * @param {Object} camera
@@ -234,8 +247,8 @@ export class CinematicDirector {
     const targetVignette = inside ? 1 : 0;
     this._corridorVignetteAlpha += (targetVignette - this._corridorVignetteAlpha) * Math.min(1, rawDt * 6);
 
-    if (!this.koState.active && !this.introState.active && camera) {
-      camera.targetZoomBoost = inside ? 0.11 : 0;
+    if (camera) {
+      camera.targetZoomBoost = 0;
     }
   }
 
@@ -256,15 +269,12 @@ export class CinematicDirector {
 
       if (t < 0.30) {
         if (engine && typeof engine.setTimeScale === 'function') engine.setTimeScale(0.05);
-        if (camera) camera.targetZoomBoost = this.koState.isBoss ? 0.28 : 0.20;
       } else if (t < 1.05) {
         const ramp = 0.18 + ((t - 0.30) / 0.75) * 0.82;
         if (engine && typeof engine.setTimeScale === 'function') engine.setTimeScale(ramp);
-        if (camera) camera.targetZoomBoost = 0.10;
       } else if (t < dur) {
         if (engine && typeof engine.setTimeScale === 'function') engine.setTimeScale(1.0);
         if (camera) {
-          camera.targetZoomBoost = 0.04;
           if (this.koState.revealX !== null && t < dur - 0.32) {
             this._camTargetCache.x = this.koState.revealX;
             this._camTargetCache.y = this.koState.revealY;
@@ -278,28 +288,38 @@ export class CinematicDirector {
         if (engine && typeof engine.setTimeScale === 'function') engine.setTimeScale(1.0);
         if (camera) {
           camera.cinematicTarget = null;
-          camera.targetZoomBoost = this.narrowCorridorActive ? 0.11 : 0;
+          camera.targetZoomBoost = 0;
         }
       }
       return;
     }
 
-    if (this.introState.active) {
-      this.introState.elapsed += dt;
-      if (this.introState.elapsed >= this.introState.duration) {
-        this.introState.active = false;
+    if (this.parryState.active) {
+      this.parryState.elapsed += dt;
+      const t = this.parryState.elapsed;
+      const dur = this.parryState.duration;
+      if (t < 0.24) {
+        if (engine && typeof engine.setTimeScale === 'function') engine.setTimeScale(0.12);
+      } else if (t < dur) {
+        const ramp = 0.28 + ((t - 0.24) / Math.max(0.01, dur - 0.24)) * 0.72;
+        if (engine && typeof engine.setTimeScale === 'function') engine.setTimeScale(Math.min(1.0, ramp));
+        if (t > dur * 0.65 && camera) {
+          camera.cinematicTarget = null;
+        }
+      } else {
+        this.parryState.active = false;
         if (engine && typeof engine.setTimeScale === 'function') engine.setTimeScale(1.0);
         if (camera) {
           camera.cinematicTarget = null;
-          camera.targetZoomBoost = this.narrowCorridorActive ? 0.11 : 0;
+          camera.targetZoomBoost = 0;
         }
       }
     }
   }
 
   /**
-   * Dibuja en espacio de pantalla (`#main-canvas`) los overlays del KO estilo Smash Bros,
-   * bandas de presentación de Jefes y estrechamiento atmosférico de desfiladeros.
+   * Dibuja en espacio de pantalla (`#main-canvas`) los overlays de Primer Parry, KO estilo Smash Bros
+   * y estrechamiento atmosférico de desfiladeros.
    * @param {CanvasRenderingContext2D} ctx
    * @param {number} width
    * @param {number} height
@@ -307,36 +327,73 @@ export class CinematicDirector {
   renderScreenOverlay(ctx, width, height) {
     if (!ctx || width <= 0 || height <= 0) return;
 
-    // 1. Viñeta estrecha en desfiladeros (Zero-GC hex + globalAlpha)
+    // 1. Viñeta estrecha sutil en desfiladeros (Zero-GC hex + globalAlpha)
     if (this._corridorVignetteAlpha > 0.02) {
-      const a = 0.34 * this._corridorVignetteAlpha;
-      const barW = Math.round(width * 0.09);
+      const a = 0.28 * this._corridorVignetteAlpha;
+      const barW = Math.round(width * 0.06);
       ctx.save();
-      ctx.fillStyle = '#090705';
+      ctx.fillStyle = '#0D131C';
       ctx.globalAlpha = a;
       ctx.fillRect(0, 0, barW, height);
       ctx.fillRect(width - barW, 0, barW, height);
       ctx.restore();
     }
 
-    // 2. Bandas + placa de presentación de Jefe / Mini-Jefe
-    if (this.introState.active) {
-      const p = Math.min(1, this.introState.elapsed / this.introState.duration);
-      const slide = p < 0.2 ? (p / 0.2) : p > 0.8 ? ((1 - p) / 0.2) : 1;
-      const barH = Math.round(height * 0.11 * slide);
+    // 2. Mini-cinemática de Primer Parry Perfecto ante Jefe o Mini-Jefe
+    if (this.parryState.active) {
+      const t = this.parryState.elapsed;
+      const dur = this.parryState.duration;
+      const p = Math.min(1, t / dur);
       ctx.save();
-      ctx.fillStyle = '#090705';
-      ctx.fillRect(0, 0, width, barH);
-      ctx.fillRect(0, height - barH, width, barH);
+      if (t < 0.28) {
+        const fp = 1 - t / 0.28;
+        ctx.fillStyle = '#0D131C';
+        ctx.globalAlpha = 0.35 * fp;
+        ctx.fillRect(0, 0, width, height);
 
-      if (slide > 0.5) {
-        ctx.fillStyle = this.introState.color;
-        ctx.font = '800 9px Outfit, sans-serif';
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const ringR = Math.round(18 + p * Math.min(width, height) * 0.42);
+        ctx.strokeStyle = '#D4A349';
+        ctx.lineWidth = 3;
+        ctx.globalAlpha = 0.85 * fp;
+        ctx.beginPath();
+        ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Destello en cruz bronce mate
+        ctx.fillStyle = '#FEF08A';
+        ctx.globalAlpha = 0.78 * fp;
+        ctx.fillRect(cx - ringR, cy - 2, ringR * 2, 4);
+        ctx.fillRect(cx - 2, cy - Math.round(ringR * 0.65), 4, Math.round(ringR * 1.3));
+      }
+
+      const barH = Math.round(height * 0.085 * (p < 0.2 ? p / 0.2 : p > 0.78 ? (1 - p) / 0.22 : 1));
+      if (barH > 2) {
+        ctx.globalAlpha = 0.92;
+        ctx.fillStyle = '#0D131C';
+        ctx.fillRect(0, 0, width, barH);
+        ctx.fillRect(0, height - barH, width, barH);
+      }
+
+      if (t < dur * 0.92) {
+        const alpha = p > 0.72 ? Math.max(0, 1 - (p - 0.72) / 0.20) : 1;
+        ctx.globalAlpha = alpha;
+        const bw = Math.min(264, width - 32);
+        const bx = Math.round((width - bw) * 0.5);
+        const by = Math.round(height * 0.14);
+        ctx.fillStyle = 'rgba(13, 19, 28, 0.92)';
+        ctx.fillRect(bx, by, bw, 30);
+        ctx.strokeStyle = '#D4A349';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, bw, 30);
+        ctx.fillStyle = '#D4A349';
         ctx.textAlign = 'center';
-        ctx.fillText(this.introState.subtitle, width * 0.5, height - barH + 14);
-        ctx.fillStyle = '#fef3c7';
-        ctx.font = '900 14px Outfit, sans-serif';
-        ctx.fillText(this.introState.enemyName, width * 0.5, height - barH + 29);
+        ctx.font = '900 10px Outfit, sans-serif';
+        ctx.fillText('¡PARRY IMPECABLE · APERTURA!', width * 0.5, by + 12);
+        ctx.fillStyle = '#E6ECF2';
+        ctx.font = '900 11px Outfit, sans-serif';
+        ctx.fillText(this.parryState.enemyName, width * 0.5, by + 25);
       }
       ctx.restore();
     }
@@ -348,14 +405,12 @@ export class CinematicDirector {
 
       if (t < 0.34) {
         const flashP = 1 - t / 0.34;
-        // Fondo negativo oscuro breve al instante del impacto (frames 0..0.14s)
         if (t < 0.14) {
-          ctx.fillStyle = '#0c0806';
+          ctx.fillStyle = '#0D131C';
           ctx.globalAlpha = 0.55 * (1 - t / 0.14);
           ctx.fillRect(0, 0, width, height);
         }
 
-        // Líneas radiales de impacto estilo anime/Smash
         const cx = width * 0.5;
         const cy = height * 0.5;
         ctx.strokeStyle = this.koState.flashColor;
@@ -371,7 +426,6 @@ export class CinematicDirector {
           ctx.stroke();
         }
 
-        // Haz relámpago diagonal bicolor cruzando la pantalla en el ángulo del golpe
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(this.koState.angle);
@@ -389,7 +443,7 @@ export class CinematicDirector {
         const bw = Math.min(270, width - 32);
         const bx = Math.round((width - bw) * 0.5);
         const by = Math.round(height * 0.16);
-        ctx.fillStyle = 'rgba(18, 12, 9, 0.90)';
+        ctx.fillStyle = 'rgba(13, 19, 28, 0.92)';
         ctx.fillRect(bx, by, bw, 32);
         ctx.strokeStyle = this.koState.color;
         ctx.lineWidth = 2;
@@ -398,7 +452,7 @@ export class CinematicDirector {
         ctx.textAlign = 'center';
         ctx.font = '900 10px Outfit, sans-serif';
         ctx.fillText(this.koState.isBoss ? '¡SELLO QUEBRADO!' : '¡GOLPE DECISIVO!', width * 0.5, by + 13);
-        ctx.fillStyle = '#fffbeb';
+        ctx.fillStyle = '#E6ECF2';
         ctx.font = '900 12px Outfit, sans-serif';
         ctx.fillText(this.koState.enemyName, width * 0.5, by + 26);
       }

@@ -7,7 +7,7 @@
 ## 1. Directrices Obligatorias del Proyecto
 
 1. **Documenta todo el código:** Todo método, clase o módulo nuevo debe incluir comentarios JSDoc detallando tipos `@param`, `@return` y el propósito lógico exacto.
-2. **Coherencia arquitectónica:** No crees sistemas paralelos ni uses variables globales sueltas. Respeta la separación Canvas (Simulación) vs DOM (Presentación).
+2. **Coherencia arquitectónica y Dirección de Arte:** No crees sistemas paralelos ni uses variables globales sueltas. Respeta la separación Canvas (Simulación) vs DOM (Presentación), y consulta siempre [art-direction.md](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/art-direction.md) antes de crear o modificar assets de UI/arte (regla 60-30-10, SVG geométrico para iconos de HUD y separación arte vs VFX por código).
 3. **Uso inteligente del código existente:**
    * Utiliza `hasTag(tag)` para verificar estados y tipos.
    * Utiliza `combatManager.addAttack(...)` para cualquier interacción que aplique daño.

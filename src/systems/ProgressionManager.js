@@ -197,7 +197,6 @@ export class ProgressionManager {
     const st = stateManager || this.state;
 
     if (isPlaytest) {
-      this.hasSword = true;
       if (typeof player.unlockSword === 'function') player.unlockSword();
       if (typeof player.unlockAllElements === 'function') player.unlockAllElements();
       if (st && typeof st.set === 'function') {
@@ -276,11 +275,7 @@ export class ProgressionManager {
       }
       let savedWorldProgress = false;
       if (fromLoadedSave) {
-        const hasLink = Array.from(this.resolvedLinks).some((k) => k.startsWith(`${worldId}:`));
-        savedWorldProgress =
-          this.completedWorlds.has(worldId) ||
-          hasLink ||
-          (hasMultipleVisited && this.visitedWorlds.has(worldId));
+        savedWorldProgress = this.completedWorlds.has(worldId);
       }
       if (laterVisited || savedWorldProgress) {
         const norm = this.normalizeElement(cfg.coreElement);

@@ -76,9 +76,9 @@ export const PLAYER_STATS = {
 
 ---
 
-## 4. Esquema de Niveles JSON y Catálogo de 4 Mundos (`src/data/worlds.js` y `levels/*.json`)
+## 4. Esquema de Niveles JSON y Catálogo de 4 Mundos (`src/data/worlds.js` y `src/data/levels/*.json`)
 
-Los niveles se agrupan en `src/data/worlds.js` (`WORLDS_CATALOG`, `WORLDS_LIST`) con 4 biomas jugables (`cave_exit_intro`, `marsh_of_spores`, `ash_caldera`, `astral_citadel`) y son cargados por `LevelLoader.js` + `Tilemap.js` (Dual-Grid `-16px` y acantilados en Proyección de Gabinete):
+Los niveles se agrupan en `src/data/worlds.js` (`WORLDS_CATALOG`, `WORLDS_LIST`) con 4 biomas extensos multi-rama (`112×52` a `120×56` losetas, ~`2.3×` área navegable sin zonas vacías) cargados por `LevelLoader.js` + `Tilemap.js` (Dual-Grid `-16px` y acantilados en Proyección de Gabinete). Cada mundo incluye una aldea principal + puesto fronterizo (`>= 6` edificios), **3 Atalayas temáticas (`watchtower`, `64×120 px`)** que revelan sectores de cartografía (`36` losetas de radio) para el Mapa Regional Completo (`[M]`), mecanismos y compuertas de frontera (`mX_citadel_gate`), pasillos estrechos (`3–4 corridorZones`), Subjefe disperso y Guardián Regional con todos los `world_portal` (`76×76`) y `relic_pedestal` (`56×68`) centrados geométricamente dentro de plazas de losas simétricas (`tile = 5`):
 
 ```json
 {

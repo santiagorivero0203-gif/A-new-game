@@ -10,34 +10,153 @@
   "biome": "astral_citadel",
   "layoutPreset": "astral_citadel",
   "weather": "stardust",
-  "cols": 84,
-  "rows": 50,
+  "cols": 120,
+  "rows": 56,
   "tileSize": 32,
   "startDormant": false,
   "enableStealth": false,
   "ambientColor": "rgba(19, 14, 48, 0.34)",
-  "initialObjective": "Cruza al Enclave del Prisma, despierta el Éter Magnético al norte y rescata a la Custodia al sur",
-  "playerSpawn": { "x": 224, "y": 680 },
+  "initialObjective": "Cruza al Enclave del Prisma, despierta Éter Magnético al norte y purga al Segador Astral al sur",
+  "playerSpawn": {
+    "x": 312,
+    "y": 668
+  },
   "spawnPoints": [
-    { "id": "default", "label": "Terraza del Umbral", "x": 224, "y": 680 },
-    { "id": "zenith_plaza", "label": "Plaza del Cenit", "x": 2128, "y": 680 }
+    {
+      "id": "default",
+      "label": "Terraza Oeste",
+      "x": 208,
+      "y": 688
+    },
+    {
+      "id": "eastern_spires",
+      "label": "Anillo de Agujas Estelares",
+      "x": 2144,
+      "y": 688
+    }
   ],
-  "arenaCenter": { "x": 2288, "y": 688 },
+  "arenaCenter": {
+    "x": 3312,
+    "y": 672
+  },
   "perimeterConfig": null,
   "corridorZones": [
-    { "id": "m4_west_bridge_corridor", "x": 416, "y": 656, "width": 144, "height": 96, "label": "Pasarela del Prisma" },
-    { "id": "m4_void_walkway", "x": 1120, "y": 656, "width": 320, "height": 96, "label": "Pasarela del Vacío" }
+    {
+      "id": "m4_void_skybridge",
+      "x": 1184,
+      "y": 656,
+      "width": 384,
+      "height": 84,
+      "label": "Pasarela del Vacío"
+    },
+    {
+      "id": "m4_north_observatory_span",
+      "x": 832,
+      "y": 352,
+      "width": 96,
+      "height": 128,
+      "label": "Puente del Observatorio"
+    },
+    {
+      "id": "m4_spire_north_span",
+      "x": 2112,
+      "y": 384,
+      "width": 96,
+      "height": 128,
+      "label": "Puente de la Aguja Norte"
+    },
+    {
+      "id": "m4_zenith_skybridge",
+      "x": 2688,
+      "y": 656,
+      "width": 288,
+      "height": 84,
+      "label": "Pasarela Estelar al Cenit"
+    }
   ],
   "solidColliders": [],
   "stealthZones": [],
   "lights": [
-    { "x": 224, "y": 680, "radius": 190, "color": "#c084fc", "intensity": 0.72, "flickerSpeed": 1.8 },
-    { "x": 832, "y": 688, "radius": 320, "color": "#38bdf8", "intensity": 0.76, "flickerSpeed": 1.9 },
-    { "x": 832, "y": 240, "radius": 255, "color": "#e879f9", "intensity": 0.84, "flickerSpeed": 2.2 },
-    { "x": 832, "y": 1184, "radius": 255, "color": "#fde047", "intensity": 0.74, "flickerSpeed": 1.7 },
-    { "x": 1632, "y": 688, "radius": 255, "color": "#e879f9", "intensity": 0.80, "flickerSpeed": 2.3 },
-    { "x": 2288, "y": 688, "radius": 340, "color": "#a855f7", "intensity": 0.85, "flickerSpeed": 2.1 },
-    { "x": 2520, "y": 688, "radius": 210, "color": "#fde047", "intensity": 0.80, "flickerSpeed": 1.9 }
+    {
+      "x": 208,
+      "y": 688,
+      "radius": 190,
+      "color": "#c084fc",
+      "intensity": 0.72,
+      "flickerSpeed": 1.8
+    },
+    {
+      "x": 864,
+      "y": 688,
+      "radius": 320,
+      "color": "#38bdf8",
+      "intensity": 0.76,
+      "flickerSpeed": 1.9
+    },
+    {
+      "x": 880,
+      "y": 240,
+      "radius": 255,
+      "color": "#e879f9",
+      "intensity": 0.84,
+      "flickerSpeed": 2.2
+    },
+    {
+      "x": 832,
+      "y": 1184,
+      "radius": 255,
+      "color": "#fde047",
+      "intensity": 0.74,
+      "flickerSpeed": 1.7
+    },
+    {
+      "x": 1360,
+      "y": 1168,
+      "radius": 255,
+      "color": "#e879f9",
+      "intensity": 0.8,
+      "flickerSpeed": 2.3
+    },
+    {
+      "x": 1824,
+      "y": 600,
+      "radius": 240,
+      "color": "#38bdf8",
+      "intensity": 0.76,
+      "flickerSpeed": 1.9
+    },
+    {
+      "x": 2144,
+      "y": 240,
+      "radius": 260,
+      "color": "#e879f9",
+      "intensity": 0.82,
+      "flickerSpeed": 2.2
+    },
+    {
+      "x": 2144,
+      "y": 1280,
+      "radius": 260,
+      "color": "#D4A349",
+      "intensity": 0.74,
+      "flickerSpeed": 1.8
+    },
+    {
+      "x": 3312,
+      "y": 672,
+      "radius": 360,
+      "color": "#a855f7",
+      "intensity": 0.86,
+      "flickerSpeed": 2.1
+    },
+    {
+      "x": 3600,
+      "y": 688,
+      "radius": 220,
+      "color": "#fde047",
+      "intensity": 0.82,
+      "flickerSpeed": 1.9
+    }
   ],
   "props": [
     {
@@ -47,13 +166,13 @@
       "targetSpawnId": "east_crucible",
       "worldLabel": "Caldera de Ceniza",
       "portalColor": "#f97316",
-      "x": 140,
-      "y": 608
+      "x": 170,
+      "y": 650
     },
     {
       "id": "m4_broken_statue",
       "propType": "broken_statue",
-      "x": 740,
+      "x": 752,
       "y": 532,
       "biomeTint": "forest",
       "loreTitle": "Efigie del Primer Portador",
@@ -79,33 +198,58 @@
       "loreText": "Una hoja ceremonial que sobrevivió mil eclipses protegiendo la Gran Plaza.",
       "essenceReward": 10
     },
-    { "id": "m4_north_bridge_cry_l", "propType": "crystal_rock", "x": 776, "y": 388 },
-    { "id": "m4_north_bridge_vines", "propType": "burnable_vines", "x": 812, "y": 368 },
-    { "id": "m4_north_bridge_cry_r", "propType": "crystal_rock", "x": 856, "y": 388 },
-    { "id": "m4_south_bridge_cry_l", "propType": "crystal_rock", "x": 776, "y": 954 },
+    {
+      "id": "m4_north_bridge_cry_l",
+      "propType": "crystal_rock",
+      "x": 776,
+      "y": 388
+    },
+    {
+      "id": "m4_north_bridge_vines",
+      "propType": "burnable_vines",
+      "x": 828,
+      "y": 368
+    },
+    {
+      "id": "m4_north_bridge_cry_r",
+      "propType": "crystal_rock",
+      "x": 900,
+      "y": 388
+    },
+    {
+      "id": "m4_south_bridge_cry_l",
+      "propType": "crystal_rock",
+      "x": 776,
+      "y": 954
+    },
     {
       "id": "m4_south_bridge_barrier",
       "propType": "kinetic_barrier",
       "label": "Bloque Astral de Basalto",
-      "x": 816,
+      "x": 832,
       "y": 950
     },
-    { "id": "m4_south_bridge_cry_r", "propType": "crystal_rock", "x": 856, "y": 954 },
+    {
+      "id": "m4_south_bridge_cry_r",
+      "propType": "crystal_rock",
+      "x": 900,
+      "y": 954
+    },
     {
       "id": "m4_relic_eter",
       "propType": "relic_pedestal",
       "grantsElement": "Éter",
       "essenceReward": 25,
       "label": "Núcleo de Éter Magnético",
-      "x": 812,
-      "y": 204
+      "x": 852,
+      "y": 206
     },
     {
       "id": "astral_pylon_a",
       "propType": "ether_pylon",
       "label": "Pilón Voltaico Norte",
       "runeColor": "#c084fc",
-      "x": 984,
+      "x": 1024,
       "y": 204
     },
     {
@@ -113,7 +257,7 @@
       "propType": "ether_pylon",
       "label": "Pilón Voltaico Sur",
       "runeColor": "#c084fc",
-      "x": 984,
+      "x": 996,
       "y": 1140
     },
     {
@@ -135,79 +279,193 @@
     {
       "id": "m4_zenith_gate",
       "propType": "runic_gate",
-      "sealedBy": ["astral_pylon_a", "astral_pylon_b", "astral_root_totem", "miniboss_m4"],
+      "sealedBy": [
+        "astral_pylon_a",
+        "astral_pylon_b",
+        "astral_root_totem",
+        "miniboss_m4"
+      ],
       "runeColor": "#c084fc",
       "label": "Sello del Cenit",
-      "sealedHint": "Ancla el Tótem Silvestre, energiza ambos Pilones Voltaicos y derrota al Segador Astral.",
-      "x": 1884,
+      "sealedHint": "Ancla el Tótem Silvestre, energiza ambos Pilones Voltaicos y vence al Segador Astral al sureste.",
+      "x": 1544,
       "y": 666
     },
-    { "id": "m4_sanctuary_altar", "propType": "sanctuary_altar", "x": 2080, "y": 500 },
+    {
+      "id": "m4_sanctuary_altar",
+      "propType": "sanctuary_altar",
+      "x": 3104,
+      "y": 500,
+      "biomeTint": "astral",
+      "label": "Altar de Luz Unificada"
+    },
     {
       "id": "m4_zenith_obelisk",
       "propType": "runic_obelisk",
-      "x": 2404,
+      "x": 3424,
       "y": 468,
+      "biomeTint": "astral",
       "runeColor": "#fde047",
-      "loreTitle": "Estela de la Convergencia",
-      "loreText": "Solo quien domina los cuatro engarces y unifica el Cenit despierta el verdadero legado de la Reliquia.",
-      "essenceReward": 15
+      "essenceReward": 5,
+      "label": "Estela del Cenit Eterno",
+      "loreTitle": "El Juramento de la Reliquia",
+      "loreText": "El Eclipse guarda la última brecha. Al derrotar al Arconte, el Portal de Unificación revelará tu destino."
     },
-    { "id": "m4_horde_totem", "propType": "horde_totem", "x": 2080, "y": 824 },
+    {
+      "id": "m4_horde_totem",
+      "propType": "horde_totem",
+      "x": 3104,
+      "y": 840,
+      "label": "Estela de Pruebas Astrales"
+    },
     {
       "id": "m4_storm_coil_1",
       "propType": "hazard_vent",
-      "hazardKind": "storm_coil",
-      "cycleTime": 4.0,
-      "activeTime": 0.70,
-      "hazardRadius": 46,
-      "phaseOffset": 0.0,
-      "x": 2180,
-      "y": 564
+      "hazardKind": "astral_storm",
+      "x": 3232,
+      "y": 540,
+      "cycleTime": 3.6,
+      "activeTime": 0.9,
+      "hazardRadius": 48,
+      "phaseOffset": 0.6,
+      "label": "Bobina de Vacío Cenit"
     },
     {
       "id": "m4_storm_coil_2",
       "propType": "hazard_vent",
-      "hazardKind": "storm_coil",
-      "cycleTime": 4.0,
-      "activeTime": 0.70,
-      "hazardRadius": 46,
-      "phaseOffset": 2.0,
-      "x": 2348,
-      "y": 780
+      "hazardKind": "astral_storm",
+      "x": 3392,
+      "y": 800,
+      "cycleTime": 3.6,
+      "activeTime": 0.9,
+      "hazardRadius": 48,
+      "phaseOffset": 2.1,
+      "label": "Singularidad Estelar"
     },
     {
       "id": "m4_portal_master",
       "propType": "world_portal",
-      "targetWorld": "cave_exit_intro",
-      "targetSpawnId": "default",
-      "isVictoryPortal": true,
-      "worldLabel": "Altar de la Unificación (Final)",
+      "x": 3562,
+      "y": 650,
       "portalColor": "#fde047",
-      "sealedBy": ["boss_m4"],
-      "sealedHint": "Derrota al Arconte del Eclipse para unificar los cuatro núcleos de la Reliquia.",
-      "x": 2496,
-      "y": 650
+      "targetWorld": "cave_exit_intro",
+      "isVictoryPortal": true,
+      "worldLabel": "Altar de la Unificación",
+      "sealedBy": [
+        "boss_m4"
+      ],
+      "sealedHint": "Sello del Eclipse: derrota al Arconte del Eclipse para liberar la Reliquia Suprema."
+    },
+    {
+      "id": "m4_watchtower_west",
+      "propType": "watchtower",
+      "x": 1792,
+      "y": 540,
+      "biomeTint": "astral_citadel",
+      "runeColor": "#38bdf8",
+      "essenceReward": 6,
+      "label": "Atalaya del Prisma Oriental"
+    },
+    {
+      "id": "m4_watchtower_north",
+      "propType": "watchtower",
+      "x": 2112,
+      "y": 170,
+      "biomeTint": "astral_citadel",
+      "runeColor": "#e879f9",
+      "essenceReward": 7,
+      "label": "Atalaya de la Aguja Norte"
+    },
+    {
+      "id": "m4_watchtower_south",
+      "propType": "watchtower",
+      "x": 2112,
+      "y": 1210,
+      "biomeTint": "astral_citadel",
+      "runeColor": "#D4A349",
+      "essenceReward": 7,
+      "label": "Atalaya de la Nave Estelar Sur"
+    },
+    {
+      "id": "astral_pylon_c",
+      "propType": "ether_pylon",
+      "x": 2224,
+      "y": 236,
+      "runeColor": "#e879f9",
+      "essenceReward": 6,
+      "label": "Pilón Voltaico de la Aguja Norte"
+    },
+    {
+      "id": "m4_outer_obelisk",
+      "propType": "runic_obelisk",
+      "x": 1816,
+      "y": 1280,
+      "biomeTint": "astral",
+      "runeColor": "#38bdf8",
+      "essenceReward": 5,
+      "label": "Estela del Anillo Estelar",
+      "loreTitle": "Circuitos de la Pasarela",
+      "loreText": "Energiza el Pilón Voltaico en la Aguja Astral Norte con Éter [Clic Der / K] para abrir la Pasarela Estelar hacia el Arconte."
+    },
+    {
+      "id": "m4_citadel_gate",
+      "propType": "runic_gate",
+      "x": 2864,
+      "y": 666,
+      "biomeTint": "astral",
+      "runeColor": "#e879f9",
+      "sealedBy": [
+        "astral_pylon_c"
+      ],
+      "sealedHint": "Pasarela Estelar sellada. Energiza el Pilón Voltaico de la Aguja Norte con Éter [Clic Der / K]."
     }
   ],
   "entities": [
-    { "type": "house", "biome": "astral_citadel", "buildingType": "cottage", "label": "Pabellón del Alba", "x": 560, "y": 416 },
-    { "type": "house", "biome": "astral_citadel", "buildingType": "forge", "label": "Forja Estelar", "x": 912, "y": 416 },
-    { "type": "house", "biome": "astral_citadel", "buildingType": "alchemist", "label": "Botica del Cenit", "x": 560, "y": 740 },
-    { "type": "house", "biome": "astral_citadel", "buildingType": "civic", "label": "Observatorio Cívico", "x": 912, "y": 740 },
+    {
+      "type": "house",
+      "biome": "astral_citadel",
+      "buildingType": "cottage",
+      "label": "Pabellón del Alba",
+      "x": 568,
+      "y": 420
+    },
+    {
+      "type": "house",
+      "biome": "astral_citadel",
+      "buildingType": "forge",
+      "label": "Forja Estelar",
+      "x": 920,
+      "y": 420
+    },
+    {
+      "type": "house",
+      "biome": "astral_citadel",
+      "buildingType": "alchemist",
+      "label": "Botica del Cenit",
+      "x": 568,
+      "y": 740
+    },
+    {
+      "type": "house",
+      "biome": "astral_citadel",
+      "buildingType": "civic",
+      "label": "Observatorio Cívico",
+      "x": 920,
+      "y": 740
+    },
     {
       "type": "npc",
       "id": "tarak_m4_npc",
       "name": "Sabio Tarak",
       "variant": "tarak",
       "role": "sage",
-      "x": 304,
-      "y": 624,
+      "x": 332,
+      "y": 608,
       "dialogues": {
         "highKarma": "Tu compasión en cada bioma ha forjado un portador digno del Cuarto Núcleo, Santi.",
         "lowKarma": "Has llegado al Cenit por puro ímpetu, Santi. Aquí los guardianes astrales castigarán cada error.",
         "lines": [
-          "El Enclave del Prisma reúne a nuestros últimos artesanos estelares antes del Atrio del Segador.",
+          "El Enclave del Prisma reúne a nuestros últimos artesanos antes de enfrentar al Arconte.",
           "Combina Éter con Fuego o Raíces para desatar Sobrecarga de Plasma o Tormenta Bioeléctrica."
         ]
       }
@@ -221,7 +479,7 @@
       "biome": "astral_citadel",
       "shopTitle": "Forja Estelar del Prisma",
       "shopSubtitle": "«Templo polvo estelar sobre la Espada del Alba para el duelo final.»",
-      "x": 992,
+      "x": 1004,
       "y": 576,
       "dialogues": {
         "lines": [
@@ -238,11 +496,11 @@
       "biome": "astral_citadel",
       "shopTitle": "Botica del Cenit",
       "shopSubtitle": "«Elixires de néctar cósmico para sostener tu energía durante el Eclipse.»",
-      "x": 640,
+      "x": 644,
       "y": 896,
       "dialogues": {
         "lines": [
-          "Prepara tus reservas vitales y bebe un frasco de Furia Arcana antes de desafiar al Arconte."
+          "Prepara tus reservas vitales y bebe un frasco de Furia Arcana antes de desafiar al Segador en la galería sur."
         ]
       }
     },
@@ -256,12 +514,18 @@
       "x": 864,
       "y": 592,
       "patrolPoints": [
-        { "x": 864, "y": 592 },
-        { "x": 864, "y": 720 }
+        {
+          "x": 864,
+          "y": 592
+        },
+        {
+          "x": 864,
+          "y": 720
+        }
       ],
       "dialogues": {
         "lines": [
-          "Tras la Pasarela del Vacío aguarda el Segador Astral. No bajes la guardia al cruzar el puente estrecho."
+          "El Segador Astral custodia el Atrio del Sureste conectado a la Galería Sur. Derrótalo para liberar el Sello del Cenit."
         ],
         "liberated": "¡El Eclipse ha terminado! ¡El Enclave del Prisma saluda al Portador de la Leyenda!"
       }
@@ -299,9 +563,9 @@
         "underThreat": "¡Ayúdame, portador! Los guardianes corruptos de la Galería Sur me mantienen acorralada.",
         "rescueComplete": "¡Mi gratitud eterna, Santi! Recibe el Blasón del Cenit Astral en tu Arsenal [I]: disipa los impactos del Arconte.",
         "highKarma": "Incluso en la cima del mundo no abandonas a nadie. Ese Blasón del Cenit brilla con tu nobleza.",
-        "lowKarma": "Gracias por liberar el paso. Usa el Blasón del Cenit si quieres sobrevivir al Arconte del Eclipse.",
+        "lowKarma": "Gracias por liberar el paso. Usa el Blasón del Cenit y purga al Segador Astral en el atrio del este.",
         "lines": [
-          "Energiza el Pilón Voltaico cercano con Éter Magnético y consagra el Cenit Astral de tu Espada del Alba."
+          "Energiza el Pilón Voltaico cercano con Éter Magnético y cruza la pasarela este hacia el Segador Astral."
         ]
       }
     },
@@ -311,7 +575,7 @@
       "archetype": "sentinel_ether",
       "element": "astral",
       "name": "Centinela de Éter",
-      "x": 1084,
+      "x": 1096,
       "y": 644
     },
     {
@@ -329,7 +593,9 @@
       "archetype": "sentinel_ether",
       "element": "astral",
       "name": "Vigía de la Galería",
-      "customTags": ["ambush_astral_guard"],
+      "customTags": [
+        "ambush_astral_guard"
+      ],
       "x": 740,
       "y": 1152
     },
@@ -339,7 +605,9 @@
       "archetype": "duelist",
       "element": "kinetic",
       "name": "Caballero de Cuarzo",
-      "customTags": ["ambush_astral_guard"],
+      "customTags": [
+        "ambush_astral_guard"
+      ],
       "x": 896,
       "y": 1152
     },
@@ -349,18 +617,17 @@
       "archetype": "void_blinker",
       "element": "astral",
       "name": "Errante del Vacío",
-      "x": 1524,
-      "y": 616
+      "x": 1244,
+      "y": 1112
     },
     {
-      "type": "enemy",
       "id": "m4_tank_atrium",
+      "type": "enemy",
       "archetype": "tank",
-      "element": "fuego",
-      "name": "Gólem de Basalto",
-      "hasMetalArmor": true,
-      "x": 1552,
-      "y": 744
+      "element": "astral",
+      "name": "Bastión del Anillo Estelar",
+      "x": 1960,
+      "y": 680
     },
     {
       "type": "enemy",
@@ -371,46 +638,123 @@
       "isMiniBoss": true,
       "bossId": "miniboss_m4",
       "noRespawn": true,
-      "x": 1632,
-      "y": 680
+      "x": 1356,
+      "y": 1168
     },
     {
-      "type": "enemy",
       "id": "m4_zenith_guard_1",
+      "type": "enemy",
       "archetype": "duelist",
-      "element": "kinetic",
-      "name": "Custodio del Eclipse",
-      "x": 2168,
-      "y": 608
+      "element": "astral",
+      "name": "Caballero del Eclipse",
+      "x": 3180,
+      "y": 620
     },
     {
-      "type": "enemy",
       "id": "m4_zenith_guard_2",
+      "type": "enemy",
       "archetype": "sentinel_ether",
       "element": "astral",
-      "name": "Oráculo Astral",
-      "x": 2168,
-      "y": 736
+      "name": "Oráculo de Vacío",
+      "x": 3180,
+      "y": 740
     },
     {
-      "type": "enemy",
       "id": "m4_boss_astral",
+      "type": "enemy",
       "archetype": "boss_astral",
       "element": "astral",
       "name": "Arconte del Eclipse",
+      "x": 3296,
+      "y": 672,
       "bossId": "boss_m4",
-      "worldSeal": true,
-      "noRespawn": true,
-      "scaleWithRelicTier": true,
-      "x": 2288,
-      "y": 672
+      "worldSeal": true
+    },
+    {
+      "id": "m4_outpost_alchemist",
+      "type": "house",
+      "biome": "astral_citadel",
+      "buildingType": "alchemist",
+      "x": 1910,
+      "y": 1200,
+      "label": "Astrolabio de la Nave Sur"
+    },
+    {
+      "id": "m4_outpost_civic",
+      "type": "house",
+      "biome": "astral_citadel",
+      "buildingType": "civic",
+      "x": 2250,
+      "y": 1200,
+      "label": "Sanctum del Anillo Astral"
+    },
+    {
+      "id": "scout_m4_npc",
+      "type": "npc",
+      "name": "Cronista Vael",
+      "role": "guard",
+      "x": 2200,
+      "y": 716,
+      "questText": "Antes de enfrentar al Arconte en el Cenit, sincroniza las tres Agujas Atalayas y energiza el Pilón de la Aguja Norte con Éter.",
+      "dialogueLines": [
+        "Cada Aguja Atalaya proyecta la constelación completa de plataformas flotantes en tu Mapa [M].",
+        "Solo el Éter Magnético cierra el circuito del Pilón Norte y desbloquea la Pasarela Estelar final."
+      ]
+    },
+    {
+      "id": "m4_outer_blinker_mid",
+      "type": "enemy",
+      "archetype": "void_blinker",
+      "element": "astral",
+      "name": "Telépata de las Agujas",
+      "x": 2410,
+      "y": 688
+    },
+    {
+      "id": "m4_outer_sentinel_n",
+      "type": "enemy",
+      "archetype": "sentinel_ether",
+      "element": "astral",
+      "name": "Centinela de la Aguja Norte",
+      "x": 2020,
+      "y": 250
+    },
+    {
+      "id": "m4_outer_duelist_s",
+      "type": "enemy",
+      "archetype": "duelist",
+      "element": "astral",
+      "name": "Custodio de la Nave Sur",
+      "x": 2020,
+      "y": 1410
+    },
+    {
+      "id": "m4_outer_blinker_s",
+      "type": "enemy",
+      "archetype": "void_blinker",
+      "element": "astral",
+      "name": "Sombra Estelar Sur",
+      "x": 2320,
+      "y": 1410
     }
   ],
   "clearingTrees": [],
   "foliage": [
-    { "x": 284, "y": 584 },
-    { "x": 1500, "y": 544 },
-    { "x": 2140, "y": 544 },
-    { "x": 2380, "y": 808 }
+    {
+      "x": 284,
+      "y": 584
+    },
+    {
+      "x": 1620,
+      "y": 608
+    },
+    {
+      "x": 1768,
+      "y": 544
+    },
+    {
+      "x": 1968,
+      "y": 808
+    }
   ]
 }

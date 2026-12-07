@@ -96,6 +96,7 @@ export class InteractionSystem {
     else if (closestTarget.propType === 'sanctuary_altar') verb = 'SANTUARIO';
     else if (closestTarget.propType === 'horde_stela') verb = 'DESAFÍO';
     else if (closestTarget.propType === 'relic_pedestal') verb = 'DESPERTAR';
+    else if (closestTarget.propType === 'watchtower') verb = closestTarget.isActivated ? 'MAPA' : 'ATALAYA';
 
     const name = closestTarget.name || closestTarget.label || 'Objeto Ancestral';
     const key = `${verb}:${name}`;

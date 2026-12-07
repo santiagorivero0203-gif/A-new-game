@@ -44,13 +44,12 @@ El método `hasTag(tag)` verifica simultáneamente:
    * *Golpe 1:* Tajo diestro rápido (`comboStep = 0`).
    * *Golpe 2:* Revés cruzado ascendente (`comboStep = 1`).
    * *Golpe 3 (Finisher):* Tajo sacro circular 360° con gran retroceso y screen shake (`comboStep = 2`).
-   * *Micro-Recarga Post-Swing y Pre-Buffer:* `swordCooldown` comienza a descontarse únicamente al finalizar `attackTimer` (`75 ms` base en golpes 1–2 y `95–130 ms` en el 3er golpe), evitando spam en 0 ms mientras `queuedAction` encadena la entrada siguiente.
+   * *Micro-Recarga Post-Swing y Pre-Buffer (`queuedActionTimer`):* `swordCooldown` comienza a descontarse únicamente al finalizar `attackTimer` (`75 ms` base en golpes 1–2 y `95–130 ms` en el 3er golpe), evitando spam en 0 ms mientras la cola de pre-entrada (`queuedAction`, activa durante fin de swing, `swordCooldown > 0` y dash con `0.22s` de margen) encadena la entrada siguiente. Los golpes conectados en **Tempo Perfecto** muestran destello dorado (`parry_spark`) y etiqueta `✦ TEMPO`.
 4. **Recarga Activa de Energía e Inmunidad de Portal / Adquisición:** Cada tajo conectado con la espada restaura automáticamente **+2 a +6 de Energía Elemental** (según el encantamiento activo), y `takeDamage()` ignora impactos mientras `player.teleportState` o `player.itemGetTimer > 0` estén activos.
 5. **Inmovilidad de Props Frente a Poderes:** `KineticAbility` (Embestida/Taladro) y `EarthAbility` (Látigo de Espinas) filtran explícitamente `!ent.hasTag('prop') && !ent.hasTag('solid')` para arrastrar solo enemigos móviles sin desplazar rocas ni tótems sobre el jugador.
-3. **Defensa, Guardia y Parry Deportivo:**
+6. **Defensa, Guardia, Destello de Telegrafía y Parry Deportivo:**
    * Mantener Bloqueo absorbe daño físico a costa de *Guard Meter*.
-   * Si se pulsa bloqueo en los primeros **0.16s (base)** o **0.26s (con talento)** del golpe enemigo:
-     * **Parry Perfecto:** 0 daño recibido, congelación de tiempo (*HitStop* de 80ms), desvío de proyectiles enemigos de vuelta a su emisor, y el enemigo entra en estado `'staggered'`.
+   * Durante `TELEGRAPH` (`Enemy.js`), los rivales y lanzadores a distancia muestran anillo convergente y, al alcanzar `>= 75%` de carga (`isParryPeak`), emiten un destello dorado (`#D4A349`) sincronizado con la ventana de **Parry Perfecto** (**0.16s base** hasta **0.28s** con talento): 0 daño recibido, *HitStop*, desvío de proyectiles enemigos de vuelta a su emisor, y aturdimiento `'staggered'`. (`aegis_counter` alinea su hitbox exactamente a `burstRadius * 2`).
 
 ---
 
@@ -82,8 +81,9 @@ stateDiagram-v2
 | **`slime` (Babosa Primordial)** | 80 HP | 82 px/s | 76 px | 0.45s | 20 | Desplazamiento con compresión procedural; soporta `canSplit` en el Pantano de Esporas. |
 | **`sentinel_ether` (Centinela de Éter)** | 115 HP | 92 px/s | 185 px | 0.46s | 26 | Kiting a media/larga distancia; dispara orbes astrales altos (`altitude: 'high'`). |
 | **`stalker_ambusher` / `spore_alchemist` / `pyro_smith` / `void_blinker`** | 86–128 HP | 82–126 px/s | 118–260 px | 0.36–0.46s | 24–34 | Arquetipos regionales específicos: emboscador rápido de Garganta, artillero de esporas, forjador blindado de magma y telépata estelar (`void_blinker` con paso estelar en rango cercano). |
-| **`miniboss_stag` / `miniboss_weaver` / `miniboss_warden` / `miniboss_reaver`** | 235–340 HP | 78–108 px/s | 96–195 px | 0.40–0.48s | 32–42 | **Subjefes Regionales** (`isMiniBoss: true`, sprite `50×50`, Fase II al `50% HP`). Sueltan **KO tipo Smash Bros** al caer y abren el pasaje al Jefe de cada mundo (`miniboss_m1..m4`). |
-| **`boss_bramble` / `boss_spore` / `boss_forge` / `boss_astral`** | 340–520 HP | 74–108 px/s | 76–205 px | 0.44–0.58s | 34–50 | Guardianes Regionales (`44×44`, `56×56` sprite). Transicionan a **Fase II** al caer a `<= 50% HP`, ejecutan **KO tipo Smash Bros** y liberan `worldSeal` + `bossId`. |
+| **`rival_roots` / `rival_kinetic` / `rival_ether`** | 155–215 HP | 104–114 px/s | 138–185 px | 0.40–0.46s | 30–46 | **Retadores Espejo de Poder** generados por `Enemy.spawnMirrorRivalForElement` al despertar Raíces, Embestida o Éter (excluye Fuego). Castigan con esporas enraizantes, embestidas con onda cinética o teletransporte y orbes de polaridad. |
+| **`miniboss_stag` / `miniboss_weaver` / `miniboss_warden` / `miniboss_reaver`** | 235–340 HP | 78–108 px/s | 96–195 px | 0.40–0.48s | 32–42 | **Subjefes Regionales** dispersos en alas dedicadas Norte/Sur (`isMiniBoss: true`, sprite `50×50`, Fase II al `50% HP`). Mini-cinemática únicamente en el **Primer Parry Perfecto** (`triggerFirstParryCinematic`) y **KO definitivo tipo Smash Bros** al caer (`triggerSmashKO` con `targetZoomBoost = 0`). |
+| **`boss_bramble` / `boss_spore` / `boss_forge` / `boss_astral`** | 340–520 HP | 74–108 px/s | 76–205 px | 0.44–0.58s | 34–50 | Guardianes Regionales (`44×44`, `56×56` sprite). Transicionan a **Fase II** al caer a `<= 50% HP`, muestran mini-cinemática en Primer Parry y KO definitivo en el golpe mortal (`_handleDefeat`), liberando `worldSeal` + `bossId`. |
 
 ---
 

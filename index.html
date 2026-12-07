@@ -82,10 +82,10 @@
           <div id="hud-container" class="rpg-player-hud">
             <div class="rpg-crest-module" id="hud-relic-badge" title="Guantelete Ancestral (Clic o [R] para cambiar elemento)">
               <div class="rpg-crest-frame">
-                <img id="hud-crest-img" data-src="/assets/ui/gauntlet_crest.jpg" alt="Guantelete Ancestral" class="rpg-crest-img" />
-                <svg xmlns="http://www.w3.org/2000/svg" class="rpg-crest-ring-svg" id="hud-relic-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                  <polygon points="7.5,2 16.5,2 22,7.5 22,16.5 16.5,22 7.5,22 2,16.5 2,7.5" />
-                  <circle cx="12" cy="21" r="1.6" fill="currentColor" />
+                <svg xmlns="http://www.w3.org/2000/svg" class="rpg-crest-ring-svg" id="hud-relic-icon" width="1em" height="1em" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <polygon points="10,3 22,3 29,10 29,22 22,29 10,29 3,22 3,10" stroke="rgba(148,163,184,0.42)" />
+                  <polygon points="16,7 22.5,16 16,25 9.5,16" stroke="#D4A349" fill="rgba(212,163,73,0.12)" />
+                  <circle cx="16" cy="16" r="3.4" fill="currentColor" stroke="#0D131C" stroke-width="1.2" />
                 </svg>
               </div>
               <div class="rpg-crest-element-tag" id="hud-crest-tag">
@@ -212,10 +212,11 @@
               <span>VOLVER AL EDITOR</span>
             </button>
 
-            <button id="btn-quick-talents" class="essence-pill-btn" aria-label="Santuario de Habilidades (Tecla U)" title="Santuario de Habilidades [U]">
+            <button id="btn-quick-talents" class="essence-pill-btn" aria-label="Habilidades y Santuario (Tecla U)" title="Habilidades del Santuario [U]">
               <svg xmlns="http://www.w3.org/2000/svg" class="essence-star-svg" width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true" focusable="false">
                 <polygon points="12,2 14.9,9.1 22,12 14.9,14.9 12,22 9.1,14.9 2,12 9.1,9.1" />
               </svg>
+              <span class="quick-talents-label">HABILIDADES</span>
               <span id="hud-essence-val">0</span>
               <span class="essence-hotkey">[U]</span>
               <span id="hud-talent-badge-dot" class="talent-upgrade-dot hidden" aria-hidden="true"></span>
@@ -236,8 +237,8 @@
             </button>
           </div>
 
-          <!-- Minimapa Táctico Periférico Crisp (Clic o [N] para plegar sin distorsionar sobre el lienzo pixel-art) -->
-          <div id="hud-minimap-wrap" class="hud-minimap-wrap" role="button" tabindex="0" aria-label="Alternar Minimapa Táctico" title="Minimapa Táctico (Clic o [N] para plegar)">
+          <!-- Minimapa Táctico Periférico Crisp (Clic o [M] Mapa Completo · [N] Plegar) -->
+          <div id="hud-minimap-wrap" class="hud-minimap-wrap" role="button" tabindex="0" aria-label="Abrir Mapa Regional Completo (Tecla M)" title="Abrir Mapa Regional Completo (Clic o [M] · [N] Plegar)">
             <canvas id="hud-minimap-canvas" width="96" height="96"></canvas>
             <span class="hud-minimap-badge">
               <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -245,7 +246,7 @@
                 <line x1="9" y1="3" x2="9" y2="18" />
                 <line x1="15" y1="6" x2="15" y2="21" />
               </svg>
-              <span>N</span>
+              <span>MAPA [M]</span>
             </span>
           </div>
         </div>
@@ -595,7 +596,7 @@
                 <h3 id="st-inspector-title" class="st-inspector-title">REFLEJOS DE DUELISTA</h3>
               </div>
 
-              <div class="st-inspector-preview" id="st-inspector-preview">
+              <div class="st-inspector-preview" id="st-inspector-preview" data-discipline="aegis">
                 <img id="st-preview-img" data-src="/assets/ui/skill_combat_preview.jpg" alt="Vista previa de técnica" class="st-preview-img" />
                 <div class="st-preview-vignette"></div>
                 <span id="st-inspector-input-badge" class="st-preview-input-badge">Pulsa [Shift] antes del impacto</span>
@@ -633,6 +634,20 @@
 
           <!-- PESTAÑA 3: CRÓNICA DEL NIVEL, BESTIARIO Y PRUEBA DE HORDAS -->
           <div class="st-single-pane st-tab-pane hidden" data-sanctuary-pane="codex">
+            <div class="st-codex-map-banner">
+              <div class="st-codex-map-copy">
+                <span class="st-card-header-eyebrow">CARTOGRAFÍA DE LA REGIÓN</span>
+                <strong>Consulta todas las islas, atalayas, núcleos y rutas exploradas en pantalla completa.</strong>
+              </div>
+              <button type="button" id="btn-codex-open-map" class="cel-action-btn primary st-codex-map-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+                  <line x1="9" y1="3" x2="9" y2="18" />
+                  <line x1="15" y1="6" x2="15" y2="21" />
+                </svg>
+                <span>MAPA COMPLETO [M]</span>
+              </button>
+            </div>
             <div id="sanctuary-codex-content" class="st-codex-layout">
               <!-- Renderizado dinámicamente por UIManager.renderCodexTab -->
             </div>
@@ -795,8 +810,8 @@
                     <span class="st-ctrl-desc">Hablar con NPCs, activar Pedestales, Altares y Estelas</span>
                   </div>
                   <div class="st-control-row">
-                    <span class="st-ctrl-keys"><kbd>N</kbd></span>
-                    <span class="st-ctrl-desc">Mostrar u ocultar el Minimapa Táctico</span>
+                    <span class="st-ctrl-keys"><kbd>M</kbd> · <kbd>N</kbd></span>
+                    <span class="st-ctrl-desc">Abrir Mapa Regional Completo [M] o plegar Minimapa [N]</span>
                   </div>
                   <div class="st-control-row">
                     <span class="st-ctrl-keys"><kbd>U</kbd> · <kbd>I</kbd> · <kbd>Esc</kbd></span>
@@ -976,7 +991,12 @@
                 </svg>
                 <span>ESENCIA: <strong id="artisan-essence-val">0</strong></span>
               </div>
-              <button type="button" id="btn-close-artisan-x" class="st-close-icon-btn" title="Cerrar Taller [Esc]" aria-label="Cerrar Taller">✕</button>
+              <button type="button" id="btn-close-artisan-x" class="st-close-icon-btn" title="Cerrar Taller [Esc]" aria-label="Cerrar Taller">
+                <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
             </div>
           </div>
           <div id="artisan-buff-status" class="artisan-buff-status hidden"></div>
@@ -985,6 +1005,70 @@
             <span class="artisan-footer-hint">Descuento activo según tu Karma en la región · [Esc] para volver</span>
             <button type="button" id="btn-close-artisan" class="st-footer-exit-btn">VOLVER AL MUNDO</button>
           </div>
+        </div>
+      </div>
+
+      <!-- =========================================================================
+           CAPA 9: MAPA REGIONAL INTERACTIVO EN TAMAÑO COMPLETO (Z-64)
+           ========================================================================= -->
+      <div id="world-map-modal" class="world-map-modal hidden" role="dialog" aria-modal="true" aria-label="Mapa Regional Completo">
+        <div class="world-map-window">
+          <header class="world-map-header">
+            <div class="world-map-title-group">
+              <span class="st-card-header-eyebrow">CARTOGRAFÍA REGIONAL · ATALAYAS Y SECTORES</span>
+              <h2 id="world-map-title" class="world-map-title">EL CLARO DE LA RELIQUIA</h2>
+              <p id="world-map-subtitle" class="world-map-subtitle">Haz clic o arrastra para explorar; toca un símbolo para inspeccionarlo.</p>
+            </div>
+            <div class="world-map-header-stats">
+              <div class="world-map-stat-pill">
+                <span>EXPLORADO</span>
+                <strong id="world-map-explored-pct">0%</strong>
+              </div>
+              <div class="world-map-stat-pill">
+                <span>ATALAYAS</span>
+                <strong id="world-map-towers-count">0 / 3</strong>
+              </div>
+              <button type="button" id="btn-close-world-map-x" class="st-close-icon-btn" title="Cerrar Mapa [M / Esc]" aria-label="Cerrar Mapa Regional">
+                <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+          </header>
+
+          <div class="world-map-viewport" id="world-map-viewport">
+            <canvas id="world-map-canvas" width="960" height="500"></canvas>
+            <div class="world-map-toolbar" aria-label="Controles de Zoom y Paneo">
+              <button type="button" id="btn-world-map-zoom-out" class="world-map-tool-btn" title="Alejar" aria-label="Alejar mapa">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /></svg>
+              </button>
+              <button type="button" id="btn-world-map-reset" class="world-map-tool-btn world-map-zoom-readout" title="Encajar mapa completo">1.0x</button>
+              <button type="button" id="btn-world-map-zoom-in" class="world-map-tool-btn" title="Acercar" aria-label="Acercar mapa">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+              </button>
+              <button type="button" id="btn-world-map-center" class="world-map-tool-btn" title="Centrar en Santi" aria-label="Centrar en jugador">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2" /><line x1="12" y1="2" x2="12" y2="5" /><line x1="12" y1="19" x2="12" y2="22" /><line x1="2" y1="12" x2="5" y2="12" /><line x1="19" y1="12" x2="22" y2="12" /></svg>
+              </button>
+            </div>
+          </div>
+
+          <footer class="world-map-footer">
+            <div class="world-map-poi-inspector">
+              <span class="world-map-poi-label">PUNTO DE INTERÉS</span>
+              <span id="world-map-poi-info" class="world-map-poi-text">Explora la región o sincroniza Atalayas [E] para revelar sectores lejanos.</span>
+            </div>
+            <div class="world-map-legend-and-exit">
+              <div class="world-map-legend" aria-hidden="true">
+                <span class="wm-leg-item"><i class="wm-dot is-player"></i>Santi</span>
+                <span class="wm-leg-item"><i class="wm-dot is-tower"></i>Atalaya</span>
+                <span class="wm-leg-item"><i class="wm-dot is-core"></i>Núcleo</span>
+                <span class="wm-leg-item"><i class="wm-dot is-boss"></i>Guardián</span>
+                <span class="wm-leg-item"><i class="wm-dot is-portal"></i>Portal</span>
+              </div>
+              <button type="button" id="btn-close-world-map" class="st-footer-exit-btn">CERRAR MAPA [M]</button>
+            </div>
+          </footer>
         </div>
       </div>
 

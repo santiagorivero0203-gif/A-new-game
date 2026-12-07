@@ -43,8 +43,9 @@ export class MinimapRenderer {
     this._lastRevealTileX = -9999;
     this._lastRevealTileY = -9999;
     this.collapsed = false;
+    this.disableClickCollapse = Boolean(options.disableClickCollapse);
 
-    if (this.wrapperEl && typeof this.wrapperEl.addEventListener === 'function') {
+    if (this.wrapperEl && typeof this.wrapperEl.addEventListener === 'function' && !this.disableClickCollapse) {
       this._onToggleClick = (e) => {
         e.stopPropagation();
         this.toggleCollapsed();
@@ -363,6 +364,9 @@ export class MinimapRenderer {
       } else if (m.kind === 'portal') {
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(Math.round(mx - 2), Math.round(my - 2), 4, 4);
+      } else if (m.kind === 'watchtower' || m.kind === 'watchtower_active') {
+        ctx.fillStyle = m.kind === 'watchtower_active' ? '#D4A349' : '#94A3B8';
+        ctx.fillRect(Math.round(mx - 2), Math.round(my - 2), 4, 4);
       } else if (m.kind === 'altar' || m.kind === 'rel_sanctuary') {
         ctx.fillStyle = '#fde047';
         ctx.fillRect(Math.round(mx - 1.5), Math.round(my - 1.5), 3, 3);
@@ -381,5 +385,279 @@ export class MinimapRenderer {
     ctx.fillRect(px - 2, py - 2, 4, 4);
 
     return true;
+  }
+
+  /**
+   * Calcula estadísticas globales de cartografía para el Mapa Regional Completo.
+   * @returns {{ exploredChunks: number, totalChunks: number, exploredPct: number }}
+   */
+  getExplorationStats() {
+    const totalChunks = Math.max(1, this.chunkCols * this.chunkRows);
+    if (!this.exploredBitset) {
+      return { exploredChunks: totalChunks, totalChunks, exploredPct: 100 };
+    }
+    let exploredChunks = 0;
+    for (let cr = 0; cr < this.chunkRows; cr++) {
+      for (let cc = 0; cc < this.chunkCols; cc++) {
+        if (this.isChunkExplored(cc, cr)) exploredChunks++;
+      }
+    }
+    const exploredPct = Math.min(100, Math.round((exploredChunks / totalChunks) * 100));
+    return { exploredChunks, totalChunks, exploredPct };
+  }
+
+  /**
+   * Renderiza el Mapa Regional en Tamaño Completo sobre un `<canvas>` modal dedicado,
+   * soportando zoom, paneo, Niebla de Guerra cartográfica y selección interactiva de POIs.
+   * @param {HTMLCanvasElement} targetCanvas
+   * @param {Object} [opts={}]
+   * @returns {{ exploredChunks: number, totalChunks: number, exploredPct: number, scale: number, originX: number, originY: number, drawW: number, drawH: number }}
+   */
+  renderFullMap(targetCanvas, opts = {}) {
+    const stats = this.getExplorationStats();
+    if (!targetCanvas || typeof targetCanvas.getContext !== 'function' || this.cols <= 0 || this.rows <= 0) {
+      return { ...stats, scale: 1, originX: 0, originY: 0, drawW: 0, drawH: 0 };
+    }
+    const ctx = targetCanvas.getContext('2d');
+    if (!ctx) {
+      return { ...stats, scale: 1, originX: 0, originY: 0, drawW: 0, drawH: 0 };
+    }
+
+    const cw = targetCanvas.width;
+    const ch = targetCanvas.height;
+    const zoom = Math.max(1.0, Math.min(3.2, Number(opts.zoom) || 1.0));
+    const panX = Number(opts.panX) || 0;
+    const panY = Number(opts.panY) || 0;
+    const playerX = Number(opts.playerX) || 0;
+    const playerY = Number(opts.playerY) || 0;
+    const playerFacing = opts.playerFacing || 'down';
+    const markers = Array.isArray(opts.markers) ? opts.markers : [];
+    const selectedIndex = typeof opts.selectedIndex === 'number' ? opts.selectedIndex : -1;
+
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#0D131C';
+    ctx.fillRect(0, 0, cw, ch);
+
+    const pad = 20;
+    const availW = Math.max(64, cw - pad * 2);
+    const availH = Math.max(64, ch - pad * 2);
+    const fitScale = Math.min(availW / this.cols, availH / this.rows) * zoom;
+    const drawW = this.cols * fitScale;
+    const drawH = this.rows * fitScale;
+    const originX = (cw - drawW) * 0.5 + panX;
+    const originY = (ch - drawH) * 0.5 + panY;
+
+    // Marco exterior del mapa regional
+    ctx.fillStyle = '#121A24';
+    ctx.fillRect(Math.round(originX - 2), Math.round(originY - 2), Math.round(drawW + 4), Math.round(drawH + 4));
+
+    // 1. Terreno pre-horneado completo
+    if (this._terrainCanvas) {
+      ctx.drawImage(this._terrainCanvas, originX, originY, drawW, drawH);
+    }
+
+    // 2. Cuadrícula cartográfica sutil por chunk (8x8 losetas)
+    ctx.strokeStyle = 'rgba(47, 64, 84, 0.34)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    const chunkScreenPx = this.chunkSize * fitScale;
+    for (let cc = 1; cc < this.chunkCols; cc++) {
+      const gx = Math.round(originX + cc * chunkScreenPx) + 0.5;
+      ctx.moveTo(gx, originY);
+      ctx.lineTo(gx, originY + drawH);
+    }
+    for (let cr = 1; cr < this.chunkRows; cr++) {
+      const gy = Math.round(originY + cr * chunkScreenPx) + 0.5;
+      ctx.moveTo(originX, gy);
+      ctx.lineTo(originX + drawW, gy);
+    }
+    ctx.stroke();
+
+    // 3. Niebla de Guerra cartográfica por chunk no explorado
+    if (this.exploredBitset) {
+      ctx.fillStyle = 'rgba(9, 14, 22, 0.80)';
+      for (let cr = 0; cr < this.chunkRows; cr++) {
+        for (let cc = 0; cc < this.chunkCols; cc++) {
+          if (this.isChunkExplored(cc, cr)) continue;
+          const rx = originX + cc * this.chunkSize * fitScale;
+          const ry = originY + cr * this.chunkSize * fitScale;
+          const rw = Math.min(originX + drawW, originX + (cc + 1) * this.chunkSize * fitScale) - rx;
+          const rh = Math.min(originY + drawH, originY + (cr + 1) * this.chunkSize * fitScale) - ry;
+          if (rw > 0 && rh > 0) {
+            ctx.fillRect(Math.floor(rx), Math.floor(ry), Math.ceil(rw) + 1, Math.ceil(rh) + 1);
+          }
+        }
+      }
+    }
+
+    ctx.strokeStyle = '#2F4054';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(Math.round(originX) + 0.5, Math.round(originY) + 0.5, Math.round(drawW), Math.round(drawH));
+
+    // Coordenadas de Santi en mapa completo
+    const invTile = 1 / this.tileSize;
+    const px = originX + playerX * invTile * fitScale;
+    const py = originY + playerY * invTile * fitScale;
+
+    // 4. Línea de rumbo punteada hacia el objetivo principal
+    for (let i = 0; i < markers.length; i++) {
+      const m = markers[i];
+      if (!m || m.kind !== 'objective') continue;
+      const ox = originX + m.x * invTile * fitScale;
+      const oy = originY + m.y * invTile * fitScale;
+      ctx.save();
+      ctx.strokeStyle = m.color || '#D4A349';
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(ox, oy);
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
+
+    // 5. Iconos tácticos de Puntos de Interés (guarda posición en pantalla para clic/inspección)
+    for (let i = 0; i < markers.length; i++) {
+      const m = markers[i];
+      if (!m) continue;
+      const mx = originX + m.x * invTile * fitScale;
+      const my = originY + m.y * invTile * fitScale;
+      m.sx = mx;
+      m.sy = my;
+      m.hitRadius = 12;
+
+      const tCol = Math.floor((m.x * invTile) / this.chunkSize);
+      const tRow = Math.floor((m.y * invTile) / this.chunkSize);
+      const explored = this.isChunkExplored(tCol, tRow);
+      // Ocultar enemigos menores y cofres menores en sectores cubiertos por niebla; mantener atalayas/portales/objetivo/jefes legibles
+      if (!explored && (m.kind === 'enemy' || m.kind === 'alerted' || m.kind === 'npc' || m.kind === 'artisan')) {
+        m.hitRadius = 0;
+        continue;
+      }
+
+      const rx = Math.round(mx);
+      const ry = Math.round(my);
+
+      if (i === selectedIndex) {
+        ctx.strokeStyle = '#EAB308';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 11, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (m.kind === 'portal') {
+        ctx.fillStyle = '#0D131C';
+        ctx.beginPath();
+        ctx.arc(rx, ry, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = m.color || '#38BDF8';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 5, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (m.kind === 'watchtower' || m.kind === 'watchtower_active') {
+        const act = m.kind === 'watchtower_active';
+        ctx.fillStyle = '#0D131C';
+        ctx.fillRect(rx - 5, ry - 7, 10, 14);
+        ctx.fillStyle = act ? '#D4A349' : '#64748B';
+        ctx.fillRect(rx - 3, ry - 5, 6, 10);
+        ctx.fillStyle = act ? '#FEF08A' : '#94A3B8';
+        ctx.fillRect(rx - 4, ry - 7, 8, 3);
+      } else if (m.kind === 'rel_sanctuary') {
+        ctx.fillStyle = '#0D131C';
+        ctx.beginPath();
+        ctx.moveTo(rx, ry - 8);
+        ctx.lineTo(rx + 8, ry);
+        ctx.lineTo(rx, ry + 8);
+        ctx.lineTo(rx - 8, ry);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#38BDF8';
+        ctx.beginPath();
+        ctx.moveTo(rx, ry - 6);
+        ctx.lineTo(rx + 6, ry);
+        ctx.lineTo(rx, ry + 6);
+        ctx.lineTo(rx - 6, ry);
+        ctx.closePath();
+        ctx.fill();
+      } else if (m.kind === 'altar') {
+        ctx.fillStyle = '#0D131C';
+        ctx.fillRect(rx - 5, ry - 5, 10, 10);
+        ctx.fillStyle = '#D4A349';
+        ctx.fillRect(rx - 3.5, ry - 3.5, 7, 7);
+      } else if (m.kind === 'gate_locked') {
+        ctx.fillStyle = '#0D131C';
+        ctx.fillRect(rx - 5, ry - 5, 10, 10);
+        ctx.strokeStyle = '#E11D48';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(rx - 4, ry - 4, 8, 8);
+      } else if (m.kind === 'boss' || m.kind === 'miniboss') {
+        const r = m.kind === 'boss' ? 7 : 5.5;
+        ctx.fillStyle = '#0D131C';
+        ctx.beginPath();
+        ctx.arc(rx, ry, r + 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = m.kind === 'boss' ? '#E11D48' : '#FB923C';
+        ctx.beginPath();
+        ctx.arc(rx, ry, r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (m.kind === 'objective') {
+        ctx.strokeStyle = m.color || '#EAB308';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 8, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = m.color || '#EAB308';
+        ctx.fillRect(rx - 2, ry - 2, 4, 4);
+      } else if (m.kind === 'artisan') {
+        ctx.fillStyle = '#0D131C';
+        ctx.fillRect(rx - 4, ry - 4, 8, 8);
+        ctx.fillStyle = '#D4A349';
+        ctx.fillRect(rx - 2.5, ry - 2.5, 5, 5);
+      } else if (m.kind === 'npc') {
+        ctx.fillStyle = '#0D131C';
+        ctx.beginPath();
+        ctx.arc(rx, ry, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#34D399';
+        ctx.beginPath();
+        ctx.arc(rx, ry, 3, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = m.kind === 'alerted' ? '#FACC15' : '#EF4444';
+        ctx.fillRect(rx - 2, ry - 2, 4, 4);
+      }
+    }
+
+    // 6. Marcador direccional de Santi encima de todas las capas
+    const ang = playerFacing === 'right' ? 0
+      : playerFacing === 'down' ? Math.PI * 0.5
+        : playerFacing === 'left' ? Math.PI
+          : -Math.PI * 0.5;
+    ctx.save();
+    ctx.translate(Math.round(px), Math.round(py));
+    ctx.rotate(ang);
+    ctx.fillStyle = '#0D131C';
+    ctx.beginPath();
+    ctx.moveTo(9, 0);
+    ctx.lineTo(-6, -6.5);
+    ctx.lineTo(-3, 0);
+    ctx.lineTo(-6, 6.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#E6ECF2';
+    ctx.beginPath();
+    ctx.moveTo(7.5, 0);
+    ctx.lineTo(-4.5, -4.8);
+    ctx.lineTo(-2.2, 0);
+    ctx.lineTo(-4.5, 4.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    return { ...stats, scale: fitScale, originX, originY, drawW, drawH };
   }
 }
