@@ -3,9 +3,10 @@
  * @description Bucle principal del juego (Game Loop).
  * Usa requestAnimationFrame con deltaTime acotado para evitar espirales de tiempo.
  * Orquesta la separación estricta entre update (lógica) y render (dibujo).
- * Incluye soporte para pausar el tiempo lógico sin detener el bucle de dibujado.
+ * Incluye soporte para pausar el tiempo lógico sin detener el bucle de dibujado,
+ * y aislamiento resiliente de errores por fotograma para que ninguna excepción rompa el `rAF`.
  * @author Be a Legend Team
- * @version 1.2.0
+ * @version 1.3.0
  */
 export class Engine {
   /**
@@ -37,6 +38,18 @@ export class Engine {
 
     /** @type {number} Escala temporal dinámica para cámara lenta dramática y KO estilo Smash Bros */
     this.timeScale = 1.0;
+
+    /** @type {number} Total de errores por fotograma capturados y recuperados sin detener el bucle */
+    this.errorCount = 0;
+
+    /** @type {Error|null} Último error capturado en el bucle de simulación o dibujado */
+    this.lastError = null;
+
+    /** @type {Set<string>} Registro deduplicado de mensajes de error para evitar spam en consola */
+    this._loggedErrorKeys = new Set();
+
+    /** @type {((err: Error) => void)|null} Hook opcional para restaurar recursos tras un fallo de frame */
+    this.onFrameError = null;
 
     // BUG-02 FIX: Pre-cachear el bind para no crear un closure nuevo cada frame
     this._boundLoop = this.loop.bind(this);
@@ -82,7 +95,11 @@ export class Engine {
     }
     this._rafId = null;
     if (drawFinalFrame && this.renderFn) {
-      this.renderFn(0);
+      try {
+        this.renderFn(0);
+      } catch (err) {
+        this._handleFrameError(err);
+      }
     }
   }
 
@@ -91,7 +108,11 @@ export class Engine {
    */
   renderOnce() {
     if (this.isPaused && this.renderFn) {
-      this.renderFn(0);
+      try {
+        this.renderFn(0);
+      } catch (err) {
+        this._handleFrameError(err);
+      }
     }
   }
 
@@ -135,7 +156,34 @@ export class Engine {
   }
 
   /**
+   * Registra y aísla errores de un fotograma individual para impedir que el bucle `rAF` muera
+   * dejando el juego congelado. Deduplica el log por mensaje (máx. 50 entradas) e invoca `onFrameError`.
+   * @param {unknown} err
+   */
+  _handleFrameError(err) {
+    this.errorCount += 1;
+    this.lastError = err instanceof Error ? err : new Error(String(err));
+    const msgKey = String((err && err.message) ? err.message : err);
+    if (!this._loggedErrorKeys.has(msgKey)) {
+      if (this._loggedErrorKeys.size >= 50) {
+        this._loggedErrorKeys.clear();
+      }
+      this._loggedErrorKeys.add(msgKey);
+      console.error('[Engine] Error en fotograma recuperado:', err);
+    }
+    if (!Number.isFinite(this.timeScale) || this.timeScale <= 0) {
+      this.timeScale = 1.0;
+    }
+    if (typeof this.onFrameError === 'function') {
+      try {
+        this.onFrameError(this.lastError);
+      } catch (_) {}
+    }
+  }
+
+  /**
    * Ciclo principal. Se ejecuta una vez por frame únicamente mientras el motor está activo y sin pausa.
+   * Envuelve el trabajo del fotograma en try/catch para que `requestAnimationFrame` siempre continúe.
    * @param {DOMHighResTimeStamp} currentTime - Timestamp del frame actual
    */
   loop(currentTime) {
@@ -150,22 +198,26 @@ export class Engine {
     this.deltaTime = dt;
     this.lastTime = currentTime;
 
-    if (this.hitStopCooldown > 0) {
-      this.hitStopCooldown = Math.max(0, this.hitStopCooldown - dt);
-    }
-
-    if (this.hitStopTimer > 0) {
-      // HitStop activo: resta tiempo usando el reloj monotónico de rAF sin desincronizar lastTime
-      this.hitStopTimer -= dt;
-      if (this.hitStopTimer <= 0) {
-        this.hitStopTimer = 0;
+    try {
+      if (this.hitStopCooldown > 0) {
+        this.hitStopCooldown = Math.max(0, this.hitStopCooldown - dt);
       }
-      this.renderFn(0);
-    } else {
-      // Orquestar: lógica escalada por timeScale + dt real como 2do argumento para directores cinemáticos
-      const scaledDt = this.deltaTime * Math.max(0.02, this.timeScale || 1.0);
-      this.updateFn(scaledDt, this.deltaTime);
-      this.renderFn(this.deltaTime);
+
+      if (this.hitStopTimer > 0) {
+        // HitStop activo: resta tiempo usando el reloj monotónico de rAF sin desincronizar lastTime
+        this.hitStopTimer -= dt;
+        if (this.hitStopTimer <= 0) {
+          this.hitStopTimer = 0;
+        }
+        this.renderFn(0);
+      } else {
+        // Orquestar: lógica escalada por timeScale + dt real como 2do argumento para directores cinemáticos
+        const scaledDt = this.deltaTime * Math.max(0.02, this.timeScale || 1.0);
+        this.updateFn(scaledDt, this.deltaTime);
+        this.renderFn(this.deltaTime);
+      }
+    } catch (err) {
+      this._handleFrameError(err);
     }
 
     if (this.isRunning && !this.isPaused && this._rafId === null) {

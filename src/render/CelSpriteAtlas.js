@@ -60,6 +60,17 @@ const ELEMENT_PALETTES = {
   }
 };
 
+/**
+ * Paletas arquitectónicas por bioma para las Atalayas Vigía (`watchtower`).
+ * @constant {Readonly<Record<string, {base: string, shaft: string, light: string, trim: string, beam: string, roof: string}>>}
+ */
+const WATCHTOWER_PALETTES = Object.freeze({
+  cave_exit_intro: Object.freeze({ base: '#334155', shaft: '#475569', light: '#64748b', trim: '#D4A349', beam: '#fde047', roof: '#1e293b' }),
+  marsh_of_spores: Object.freeze({ base: '#1e1b4b', shaft: '#3b1636', light: '#583148', trim: '#2dd4bf', beam: '#5eead4', roof: '#0f3d3e' }),
+  ash_caldera:     Object.freeze({ base: '#18181b', shaft: '#27272a', light: '#44403c', trim: '#f97316', beam: '#fb923c', roof: '#3f3f46' }),
+  astral_citadel:  Object.freeze({ base: '#1e1b4b', shaft: '#312e81', light: '#94a3b8', trim: '#D4A349', beam: '#38bdf8', roof: '#4338ca' })
+});
+
 export class CelSpriteAtlas {
   /** @type {Map<string, HTMLCanvasElement>} Caché Flyweight global con marca de uso LRU sin mutar Map en hits */
   static _cache = new Map();
@@ -1836,16 +1847,10 @@ export class CelSpriteAtlas {
    * @returns {HTMLCanvasElement}
    */
   static getWatchtowerSprite(biome = 'cave_exit_intro', activated = false) {
-    const normBiome = BIOME_VISUAL_THEMES[biome] ? biome : 'cave_exit_intro';
+    const normBiome = WATCHTOWER_PALETTES[biome] ? biome : 'cave_exit_intro';
     const key = `watchtower_v1_${normBiome}_${activated ? 'on' : 'off'}`;
     return CelSpriteAtlas.getOrBake(key, 64, 120, (ctx) => {
-      const palettes = {
-        cave_exit_intro: { base: '#334155', shaft: '#475569', light: '#64748b', trim: '#D4A349', beam: '#fde047', roof: '#1e293b' },
-        marsh_of_spores: { base: '#1e1b4b', shaft: '#3b1636', light: '#583148', trim: '#2dd4bf', beam: '#5eead4', roof: '#0f3d3e' },
-        ash_caldera:     { base: '#18181b', shaft: '#27272a', light: '#44403c', trim: '#f97316', beam: '#fb923c', roof: '#3f3f46' },
-        astral_citadel:  { base: '#1e1b4b', shaft: '#312e81', light: '#94a3b8', trim: '#D4A349', beam: '#38bdf8', roof: '#4338ca' }
-      };
-      const pal = palettes[normBiome] || palettes.cave_exit_intro;
+      const pal = WATCHTOWER_PALETTES[normBiome];
 
       // Basamento sólido anclado al suelo (sin techos triangulares planos)
       CelSpriteAtlas._inkRoundRect(ctx, 10, 96, 44, 18, 2, pal.base, INK, 1);

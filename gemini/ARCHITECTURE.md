@@ -138,6 +138,11 @@ sequenceDiagram
   MAIN->>REN: uiManager.render() [Dirty-Checked + Caché RegEx]
 ```
 
+### 5.1. Bucle Resiliente y Recuperación de Fotogramas (`Engine.js` y `main.js`)
+- `Engine.loop()`, `Engine.pause(true)` y `Engine.renderOnce()` envuelven cada ejecución de actualización y dibujado en un bloque `try/catch` enrutado a `_handleFrameError(err)`.
+- `_handleFrameError` incrementa `errorCount`, registra el error en consola una sola vez por mensaje (caché deduplicado con tope de 50 claves) y dispara `engine.onFrameError()`, donde `main.js` restaura el estado del contexto 2D (`ctx.reset()` o matriz identidad + `globalAlpha = 1`).
+- La reprogramación de `requestAnimationFrame` permanece fuera del bloque protegido para garantizar que una excepción aislada en un fotograma jamás congele el juego dejando el bucle muerto (como ocurrió previamente cuando `CelSpriteAtlas.getWatchtowerSprite` referenciaba la constante inexistente `BIOME_VISUAL_THEMES`, validado ahora mediante la sonda de regresión `freeze_probe.mjs`).
+
 ---
 
 ## 6. Actualización Táctica v2.1.0 (Resolución de Feedback y Pulido de Experiencia Móvil/Gameplay)

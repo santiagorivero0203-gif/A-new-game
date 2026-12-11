@@ -1708,6 +1708,13 @@ function render(deltaTime) {
 
 // 8. Inicialización del Motor en Pantalla de Título (STATE_MENU) con CERO bucles activos y CERO pre-carga
 engine = new Engine(update, render);
+// Restaura el contexto 2D si un fotograma falló a mitad de dibujado (pila save/restore desbalanceada)
+engine.onFrameError = () => {
+  const ctx = renderer && renderer.ctx;
+  if (!ctx) return;
+  if (typeof ctx.reset === 'function') ctx.reset();
+  else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; }
+};
 cinematicManager.onWake = () => {
   if (typeof engine !== 'undefined' && engine) engine.resume();
 };
