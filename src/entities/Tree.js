@@ -67,6 +67,17 @@ export class Tree extends Entity {
   }
 
   /**
+   * Encola en segundo plano el horneado de tronco y copa antes de que el árbol entre en cámara.
+   */
+  warmSprites() {
+    if (this.sprite) return;
+    const biome = this.biome;
+    const variant = this.variant;
+    CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTreeTrunkSprite(biome, variant));
+    CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTreeCanopySprite(biome, variant));
+  }
+
+  /**
    * Renderiza el árbol con tronco estático y copa oscilando suavemente al viento del bioma.
    * @param {CanvasRenderingContext2D} ctx
    */

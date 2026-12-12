@@ -311,6 +311,7 @@ export class ChunkManager {
             entity._chunkUid = bp.uid;
             entity._chunkKind = 'foliage';
             mounted.push(entity);
+            if (typeof entity.warmSprites === 'function') entity.warmSprites();
             continue;
           }
           break;
@@ -453,6 +454,8 @@ export class ChunkManager {
         entity._homeChunkKey = chunkKey;
         this.entityManager.addEntity(entity);
         mounted.push(entity);
+        // Pre-calienta en segundo plano los sprites de la entidad antes de que entre en cámara
+        if (typeof entity.warmSprites === 'function') entity.warmSprites();
       }
     }
 

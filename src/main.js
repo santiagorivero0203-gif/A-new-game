@@ -1492,6 +1492,8 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
   _projectileHooks.playerTarget = player;
   projectileSystem.update(deltaTime, _projectileHooks);
   chunkManager.update(updateBounds, deltaTime);
+  // Hornea en segundo plano los sprites de las entidades recién montadas (3 ms/frame; 8 ms si hay cola larga)
+  CelSpriteAtlas.drainWarmQueue(3, 8);
   entityManager.update(gameContext);
   waveManager.update(gameContext);
   interactionSystem.update(deltaTime, gameContext);

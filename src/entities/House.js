@@ -66,6 +66,16 @@ export class House extends Entity {
   }
 
   /**
+   * Encola en segundo plano el horneado de la fachada de este edificio antes de que entre en cámara.
+   */
+  warmSprites() {
+    if (this.sprite) return;
+    const biome = this.biome;
+    const buildingType = this.buildingType;
+    CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getHouseSprite(biome, buildingType));
+  }
+
+  /**
    * Renderiza el edificio regional horneado y anima chimeneas, fraguas, calderos y estandartes.
    * @param {CanvasRenderingContext2D} ctx
    */

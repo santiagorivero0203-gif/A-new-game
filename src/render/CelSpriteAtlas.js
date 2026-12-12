@@ -81,8 +81,75 @@ export class CelSpriteAtlas {
   /** @type {number} Contador monotónico de uso para desalojo LRU sin delete+set en cada frame */
   static _useClock = 0;
 
-  /** @type {number} Tope de sprites únicos en caché simultáneamente para evitar thrashing y getImageData */
-  static MAX_CACHED_SPRITES = 360;
+  /** @type {number} Tope de sprites únicos en caché simultáneamente (cubre el set completo de un mundo pre-calentado) */
+  static MAX_CACHED_SPRITES = 640;
+
+  /** @type {Array<() => void>} Cola de tareas de pre-calentamiento (cada una invoca un getter idempotente de sprite) */
+  static _warmQueue = [];
+
+  /** @type {boolean} Verdadero mientras `drainWarmQueue` ejecuta tareas (clasifica el horneado como "warm" y no "lazy") */
+  static _warming = false;
+
+  /**
+   * Estadísticas de horneado para diagnóstico y sondas de rendimiento.
+   * - `lazy*`: sprites horneados en el momento de dibujarse (causan picos de frame).
+   * - `warm*`: sprites horneados en segundo plano por la cola de pre-calentamiento.
+   * @type {{lazyBakes: number, lazyMs: number, maxLazyMs: number, warmBakes: number, warmMs: number}}
+   */
+  static _stats = { lazyBakes: 0, lazyMs: 0, maxLazyMs: 0, warmBakes: 0, warmMs: 0 };
+
+  /** Reinicia los contadores de horneado (usado por las sondas de rendimiento). */
+  static resetStats() {
+    const s = CelSpriteAtlas._stats;
+    s.lazyBakes = 0;
+    s.lazyMs = 0;
+    s.maxLazyMs = 0;
+    s.warmBakes = 0;
+    s.warmMs = 0;
+  }
+
+  /**
+   * Encola una tarea de pre-calentamiento (normalmente `() => CelSpriteAtlas.getXSprite(...)`).
+   * Los getters son idempotentes por clave de caché, por lo que las duplicadas cuestan O(1).
+   * @param {() => void} thunk
+   */
+  static enqueueWarm(thunk) {
+    if (typeof thunk === 'function') CelSpriteAtlas._warmQueue.push(thunk);
+  }
+
+  /**
+   * Ejecuta tareas de la cola de pre-calentamiento hasta agotar el presupuesto de tiempo por frame.
+   * Mueve el coste de horneado de sprites fuera del frame en que entran en cámara.
+   * Es adaptativo: con más de 40 tareas pendientes (p. ej. tras cargar un mundo o montar una ciudad)
+   * usa `boostBudgetMs`; con cola corta usa `budgetMs` para no restar fluidez.
+   * @param {number} [budgetMs=3] - Milisegundos máximos de esta pasada con cola corta.
+   * @param {number} [boostBudgetMs=8] - Milisegundos máximos con cola larga.
+   * @returns {number} Tareas restantes en cola.
+   */
+  static drainWarmQueue(budgetMs = 3, boostBudgetMs = 8) {
+    const q = CelSpriteAtlas._warmQueue;
+    if (q.length === 0) return 0;
+    const limit = q.length > 40 ? boostBudgetMs : budgetMs;
+    const t0 = performance.now();
+    CelSpriteAtlas._warming = true;
+    let idx = 0;
+    try {
+      while (idx < q.length) {
+        const task = q[idx++];
+        try { task(); } catch (_e) { /* una tarea fallida no debe frenar el resto */ }
+        if (performance.now() - t0 >= limit) break;
+      }
+    } finally {
+      CelSpriteAtlas._warming = false;
+    }
+    if (idx > 0) q.splice(0, idx);
+    return q.length;
+  }
+
+  /** Vacía la cola de pre-calentamiento (cambio de mundo o regreso al menú). */
+  static clearWarmQueue() {
+    CelSpriteAtlas._warmQueue.length = 0;
+  }
 
   /**
    * Obtiene un sprite horneado desde caché o ejecuta la función constructora una sola vez.
@@ -100,10 +167,14 @@ export class CelSpriteAtlas {
       return existing;
     }
 
+    const bakeStart = performance.now();
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
-    const ctx = canvas.getContext('2d');
+    // `willReadFrequently` mantiene el lienzo en CPU: evita el readback GPU→CPU (stall) del pase de crispen
+    const ctx = skipCrispen
+      ? canvas.getContext('2d')
+      : canvas.getContext('2d', { willReadFrequently: true });
     if (ctx) {
       ctx.imageSmoothingEnabled = false;
       drawFn(ctx, width, height);
@@ -115,23 +186,31 @@ export class CelSpriteAtlas {
     canvas._lastUse = ++CelSpriteAtlas._useClock;
     CelSpriteAtlas._cache.set(key, canvas);
 
-    while (CelSpriteAtlas._cache.size > CelSpriteAtlas.MAX_CACHED_SPRITES) {
-      let oldestKey = null;
-      let oldestTick = Infinity;
-      for (const [k, c] of CelSpriteAtlas._cache.entries()) {
-        const t = c ? (c._lastUse || 0) : 0;
-        if (t < oldestTick) {
-          oldestTick = t;
-          oldestKey = k;
+    const bakeMs = performance.now() - bakeStart;
+    const stats = CelSpriteAtlas._stats;
+    if (CelSpriteAtlas._warming) {
+      stats.warmBakes++;
+      stats.warmMs += bakeMs;
+    } else {
+      stats.lazyBakes++;
+      stats.lazyMs += bakeMs;
+      if (bakeMs > stats.maxLazyMs) stats.maxLazyMs = bakeMs;
+    }
+
+    // Desalojo LRU por lotes: una sola ordenación libera el 12 % más antiguo (evita escanear el Map en cada inserción)
+    if (CelSpriteAtlas._cache.size > CelSpriteAtlas.MAX_CACHED_SPRITES) {
+      const entries = Array.from(CelSpriteAtlas._cache.entries());
+      entries.sort((a, b) => ((a[1] && a[1]._lastUse) || 0) - ((b[1] && b[1]._lastUse) || 0));
+      const evictCount = Math.max(1, Math.ceil(CelSpriteAtlas.MAX_CACHED_SPRITES * 0.12));
+      for (let i = 0; i < evictCount && i < entries.length; i++) {
+        const [k, c] = entries[i];
+        if (c === canvas) continue;
+        if (c) {
+          c.width = 0;
+          c.height = 0;
         }
+        CelSpriteAtlas._cache.delete(k);
       }
-      if (oldestKey === null) break;
-      const oldestCanvas = CelSpriteAtlas._cache.get(oldestKey);
-      if (oldestCanvas) {
-        oldestCanvas.width = 0;
-        oldestCanvas.height = 0;
-      }
-      CelSpriteAtlas._cache.delete(oldestKey);
     }
     return canvas;
   }
@@ -140,6 +219,7 @@ export class CelSpriteAtlas {
    * Libera todos los sprites horneados de RAM (útil al cambiar de mundo o regresar al menú).
    */
   static clear() {
+    CelSpriteAtlas.clearWarmQueue();
     for (const canvas of CelSpriteAtlas._cache.values()) {
       if (canvas) {
         canvas.width = 0;

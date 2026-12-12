@@ -206,6 +206,15 @@ sequenceDiagram
 - **Cero Bucle Ocioso (`Engine.js`)**: `engine.pause()` cancela el `requestAnimationFrame` pendiente en lugar de seguir refrescando 60/120 veces por segundo; en `STATE_CINEMATIC` el bucle se pausa automáticamente al terminar el efecto máquina de escribir hasta la siguiente interacción (`onWake`), y la pestaña oculta (`visibilitychange`) detiene el bucle.
 - **Carga Perezosa de Mundo, Cinemáticas y Menús**: Al iniciar en `#main-menu` NO se pre-cargan cinemáticas, entidades, sprites ni el Santuario. Al salir del menú se libera `cover.jpg` (`.menu-cover-active`), `UIManager.unmountSanctuary()` limpia el DOM/texturas del Santuario al cerrarlo (`menu_sanctuary_bg.jpg`, `skill_combat_preview.jpg`), `LightManager` limita re-horneados a `~30 Hz`, y `.hidden *` pausa animaciones CSS.
 
+### 8.5. Pre-calentamiento Incremental de Sprites (`CelSpriteAtlas.js`, `ChunkManager.js`, `main.js`)
+- **Cola con presupuesto adaptativo**: `CelSpriteAtlas.enqueueWarm(thunk)` / `drainWarmQueue(3, 8)` hornea sprites en segundo plano durante `STATE_PLAYING` (3 ms/frame con cola corta; 8 ms/frame cuando hay más de 40 tareas tras cargar mundo o entrar en ciudad).
+- **Hooks `warmSprites()`**: Al montar cada chunk (`ChunkManager._mountChunk`, ~166 px antes de cámara), `NPC`, `Enemy`, `House`, `Tree`, `ReactiveBush` e `InteractableProp` encolan sus variantes (fotogramas, orientaciones, parpadeo y estado herido/KO).
+- **Sin readback GPU→CPU y LRU por lotes**: `getOrBake()` solicita `{ willReadFrequently: true }` cuando ejecuta `_crispenAndOutline()` (`getImageData`/`putImageData`), y el desalojo LRU (`MAX_CACHED_SPRITES = 640`) libera el 12 % más antiguo en una sola pasada ordenada en vez de recorrer el `Map` en cada inserción.
+- **Resultados medidos (`perf_probe.mjs`, caminata en `cave_exit_intro`):**
+  - *Antes*: 42–50 horneados perezosos, `223–277 ms` acumulados, pico **`24.1–27.7 ms`** por sprite.
+  - *Después*: `7` horneados perezosos (`3 ms` totales, pico **`0.7 ms`** en CPU ×1; `5.5 ms` en CPU ×4), `120` sprites pre-horneados en cola.
+- **Hallazgos secundarios observados (no bloqueantes):** ~5 000 `Canvas2DResourceProvider::Snapshot`/s por `drawImage` desde canvas, GC menor frecuente pero corto (máx. 13.7 ms en throttle ×4) y mutaciones DOM limitadas a números de daño en combate.
+
 ---
 
 ## 9. Optimización de Datos, Cero-GC y Rejilla Espacial v4.0.0 (Fases 0–3)

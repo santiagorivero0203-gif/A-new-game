@@ -426,6 +426,32 @@ export class NPC extends Entity {
   }
 
   /**
+   * Encola en segundo plano el horneado de todos los fotogramas, orientaciones y parpadeos
+   * de este NPC para que ningún sprite se hornee en el frame en que entra en cámara.
+   * Los getters son idempotentes por clave, de modo que NPC repetidos comparten trabajo.
+   * Llamado desde `ChunkManager._mountChunk` (≈1 s antes de que la entidad sea visible).
+   */
+  warmSprites() {
+    const variant = this.variant;
+    const biome = this.biome;
+    const facings = [this.facing, 'down', 'left', 'right', 'up'].filter((f, i, a) => f && a.indexOf(f) === i);
+    for (let fi = 0; fi < facings.length; fi++) {
+      const facing = facings[fi];
+      for (let frame = 0; frame < 4; frame++) {
+        CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getNPCSprite(variant, frame, facing, biome, false));
+      }
+    }
+    // Parpadeo (menor prioridad): todos los frames en orientaciones con rostro visible
+    for (let fi = 0; fi < facings.length; fi++) {
+      const facing = facings[fi];
+      if (facing === 'up') continue;
+      for (let frame = 0; frame < 4; frame++) {
+        CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getNPCSprite(variant, frame, facing, biome, true));
+      }
+    }
+  }
+
+  /**
    * Renderizado 2D Cel-Shaded de alta limpieza con borde de tinta e insignia contextual.
    * @param {CanvasRenderingContext2D} ctx
    */

@@ -1350,6 +1350,65 @@ export class InteractableProp extends Entity {
   }
 
   /**
+   * Encola en segundo plano el horneado del sprite base de este prop antes de que entre en cámara,
+   * eliminando picos por horneado perezoso durante la exploración.
+   */
+  warmSprites() {
+    const t = this.propType;
+    if (t === 'cave_mouth') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getCaveMouthSprite());
+    } else if (t === 'cliff_rock' || t === 'crystal_rock') {
+      const isCrystal = t === 'crystal_rock';
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getCliffRockSprite(isCrystal));
+    } else if (t === 'broken_statue') {
+      const tint = this.biomeTint;
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getBrokenStatueSprite(tint));
+    } else if (t === 'rusted_greatsword') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRustedGreatswordSprite());
+    } else if (t === 'runic_obelisk') {
+      const col = this.runeColor;
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRunicObeliskSprite(false, col));
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRunicObeliskSprite(true, col));
+    } else if (t === 'watchtower') {
+      const tint = this.biomeTint;
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getWatchtowerSprite(tint, false));
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getWatchtowerSprite(tint, true));
+    } else if (t === 'world_portal') {
+      const col = this.portalColor;
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getWorldPortalSprite(col));
+    } else if (t === 'elemental_brazier') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getBrazierSprite(Boolean(this.isActivated)));
+    } else if (t === 'root_totem') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRootTotemSprite(Boolean(this.isActivated)));
+    } else if (t === 'kinetic_barrier') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getKineticBarrierSprite(false));
+    } else if (t === 'kinetic_pillar') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getKineticPillarSprite(Boolean(this.isActivated)));
+    } else if (t === 'ether_pylon') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getEtherPylonSprite(Boolean(this.isActivated)));
+    } else if (t === 'runic_gate') {
+      const col = this.runeColor || '#38bdf8';
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRunicGateSprite(col));
+    } else if (t === 'weapon_shrine') {
+      const col = this.runeColor || '#facc15';
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getWeaponShrineSprite(Boolean(this.isConsumed), col));
+    } else if (t === 'hazard_vent') {
+      const kind = this.hazardKind;
+      const phase = this._hazardPhase;
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getHazardVentSprite(kind, phase));
+    } else if (t === 'cracked_rock') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getCrackedRockSprite(false));
+    } else if (t === 'burnable_vines') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getBurnableVinesSprite('idle'));
+    } else if (t === 'starter_sword') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getStarterSwordStoneSprite());
+      if (!this.isConsumed) {
+        CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getStarterSwordBladeSprite());
+      }
+    }
+  }
+
+  /**
    * Renderizado 2D Pixel-Art 16-bit de alta limpieza con indicadores contextuales y sombras únicas.
    * @param {CanvasRenderingContext2D} ctx
    */

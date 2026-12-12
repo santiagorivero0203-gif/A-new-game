@@ -90,4 +90,5 @@
 | Guardar en `localStorage` de forma síncrona en cada golpe recibido. | Usa un sistema de guardado diferido con debounce (como `_scheduleSave` en `SkillTreeManager`). |
 | Crear proyectiles con bucles independientes fuera de `CombatManager`. | Registra el ataque en `combatManager.addAttack()` para centralizar colisiones y sinergias. |
 | Referenciar constantes de paleta/tema no importadas ni definidas localmente en el módulo, o añadir sprites/props sin comprobar su dibujado real en cámara. | Define las paletas localmente (o impórtalas explícitamente) y verifica todo sprite/prop nuevo renderizándolo en cámara con `freeze_probe.mjs`. |
+| Hornear un sprite nuevo de entidad directamente en `draw()` sin exponerlo en `warmSprites()`. | Implementa `warmSprites()` llamando a `CelSpriteAtlas.enqueueWarm(...)` para evitar picos de 15–28 ms al entrar en cámara (validado por `perf_probe.mjs`). |
 

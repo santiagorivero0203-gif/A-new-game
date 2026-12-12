@@ -108,6 +108,16 @@ export class FoliageProp extends Entity {
   }
 
   /**
+   * Encola en segundo plano el horneado del arbusto del bioma antes de que entre en cámara.
+   */
+  warmSprites() {
+    if (this.sprite) return;
+    const biome = this.biome;
+    const variant = this.variant;
+    CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getBiomeBushSprite(biome, variant));
+  }
+
+  /**
    * Renderiza el arbusto con desplazamiento entero en X sin rotación fraccionaria
    * para preservar el pixel-art nítido a 60/120 FPS.
    * @param {CanvasRenderingContext2D} ctx

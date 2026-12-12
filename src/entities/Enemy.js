@@ -1666,6 +1666,22 @@ export class Enemy extends Entity {
   }
 
   /**
+   * Encola en segundo plano el horneado de los 3 fotogramas normales y de impacto (herido/KO) de este enemigo
+   * para que ningún sprite se hornee en el frame en que entra en cámara (evita picos de 15-28 ms).
+   * Llamado desde `ChunkManager._mountChunk` (≈1 s antes de que la entidad sea visible).
+   */
+  warmSprites() {
+    const archetype = this.archetype;
+    const element = this.elementalAffinity;
+    for (let f = 0; f < 3; f++) {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getEnemySprite(archetype, element, false, f));
+    }
+    for (let f = 0; f < 3; f++) {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getEnemySprite(archetype, element, true, f));
+    }
+  }
+
+  /**
    * Renderizado estilizado 32-bit diferenciado por Arquetipo + Telegrafía + Estados Alterados.
    * @param {CanvasRenderingContext2D} ctx
    */
