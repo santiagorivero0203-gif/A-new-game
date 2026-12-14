@@ -73,8 +73,8 @@ export class Tree extends Entity {
     if (this.sprite) return;
     const biome = this.biome;
     const variant = this.variant;
-    CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTreeTrunkSprite(biome, variant));
-    CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTreeCanopySprite(biome, variant));
+    CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTreeTrunkSprite(biome, variant), true);
+    CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTreeCanopySprite(biome, variant), true);
   }
 
   /**

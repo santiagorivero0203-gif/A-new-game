@@ -363,7 +363,7 @@ export class ChunkManager {
             this.progressionManager &&
             this.currentWorldId &&
             bp.propConfig?.id &&
-            (bp.propType === 'elemental_brazier' || bp.propType === 'root_totem' || bp.propType === 'kinetic_pillar' || bp.propType === 'ether_pylon') &&
+            (bp.propType === 'elemental_brazier' || bp.propType === 'root_totem' || bp.propType === 'kinetic_pillar' || bp.propType === 'ether_pylon' || bp.propType === 'watchtower') &&
             this.progressionManager.areRequirementsMet(this.currentWorldId, [bp.propConfig.id])
           ) {
             entity.isActivated = true;

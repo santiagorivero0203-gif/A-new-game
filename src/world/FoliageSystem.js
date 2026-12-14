@@ -114,7 +114,7 @@ export class FoliageProp extends Entity {
     if (this.sprite) return;
     const biome = this.biome;
     const variant = this.variant;
-    CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getBiomeBushSprite(biome, variant));
+    CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getBiomeBushSprite(biome, variant), true);
   }
 
   /**

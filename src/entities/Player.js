@@ -1882,13 +1882,17 @@ export class Player extends Entity {
       this._drawZeldaItemGetOverlay(ctx, x, y);
     }
 
-    // 4. Destello de "Tempo Perfecto" cuando está abierta la ventana rítmica de combo
+    // 4. Destello rítmico de "Tempo Perfecto" cuando está abierta la ventana de encadenado
     if (this.attackTimer <= 0 && this.comboStep > 0 && this.comboWindowTimer >= 0.36) {
       const wristX = this.facing === 'left' ? x + 4 : x + 24;
+      const pulsePx = Math.floor(this.animClock * 12) % 2 === 0 ? 1 : 0;
       ctx.fillStyle = '#0b101d';
-      ctx.fillRect(wristX - 1, y + 15, 6, 6);
+      ctx.fillRect(wristX - 1, y + 14, 7, 7);
+      ctx.fillStyle = '#D4A349';
+      ctx.fillRect(wristX + 2, y + 13 - pulsePx, 1, 9 + pulsePx * 2);
+      ctx.fillRect(wristX - 2 - pulsePx, y + 17, 9 + pulsePx * 2, 1);
       ctx.fillStyle = '#fef08a';
-      ctx.fillRect(wristX, y + 16, 4, 4);
+      ctx.fillRect(wristX + 1, y + 16, 3, 3);
     }
 
     ctx.restore();

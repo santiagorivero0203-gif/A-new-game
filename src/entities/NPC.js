@@ -435,18 +435,22 @@ export class NPC extends Entity {
     const variant = this.variant;
     const biome = this.biome;
     const facings = [this.facing, 'down', 'left', 'right', 'up'].filter((f, i, a) => f && a.indexOf(f) === i);
+    // Prioridad alta para la orientación y fotograma de reposo inicial (visible al entrar en cámara)
     for (let fi = 0; fi < facings.length; fi++) {
       const facing = facings[fi];
-      for (let frame = 0; frame < 4; frame++) {
-        CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getNPCSprite(variant, frame, facing, biome, false));
-      }
+      const isPrimary = (facing === this.facing || facing === 'down');
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getNPCSprite(variant, 0, facing, biome, false), isPrimary);
     }
-    // Parpadeo (menor prioridad): todos los frames en orientaciones con rostro visible
+    // Fotogramas secundarios de locomoción y parpadeo en segundo plano
     for (let fi = 0; fi < facings.length; fi++) {
       const facing = facings[fi];
-      if (facing === 'up') continue;
-      for (let frame = 0; frame < 4; frame++) {
-        CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getNPCSprite(variant, frame, facing, biome, true));
+      for (let frame = 1; frame < 4; frame++) {
+        CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getNPCSprite(variant, frame, facing, biome, false), false);
+      }
+      if (facing !== 'up') {
+        for (let frame = 0; frame < 4; frame++) {
+          CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getNPCSprite(variant, frame, facing, biome, true), false);
+        }
       }
     }
   }

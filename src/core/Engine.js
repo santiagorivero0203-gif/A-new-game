@@ -171,9 +171,9 @@ export class Engine {
       this._loggedErrorKeys.add(msgKey);
       console.error('[Engine] Error en fotograma recuperado:', err);
     }
-    if (!Number.isFinite(this.timeScale) || this.timeScale <= 0) {
-      this.timeScale = 1.0;
-    }
+    // Restaurar escala temporal a 1.0 tras cualquier error de frame para evitar quedar atrapado en cámara lenta
+    this.timeScale = 1.0;
+    this.hitStopTimer = 0;
     if (typeof this.onFrameError === 'function') {
       try {
         this.onFrameError(this.lastError);

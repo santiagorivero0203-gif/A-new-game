@@ -526,7 +526,7 @@ export class MinimapRenderer {
       const my = originY + m.y * invTile * fitScale;
       m.sx = mx;
       m.sy = my;
-      m.hitRadius = 12;
+      m.hitRadius = 14;
 
       const tCol = Math.floor((m.x * invTile) / this.chunkSize);
       const tRow = Math.floor((m.y * invTile) / this.chunkSize);
@@ -541,11 +541,18 @@ export class MinimapRenderer {
       const ry = Math.round(my);
 
       if (i === selectedIndex) {
+        ctx.save();
+        ctx.strokeStyle = '#0D131C';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 12, 0, Math.PI * 2);
+        ctx.stroke();
         ctx.strokeStyle = '#EAB308';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(rx, ry, 11, 0, Math.PI * 2);
+        ctx.arc(rx, ry, 12, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.restore();
       }
 
       if (m.kind === 'portal') {
@@ -560,6 +567,13 @@ export class MinimapRenderer {
         ctx.stroke();
       } else if (m.kind === 'watchtower' || m.kind === 'watchtower_active') {
         const act = m.kind === 'watchtower_active';
+        if (act) {
+          ctx.strokeStyle = 'rgba(212, 163, 73, 0.45)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(rx, ry, 10, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         ctx.fillStyle = '#0D131C';
         ctx.fillRect(rx - 5, ry - 7, 10, 14);
         ctx.fillStyle = act ? '#D4A349' : '#64748B';
@@ -629,6 +643,30 @@ export class MinimapRenderer {
       } else {
         ctx.fillStyle = m.kind === 'alerted' ? '#FACC15' : '#EF4444';
         ctx.fillRect(rx - 2, ry - 2, 4, 4);
+      }
+    }
+
+    // 5.5 Etiqueta flotante limpia sobre el POI seleccionado para lectura directa en el mapa
+    if (selectedIndex >= 0 && selectedIndex < markers.length) {
+      const sel = markers[selectedIndex];
+      if (sel && sel.hitRadius > 0 && sel.title) {
+        ctx.save();
+        ctx.font = '800 11px Outfit, sans-serif';
+        const label = sel.title;
+        const tw = Math.min(cw - 24, Math.ceil(ctx.measureText(label).width) + 16);
+        const bx = Math.max(8, Math.min(cw - tw - 8, Math.round(sel.sx - tw * 0.5)));
+        const preferTop = sel.sy >= 42;
+        const by = preferTop ? Math.round(sel.sy - 34) : Math.round(sel.sy + 16);
+        ctx.fillStyle = 'rgba(13, 19, 28, 0.94)';
+        ctx.fillRect(bx, by, tw, 20);
+        ctx.strokeStyle = '#D4A349';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bx + 0.5, by + 0.5, tw - 1, 19);
+        ctx.fillStyle = '#E6ECF2';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx + tw * 0.5, by + 10.5, tw - 10);
+        ctx.restore();
       }
     }
 

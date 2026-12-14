@@ -72,7 +72,7 @@ export class House extends Entity {
     if (this.sprite) return;
     const biome = this.biome;
     const buildingType = this.buildingType;
-    CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getHouseSprite(biome, buildingType));
+    CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getHouseSprite(biome, buildingType), true);
   }
 
   /**

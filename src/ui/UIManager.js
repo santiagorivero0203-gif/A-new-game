@@ -1655,6 +1655,17 @@ export class UIManager {
       'Bloquea cortes frontales de acero. Destroza e incinera su pavés de madera con una Bola de Fuego o flanquéalo con [Espacio].',
       isMobile
     );
+    const towerHint = formatControlPrompts(
+      'Torres regionales visibles en los cuadrantes lejanos. Sincronízalas con [E] para despejar la niebla de guerra y abrir el Mapa Completo con [M].',
+      isMobile
+    );
+
+    const openMapBtn = document.getElementById('btn-codex-open-map');
+    if (openMapBtn) {
+      const labelNode = Array.from(openMapBtn.childNodes).find((n) => n.nodeType === 3 && n.textContent.trim().length > 0);
+      const mapBtnText = formatControlPrompts('ABRIR MAPA COMPLETO [M]', isMobile);
+      if (labelNode) labelNode.textContent = ` ${mapBtnText}`;
+    }
 
     this.codexContainer.innerHTML = `
       <div class="st-pane-section">
@@ -1714,6 +1725,14 @@ export class UIManager {
           <div class="st-bestiary-card">
             <h4>Guardianes Regionales (Jefes de 2 Fases)</h4>
             <p>Al caer bajo el 50% de vida entran en Fase II furiosa. Rompe sus escudos o corazas volcánicas para abrir ventana crítica.</p>
+          </div>
+          <div class="st-bestiary-card">
+            <h4>Retadores Espejo Elementales</h4>
+            <p>Al despertar Raíces, Embestida o Éter emerge un portador afín (Acechador, Rompemuros o Espectro) que replica las mecánicas del nuevo núcleo.</p>
+          </div>
+          <div class="st-bestiary-card">
+            <h4>Atalayas Vigía y Cartografía</h4>
+            <p>${towerHint}</p>
           </div>
         </div>
       </div>

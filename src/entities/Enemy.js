@@ -1673,11 +1673,13 @@ export class Enemy extends Entity {
   warmSprites() {
     const archetype = this.archetype;
     const element = this.elementalAffinity;
-    for (let f = 0; f < 3; f++) {
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getEnemySprite(archetype, element, false, f));
+    // Priorizar el fotograma de reposo (frame 0) sobre animaciones secundarias y daño
+    CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getEnemySprite(archetype, element, false, 0), true);
+    for (let f = 1; f < 3; f++) {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getEnemySprite(archetype, element, false, f), false);
     }
     for (let f = 0; f < 3; f++) {
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getEnemySprite(archetype, element, true, f));
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getEnemySprite(archetype, element, true, f), false);
     }
   }
 
@@ -2055,7 +2057,8 @@ export class Enemy extends Entity {
     rival.tags.push('power_rival');
     rival.isAlerted = true;
     rival.aiState = 'CHASE';
-    rival.aiTimer = 0.7;
+    rival.aiTimer = 1.05;
+    rival.warmSprites();
 
     if (physics && typeof physics.moveWithCollisions === 'function') {
       const safe = physics.moveWithCollisions(rival, spawnX, spawnY);

@@ -1731,94 +1731,6 @@ export class Tilemap {
    * @param {number} [timeSec=0]
    */
   renderFluidAnimations(ctx, camera, timeSec = 0) {
-    if (!ctx || !camera) return;
-
-    const ts = this.tileSize || 32;
-    const bounds = camera.getVisibleWorldBounds(ts);
-    const minCol = Math.max(0, Math.floor(bounds.minX / ts));
-    const maxCol = Math.min(this.cols - 1, Math.floor(bounds.maxX / ts));
-    const minRow = Math.max(0, Math.floor(bounds.minY / ts));
-    const maxRow = Math.min(this.rows - 1, Math.floor(bounds.maxY / ts));
-
-    const biome = this.biome || 'cave_exit_intro';
-    let drewAny = false;
-
-    for (let r = minRow; r <= maxRow; r++) {
-      const row = this.grid[r];
-      if (!row) continue;
-      const wy = r * ts;
-      for (let c = minCol; c <= maxCol; c++) {
-        if (row[c] !== 3) continue;
-        const wx = c * ts;
-        const seed = c * 1.37 + r * 2.13;
-        drewAny = true;
-
-        if (biome === 'ash_caldera') {
-          const phase = (timeSec * 0.65 + (c * 0.19 + r * 0.31)) % 1;
-          ctx.fillStyle = phase > 0.72 ? '#fde047' : '#fb923c';
-          ctx.globalAlpha = 0.28 + Math.sin(timeSec * 3.1 + seed) * 0.18;
-          const sx = wx + ((c * 11 + Math.floor(timeSec * 6)) % 22) + 3;
-          const sy = wy + 26 - Math.floor(phase * 20);
-          ctx.fillRect(sx, sy, 3, 2);
-          if ((c + r) % 2 === 0) {
-            ctx.fillStyle = '#fef08a';
-            ctx.globalAlpha = 0.22 + Math.cos(timeSec * 2.4 + seed) * 0.14;
-            ctx.fillRect(wx + 6 + Math.round(Math.sin(timeSec * 1.8 + seed) * 3), wy + 15, 10, 2);
-          }
-        } else if (biome === 'marsh_of_spores') {
-          const cycle = (timeSec * 0.48 + ((c * 7 + r * 13) % 10) * 0.1) % 1;
-          ctx.fillStyle = ((c + r) & 1) === 0 ? '#5eead4' : '#4ade80';
-          ctx.globalAlpha = (1 - cycle) * 0.62;
-          const bx = wx + 8 + ((c * 9 + r * 5) % 14);
-          const by = wy + 25 - Math.round(cycle * 16);
-          ctx.fillRect(bx, by, cycle < 0.5 ? 3 : 2, cycle < 0.5 ? 3 : 2);
-          ctx.fillStyle = '#ffffff';
-          ctx.globalAlpha = (1 - cycle) * 0.45;
-          ctx.fillRect(bx, by, 1, 1);
-        } else if (biome === 'astral_citadel') {
-          const twinkle = Math.sin(timeSec * 2.6 + seed * 1.9);
-          if (twinkle > 0.1) {
-            ctx.fillStyle = ((c + r) & 1) === 0 ? '#f5d0fe' : '#38bdf8';
-            ctx.globalAlpha = twinkle * 0.65;
-            const sx = wx + 5 + ((c * 13 + r * 7) % 20);
-            const sy = wy + 5 + ((c * 5 + r * 11) % 20);
-            ctx.fillRect(sx, sy, 2, 2);
-            if (twinkle > 0.72) {
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(sx - 1, sy, 4, 1);
-            }
-          }
-        } else {
-          // Praderas / Cueva: ondas y reflejos suaves de río cristalino
-          const waveX = Math.round(Math.sin(timeSec * 2.2 + seed) * 3);
-          ctx.fillStyle = '#bae6fd';
-          ctx.globalAlpha = 0.28 + Math.sin(timeSec * 2.8 + seed) * 0.14;
-          ctx.fillRect(wx + 6 + waveX, wy + 10 + ((c + r) % 3) * 6, 9, 2);
-          if (((c + r) & 1) === 0) {
-            ctx.fillStyle = '#ffffff';
-            ctx.globalAlpha = 0.24 + Math.cos(timeSec * 3.4 + seed) * 0.12;
-            ctx.fillRect(wx + 12 - waveX, wy + 22, 4, 1);
-          }
-        }
-      }
-    }
-
-    if (drewAny) {
-      ctx.globalAlpha = 1;
-    }
-  }
-
-  /**
-   * Superpone animación en vivo Zero-GC sobre losetas líquidas/vacías (`tile === 3`) dentro de cámara:
-   * - Claro (`cave_exit_intro`): ondas cristalinas de corriente.
-   * - Pantano (`marsh_of_spores`): burbujas bioluminiscentes flotantes.
-   * - Caldera (`ash_caldera`): pulsos de magma incandescente y chispas de lava.
-   * - Ciudadela (`astral_citadel`): estrellas y destellos etéreos en movimiento.
-   * @param {CanvasRenderingContext2D} ctx
-   * @param {import('../render/Camera.js').Camera} camera
-   * @param {number} [timeSec=0]
-   */
-  renderFluidAnimations(ctx, camera, timeSec = 0) {
     if (!ctx || !camera || !this.grid || this.grid.length === 0) return;
 
     const ts = this.tileSize || 32;
@@ -1828,36 +1740,41 @@ export class Tilemap {
     const minRow = Math.max(0, Math.floor(bounds.minY / ts));
     const maxRow = Math.min(this.rows - 1, Math.floor(bounds.maxY / ts));
     const biome = this.biomeKey || 'cave_exit_intro';
+    let drewAny = false;
 
     for (let r = minRow; r <= maxRow; r++) {
       const rowArr = this.grid[r];
       if (!rowArr) continue;
+      const py = r * ts;
       for (let c = minCol; c <= maxCol; c++) {
         if (rowArr[c] !== 3) continue;
         const h = this._hash2D(c, r, 41);
         if ((h & 3) === 0) continue;
         const px = c * ts;
-        const py = r * ts;
+        drewAny = true;
 
         if (biome === 'ash_caldera') {
           const pulse = Math.sin(timeSec * 3.1 + (h & 15) * 0.4);
-          if (pulse > 0.25) {
+          if (pulse > 0.2) {
             const ox = 6 + ((h >>> 4) % 18);
             const oy = 6 + ((h >>> 8) % 16) - Math.round(pulse * 3);
+            ctx.globalAlpha = 0.55 + pulse * 0.35;
             ctx.fillStyle = pulse > 0.72 ? '#fde047' : '#fb923c';
             ctx.fillRect(px + ox, py + oy, 3, 2);
           }
         } else if (biome === 'marsh_of_spores') {
-          const cyc = (timeSec * 0.75 + (h & 31) * 0.08) % 1;
+          const cyc = (timeSec * 0.65 + (h & 31) * 0.08) % 1;
           const ox = 5 + ((h >>> 3) % 20);
           const oy = Math.round(py + 24 - cyc * 16);
+          ctx.globalAlpha = Math.max(0.18, (1 - cyc) * 0.72);
           ctx.fillStyle = (h & 8) ? '#5eead4' : '#c084fc';
-          ctx.fillRect(px + ox, oy, cyc < 0.7 ? 2 : 3, 2);
+          ctx.fillRect(px + ox, oy, cyc < 0.65 ? 2 : 3, 2);
         } else if (biome === 'astral_citadel') {
           const tw = Math.sin(timeSec * 2.4 + (h & 15) * 0.5);
-          if (tw > 0.35) {
+          if (tw > 0.3) {
             const sx = px + 4 + ((h >>> 4) % 22);
             const sy = py + 4 + ((h >>> 9) % 22);
+            ctx.globalAlpha = 0.4 + tw * 0.55;
             ctx.fillStyle = (h & 8) ? '#f5d0fe' : '#38bdf8';
             ctx.fillRect(sx, sy, 2, 2);
           }
@@ -1866,10 +1783,15 @@ export class Tilemap {
           const drift = Math.round((timeSec * 14 + (h & 15) * 2) % 22);
           const rx = px + ((drift + (h & 7)) % 22) + 2;
           const ry = py + 8 + ((h >>> 6) % 16);
-          ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
+          ctx.globalAlpha = 0.52;
+          ctx.fillStyle = '#e0f2fe';
           ctx.fillRect(rx, ry, 5, 1);
         }
       }
+    }
+
+    if (drewAny) {
+      ctx.globalAlpha = 1;
     }
   }
 }

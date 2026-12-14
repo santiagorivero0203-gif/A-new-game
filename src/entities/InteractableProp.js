@@ -1356,54 +1356,89 @@ export class InteractableProp extends Entity {
   warmSprites() {
     const t = this.propType;
     if (t === 'cave_mouth') {
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getCaveMouthSprite());
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getCaveMouthSprite(), true);
     } else if (t === 'cliff_rock' || t === 'crystal_rock') {
       const isCrystal = t === 'crystal_rock';
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getCliffRockSprite(isCrystal));
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getCliffRockSprite(isCrystal), true);
     } else if (t === 'broken_statue') {
       const tint = this.biomeTint;
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getBrokenStatueSprite(tint));
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getBrokenStatueSprite(tint), true);
     } else if (t === 'rusted_greatsword') {
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRustedGreatswordSprite());
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRustedGreatswordSprite(), true);
     } else if (t === 'runic_obelisk') {
       const col = this.runeColor;
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRunicObeliskSprite(false, col));
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRunicObeliskSprite(true, col));
+      const curAct = Boolean(this.isActivated || this.playerNearby);
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRunicObeliskSprite(curAct, col), true);
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRunicObeliskSprite(!curAct, col), false);
     } else if (t === 'watchtower') {
       const tint = this.biomeTint;
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getWatchtowerSprite(tint, false));
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getWatchtowerSprite(tint, true));
+      const curAct = Boolean(this.isActivated || this.playerNearby);
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getWatchtowerSprite(tint, curAct), true);
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getWatchtowerSprite(tint, !curAct), false);
     } else if (t === 'world_portal') {
       const col = this.portalColor;
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getWorldPortalSprite(col));
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getWorldPortalSprite(col), true);
     } else if (t === 'elemental_brazier') {
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getBrazierSprite(Boolean(this.isActivated)));
+      const curAct = Boolean(this.isActivated);
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getBrazierSprite(curAct), true);
+      if (!curAct) CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getBrazierSprite(true), false);
     } else if (t === 'root_totem') {
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRootTotemSprite(Boolean(this.isActivated)));
+      const curAct = Boolean(this.isActivated);
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRootTotemSprite(curAct), true);
+      if (!curAct) CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRootTotemSprite(true), false);
     } else if (t === 'kinetic_barrier') {
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getKineticBarrierSprite(false));
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getKineticBarrierSprite(false), true);
     } else if (t === 'kinetic_pillar') {
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getKineticPillarSprite(Boolean(this.isActivated)));
+      const curAct = Boolean(this.isActivated);
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getKineticPillarSprite(curAct), true);
+      if (!curAct) CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getKineticPillarSprite(true), false);
     } else if (t === 'ether_pylon') {
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getEtherPylonSprite(Boolean(this.isActivated)));
+      const curAct = Boolean(this.isActivated);
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getEtherPylonSprite(curAct), true);
+      if (!curAct) CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getEtherPylonSprite(true), false);
     } else if (t === 'runic_gate') {
       const col = this.runeColor || '#38bdf8';
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRunicGateSprite(col));
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRunicGateSprite(col), true);
     } else if (t === 'weapon_shrine') {
       const col = this.runeColor || '#facc15';
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getWeaponShrineSprite(Boolean(this.isConsumed), col));
+      const curCon = Boolean(this.isConsumed);
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getWeaponShrineSprite(curCon, col), true);
+      if (!curCon) CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getWeaponShrineSprite(true, col), false);
+    } else if (t === 'sanctuary_altar') {
+      const w = this.width;
+      const h = this.height;
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getSanctuaryAltarSprite(w, h), true);
+    } else if (t === 'horde_totem' || t === 'horde_stela') {
+      const w = this.width;
+      const h = this.height;
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getHordeTotemSprite(w, h), true);
+    } else if (t === 'relic_pedestal') {
+      const w = this.width;
+      const h = this.height;
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRelicPedestalSprite(w, h), true);
+      if (!this.isConsumed) {
+        const elemKey = String(this.grantsElement || 'Fuego').toLowerCase();
+        const orbTag = (elemKey.includes('raí') || elemKey.includes('rai') || elemKey.includes('plant'))
+          ? 'roots'
+          : (elemKey.includes('embest') || elemKey.includes('kinet') || elemKey.includes('cin'))
+            ? 'kin'
+            : (elemKey.includes('éter') || elemKey.includes('eter') || elemKey.includes('astral'))
+              ? 'ether'
+              : 'fire';
+        CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getRelicOrbSprite(orbTag), true);
+      }
     } else if (t === 'hazard_vent') {
       const kind = this.hazardKind;
       const phase = this._hazardPhase;
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getHazardVentSprite(kind, phase));
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getHazardVentSprite(kind, phase), true);
     } else if (t === 'cracked_rock') {
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getCrackedRockSprite(false));
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getCrackedRockSprite(false), true);
     } else if (t === 'burnable_vines') {
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getBurnableVinesSprite('idle'));
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getBurnableVinesSprite('idle'), true);
     } else if (t === 'starter_sword') {
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getStarterSwordStoneSprite());
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getStarterSwordStoneSprite(), true);
       if (!this.isConsumed) {
-        CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getStarterSwordBladeSprite());
+        CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getStarterSwordBladeSprite(), true);
       }
     }
   }
@@ -1460,10 +1495,19 @@ export class InteractableProp extends Entity {
       if (spr) ctx.drawImage(spr, x, y);
       if (this.isActivated || this.playerNearby) {
         const pulse = (this.isActivated ? 0.28 : 0.16) + Math.sin(this.animClock * 1.5) * 0.10;
+        const beamCol = this.runeColor || '#D4A349';
         ctx.save();
         ctx.globalAlpha = pulse;
-        ctx.fillStyle = this.runeColor || '#D4A349';
+        ctx.fillStyle = beamCol;
         ctx.fillRect(x + 22, y + 12, 20, 12);
+        if (this.isActivated) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.18 + Math.sin(this.animClock * 1.9) * 0.08;
+          ctx.fillRect(x + 26, y - 54, 12, 66);
+          ctx.fillStyle = '#FEF08A';
+          ctx.globalAlpha = 0.26;
+          ctx.fillRect(x + 30, y - 48, 4, 58);
+        }
         ctx.restore();
       }
     } else if (this.propType === 'world_portal') {
@@ -1591,18 +1635,8 @@ export class InteractableProp extends Entity {
 
   /** @private */
   _drawRelicPedestal(ctx, x, y) {
-    const baseSprite = CelSpriteAtlas.getOrBake('prop_relic_pedestal_v2', this.width, this.height, (sctx) => {
-      CelSpriteAtlas._inkRoundRect(sctx, 8, 48, 40, 13, 2, '#475569', '#050811', 1);
-      CelSpriteAtlas._inkRoundRect(sctx, 14, 32, 28, 18, 2, '#64748b', '#050811', 1);
-      sctx.fillStyle = '#94a3b8';
-      sctx.fillRect(16, 33, 24, 3);
-      sctx.fillRect(10, 49, 36, 2);
-      sctx.fillStyle = '#334155';
-      sctx.fillRect(16, 45, 24, 3);
-      sctx.fillStyle = '#facc15';
-      sctx.fillRect(26, 38, 4, 5);
-    });
-    ctx.drawImage(baseSprite, Math.round(x), Math.round(y));
+    const baseSprite = CelSpriteAtlas.getRelicPedestalSprite(this.width, this.height);
+    if (baseSprite) ctx.drawImage(baseSprite, Math.round(x), Math.round(y));
 
     // Si aún no ha sido absorbido, dibujar faro vertical cromático + Orbe Elemental flotando
     if (!this.isConsumed) {
@@ -1611,9 +1645,8 @@ export class InteractableProp extends Entity {
       const isKin = elemKey.includes('embest') || elemKey.includes('kinet') || elemKey.includes('cin');
       const isEther = elemKey.includes('éter') || elemKey.includes('eter') || elemKey.includes('astral');
       const beamRgba = isRoots ? '74, 222, 128' : isKin ? '56, 189, 248' : isEther ? '192, 132, 252' : '251, 146, 60';
-      const orbMain = isRoots ? '#22c55e' : isKin ? '#06b6d4' : isEther ? '#a855f7' : '#f97316';
       const orbHi = isRoots ? '#86efac' : isKin ? '#67e8f9' : isEther ? '#e879f9' : '#fb923c';
-      const orbKey = `prop_relic_orb_${isRoots ? 'roots' : isKin ? 'kin' : isEther ? 'ether' : 'fire'}_v2`;
+      const orbTag = isRoots ? 'roots' : isKin ? 'kin' : isEther ? 'ether' : 'fire';
 
       const rx = Math.round(x);
       const ry = Math.round(y);
@@ -1634,17 +1667,9 @@ export class InteractableProp extends Entity {
       }
       ctx.restore();
 
-      const orbSprite = CelSpriteAtlas.getOrBake(`${orbKey}_centered`, 24, 24, (octx) => {
-        CelSpriteAtlas._inkEllipse(octx, 12, 12, 9, 9, orbMain, '#050811', 1);
-        octx.fillStyle = orbHi;
-        octx.fillRect(8, 8, 8, 8);
-        octx.fillStyle = '#fef08a';
-        octx.fillRect(10, 10, 4, 4);
-        octx.fillStyle = '#ffffff';
-        octx.fillRect(11, 10, 2, 2);
-      });
+      const orbSprite = CelSpriteAtlas.getRelicOrbSprite(orbTag);
       const floatY = Math.round(y + 6 + Math.sin(this.animClock * 1.4) * 3);
-      ctx.drawImage(orbSprite, Math.round(x + (this.width - 24) * 0.5), floatY);
+      if (orbSprite) ctx.drawImage(orbSprite, Math.round(x + (this.width - 24) * 0.5), floatY);
     }
   }
 
@@ -1684,30 +1709,8 @@ export class InteractableProp extends Entity {
 
   /** @private */
   _drawSanctuaryAltar(ctx, x, y) {
-    const altarSprite = CelSpriteAtlas.getOrBake('prop_sanctuary_altar_v2', this.width, this.height, (sctx) => {
-      CelSpriteAtlas._inkEllipse(sctx, 38, 86, 30, 9, '#475569', '#050811', 1);
-      sctx.fillStyle = '#64748b';
-      sctx.fillRect(14, 81, 48, 3);
-
-      // Cuerpo central de estela de piedra en píxeles enteros
-      CelSpriteAtlas._inkRoundRect(sctx, 22, 16, 32, 69, 6, '#64748b', '#050811', 1);
-      sctx.fillStyle = '#475569';
-      sctx.fillRect(45, 24, 7, 58);
-      sctx.fillStyle = '#94a3b8';
-      sctx.fillRect(25, 22, 4, 56);
-
-      // Capuchón de musgo verde píxel
-      CelSpriteAtlas._inkEllipse(sctx, 38, 22, 15, 11, '#1d5c38', '#050811', 1);
-      sctx.fillStyle = '#6ebd30';
-      sctx.fillRect(27, 15, 22, 7);
-      sctx.fillStyle = '#b6e345';
-      sctx.fillRect(30, 14, 14, 3);
-      // Enredaderas colgantes pixeladas
-      sctx.fillStyle = '#1d5c38';
-      sctx.fillRect(25, 31, 3, 6);
-      sctx.fillRect(47, 30, 3, 8);
-    });
-    ctx.drawImage(altarSprite, Math.round(x), Math.round(y));
+    const altarSprite = CelSpriteAtlas.getSanctuaryAltarSprite(this.width, this.height);
+    if (altarSprite) ctx.drawImage(altarSprite, Math.round(x), Math.round(y));
 
     // Runas cian y doradas resplandecientes en fillRect entero
     const glow = 0.65 + Math.sin(this.animClock) * 0.35;
@@ -1724,21 +1727,8 @@ export class InteractableProp extends Entity {
 
   /** @private */
   _drawHordeTotem(ctx, x, y) {
-    const totemSprite = CelSpriteAtlas.getOrBake('prop_horde_totem_v2', this.width, this.height, (sctx) => {
-      // Pilar de obsidiana escalonado
-      sctx.fillStyle = '#1e293b';
-      sctx.fillRect(15, 18, 26, 48);
-      sctx.fillRect(19, 13, 18, 6);
-      sctx.fillRect(23, 8, 10, 6);
-      // Luz izquierda y borde bronce inferior
-      sctx.fillStyle = '#334155';
-      sctx.fillRect(17, 19, 6, 44);
-      sctx.fillStyle = '#b45309';
-      sctx.fillRect(15, 58, 26, 4);
-      sctx.fillStyle = '#facc15';
-      sctx.fillRect(17, 59, 22, 1);
-    });
-    ctx.drawImage(totemSprite, Math.round(x), Math.round(y));
+    const totemSprite = CelSpriteAtlas.getHordeTotemSprite(this.width, this.height);
+    if (totemSprite) ctx.drawImage(totemSprite, Math.round(x), Math.round(y));
 
     // Emblema pixelado romboidal carmesí/dorado
     const pulse = 0.7 + Math.sin(this.animClock * 1.5) * 0.3;

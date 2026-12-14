@@ -84,7 +84,10 @@ export class CelSpriteAtlas {
   /** @type {number} Tope de sprites únicos en caché simultáneamente (cubre el set completo de un mundo pre-calentado) */
   static MAX_CACHED_SPRITES = 640;
 
-  /** @type {Array<() => void>} Cola de tareas de pre-calentamiento (cada una invoca un getter idempotente de sprite) */
+  /** @type {Array<() => void>} Cola de alta prioridad para fotogramas base (idle 0 / props principales) */
+  static _highWarmQueue = [];
+
+  /** @type {Array<() => void>} Cola secundaria de pre-calentamiento (frames de animación, parpadeo, herido) */
   static _warmQueue = [];
 
   /** @type {boolean} Verdadero mientras `drainWarmQueue` ejecuta tareas (clasifica el horneado como "warm" y no "lazy") */
@@ -109,45 +112,71 @@ export class CelSpriteAtlas {
   }
 
   /**
-   * Encola una tarea de pre-calentamiento (normalmente `() => CelSpriteAtlas.getXSprite(...)`).
-   * Los getters son idempotentes por clave de caché, por lo que las duplicadas cuestan O(1).
-   * @param {() => void} thunk
+   * Total de tareas pendientes entre las colas prioritaria y secundaria.
+   * @returns {number}
    */
-  static enqueueWarm(thunk) {
-    if (typeof thunk === 'function') CelSpriteAtlas._warmQueue.push(thunk);
+  static getPendingWarmCount() {
+    return CelSpriteAtlas._highWarmQueue.length + CelSpriteAtlas._warmQueue.length;
   }
 
   /**
-   * Ejecuta tareas de la cola de pre-calentamiento hasta agotar el presupuesto de tiempo por frame.
+   * Encola una tarea de pre-calentamiento (normalmente `() => CelSpriteAtlas.getXSprite(...)`).
+   * Los getters son idempotentes por clave de caché, por lo que las duplicadas cuestan O(1).
+   * @param {() => void} thunk
+   * @param {boolean} [highPriority=false] - Prioriza sprites base visibles en el primer fotograma de cámara.
+   */
+  static enqueueWarm(thunk, highPriority = false) {
+    if (typeof thunk !== 'function') return;
+    if (highPriority) {
+      CelSpriteAtlas._highWarmQueue.push(thunk);
+    } else {
+      CelSpriteAtlas._warmQueue.push(thunk);
+    }
+  }
+
+  /**
+   * Ejecuta tareas de pre-calentamiento priorizando `_highWarmQueue` sobre `_warmQueue` hasta agotar presupuesto.
    * Mueve el coste de horneado de sprites fuera del frame en que entran en cámara.
-   * Es adaptativo: con más de 40 tareas pendientes (p. ej. tras cargar un mundo o montar una ciudad)
-   * usa `boostBudgetMs`; con cola corta usa `budgetMs` para no restar fluidez.
+   * Es adaptativo: con más de 40 tareas pendientes usa `boostBudgetMs`; con cola corta usa `budgetMs`.
    * @param {number} [budgetMs=3] - Milisegundos máximos de esta pasada con cola corta.
    * @param {number} [boostBudgetMs=8] - Milisegundos máximos con cola larga.
-   * @returns {number} Tareas restantes en cola.
+   * @returns {number} Tareas restantes combinadas.
    */
   static drainWarmQueue(budgetMs = 3, boostBudgetMs = 8) {
+    const hq = CelSpriteAtlas._highWarmQueue;
     const q = CelSpriteAtlas._warmQueue;
-    if (q.length === 0) return 0;
-    const limit = q.length > 40 ? boostBudgetMs : budgetMs;
+    const totalPending = hq.length + q.length;
+    if (totalPending === 0) return 0;
+
+    const limit = totalPending > 40 ? boostBudgetMs : budgetMs;
     const t0 = performance.now();
     CelSpriteAtlas._warming = true;
-    let idx = 0;
+    let hIdx = 0;
+    let lIdx = 0;
     try {
-      while (idx < q.length) {
-        const task = q[idx++];
+      while (hIdx < hq.length) {
+        const task = hq[hIdx++];
         try { task(); } catch (_e) { /* una tarea fallida no debe frenar el resto */ }
         if (performance.now() - t0 >= limit) break;
+      }
+      if (hIdx >= hq.length && performance.now() - t0 < limit) {
+        while (lIdx < q.length) {
+          const task = q[lIdx++];
+          try { task(); } catch (_e) { /* una tarea fallida no debe frenar el resto */ }
+          if (performance.now() - t0 >= limit) break;
+        }
       }
     } finally {
       CelSpriteAtlas._warming = false;
     }
-    if (idx > 0) q.splice(0, idx);
-    return q.length;
+    if (hIdx > 0) hq.splice(0, hIdx);
+    if (lIdx > 0) q.splice(0, lIdx);
+    return hq.length + q.length;
   }
 
-  /** Vacía la cola de pre-calentamiento (cambio de mundo o regreso al menú). */
+  /** Vacía ambas colas de pre-calentamiento (cambio de mundo o regreso al menú). */
   static clearWarmQueue() {
+    CelSpriteAtlas._highWarmQueue.length = 0;
     CelSpriteAtlas._warmQueue.length = 0;
   }
 
@@ -2533,14 +2562,115 @@ export class CelSpriteAtlas {
   }
 
   /**
-   * Pre-hornea únicamente los 4 fotogramas base de Santi al iniciar la aventura;
-   * el resto de enemigos, props y variantes se generan perezosamente bajo demanda (Flyweight LRU).
+   * Obtiene o hornea el pedestal de piedra base para los Núcleos Elementales (56x68 px).
+   * @param {number} [width=56]
+   * @param {number} [height=68]
+   * @returns {HTMLCanvasElement}
+   */
+  static getRelicPedestalSprite(width = 56, height = 68) {
+    return CelSpriteAtlas.getOrBake('prop_relic_pedestal_v2', width, height, (sctx) => {
+      CelSpriteAtlas._inkRoundRect(sctx, 8, 48, 40, 13, 2, '#475569', '#050811', 1);
+      CelSpriteAtlas._inkRoundRect(sctx, 14, 32, 28, 18, 2, '#64748b', '#050811', 1);
+      sctx.fillStyle = '#94a3b8';
+      sctx.fillRect(16, 33, 24, 3);
+      sctx.fillRect(10, 49, 36, 2);
+      sctx.fillStyle = '#334155';
+      sctx.fillRect(16, 45, 24, 3);
+      sctx.fillStyle = '#facc15';
+      sctx.fillRect(26, 38, 4, 5);
+    });
+  }
+
+  /**
+   * Obtiene o hornea el Orbe Elemental flotante centrado sobre el pedestal (24x24 px).
+   * @param {'fire'|'roots'|'kin'|'ether'} [orbTag='fire']
+   * @returns {HTMLCanvasElement}
+   */
+  static getRelicOrbSprite(orbTag = 'fire') {
+    const tag = (orbTag === 'roots' || orbTag === 'kin' || orbTag === 'ether') ? orbTag : 'fire';
+    const orbMain = tag === 'roots' ? '#22c55e' : tag === 'kin' ? '#06b6d4' : tag === 'ether' ? '#a855f7' : '#f97316';
+    const orbHi = tag === 'roots' ? '#86efac' : tag === 'kin' ? '#67e8f9' : tag === 'ether' ? '#e879f9' : '#fb923c';
+    return CelSpriteAtlas.getOrBake(`prop_relic_orb_${tag}_v2_centered`, 24, 24, (octx) => {
+      CelSpriteAtlas._inkEllipse(octx, 12, 12, 9, 9, orbMain, '#050811', 1);
+      octx.fillStyle = orbHi;
+      octx.fillRect(8, 8, 8, 8);
+      octx.fillStyle = '#fef08a';
+      octx.fillRect(10, 10, 4, 4);
+      octx.fillStyle = '#ffffff';
+      octx.fillRect(11, 10, 2, 2);
+    });
+  }
+
+  /**
+   * Obtiene o hornea la estela del Altar del Santuario cubierto de musgo y runas (76x102 px).
+   * @param {number} [width=76]
+   * @param {number} [height=102]
+   * @returns {HTMLCanvasElement}
+   */
+  static getSanctuaryAltarSprite(width = 76, height = 102) {
+    return CelSpriteAtlas.getOrBake('prop_sanctuary_altar_v2', width, height, (sctx) => {
+      CelSpriteAtlas._inkEllipse(sctx, 38, 86, 30, 9, '#475569', '#050811', 1);
+      sctx.fillStyle = '#64748b';
+      sctx.fillRect(14, 81, 48, 3);
+
+      CelSpriteAtlas._inkRoundRect(sctx, 22, 16, 32, 69, 6, '#64748b', '#050811', 1);
+      sctx.fillStyle = '#475569';
+      sctx.fillRect(45, 24, 7, 58);
+      sctx.fillStyle = '#94a3b8';
+      sctx.fillRect(25, 22, 4, 56);
+
+      CelSpriteAtlas._inkEllipse(sctx, 38, 22, 15, 11, '#1d5c38', '#050811', 1);
+      sctx.fillStyle = '#6ebd30';
+      sctx.fillRect(27, 15, 22, 7);
+      sctx.fillStyle = '#b6e345';
+      sctx.fillRect(30, 14, 14, 3);
+      sctx.fillStyle = '#1d5c38';
+      sctx.fillRect(25, 31, 3, 6);
+      sctx.fillRect(47, 30, 3, 8);
+    });
+  }
+
+  /**
+   * Obtiene o hornea el pilar de obsidiana de la Estela/Tótem de Hordas (56x78 px).
+   * @param {number} [width=56]
+   * @param {number} [height=78]
+   * @returns {HTMLCanvasElement}
+   */
+  static getHordeTotemSprite(width = 56, height = 78) {
+    return CelSpriteAtlas.getOrBake('prop_horde_totem_v2', width, height, (sctx) => {
+      sctx.fillStyle = '#1e293b';
+      sctx.fillRect(15, 18, 26, 48);
+      sctx.fillRect(19, 13, 18, 6);
+      sctx.fillRect(23, 8, 10, 6);
+      sctx.fillStyle = '#334155';
+      sctx.fillRect(17, 19, 6, 44);
+      sctx.fillStyle = '#b45309';
+      sctx.fillRect(15, 58, 26, 4);
+      sctx.fillStyle = '#facc15';
+      sctx.fillRect(17, 59, 22, 1);
+    });
+  }
+
+  /**
+   * Pre-hornea los 4 fotogramas base de Santi al iniciar la aventura y encola
+   * sus variantes despiertas junto con proyectiles comunes para eliminar horneados en combate.
    */
   static prewarm() {
     if (typeof document === 'undefined') return;
     const dirs = ['down', 'up', 'left', 'right'];
     for (const dir of dirs) {
       CelSpriteAtlas.getSantiSprite(dir, 0, '#64748b', false);
+    }
+    const projKeys = ['fire_orb', 'poison_orb', 'enemy_fire_orb', 'kinetic_bolt', 'ether_orb', 'astral_orb', 'reflected_gold'];
+    for (const pk of projKeys) {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getProjectileSprite(pk), true);
+    }
+    const relicColors = ['#fb923c', '#4ade80', '#38bdf8', '#c084fc'];
+    for (const dir of dirs) {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getSantiSprite(dir, 0, '#64748b', true), false);
+      for (const col of relicColors) {
+        CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getSantiSprite(dir, 0, col, true), false);
+      }
     }
   }
 }

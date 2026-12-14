@@ -6409,8 +6409,16 @@ body.tutorial-active #hud-gameplay-layer *:not(.tutorial-spotlight-active) {
     height: 92vh;
     padding: 12px;
   }
+  .world-map-tool-btn {
+    min-width: 44px;
+    height: 42px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
   .world-map-legend {
-    display: none;
+    display: inline-flex;
+    font-size: 10px;
+    gap: 8px;
   }
   .world-map-poi-text {
     white-space: normal;
