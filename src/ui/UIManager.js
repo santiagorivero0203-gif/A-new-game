@@ -2,6 +2,7 @@ import { WEAPONS } from '../data/weapons.js';
 import { SHIELDS } from '../data/shields.js';
 import { WORLDS_LIST } from '../data/worlds.js';
 import { formatControlPrompts } from '../utils/textFormatter.js';
+import { CelSpriteAtlas } from '../render/CelSpriteAtlas.js';
 
 /**
  * @module UIManager
@@ -195,8 +196,17 @@ export class UIManager {
     this._lastTouchSprinting = null;
     this._lastTouchProne = null;
     this._lastTouchHidden = null;
-    this._lastSwipeMask = null;
-    this._lastGamepadCombatMask = null;
+    this._lastSwipeTier = null;
+    this._lastSwipeEq = null;
+    this._lastSwipeBits = -1;
+    this._lastGamepadCombatBits = -1;
+    this._lastGamepadPowerKey = null;
+    this._lastGamepadHealLabel = null;
+    this._lastGamepadInteractVerb = null;
+    this._lastVitalityShield = null;
+    this._mobileActiveCache = false;
+    this._mobileActiveCacheFrame = -1;
+    this._frameId = 0;
     this._lastInteractSig = null;
     this._lastDialogueTimerPct = -1;
     this._lastUpgradeReady = null;
@@ -322,11 +332,18 @@ export class UIManager {
       }
 
       data.worldY += data.velY * deltaTime;
-      const screenPos = camera.worldToScreen({ x: data.worldX, y: data.worldY });
+      const scratch = this._dnScratch || (this._dnScratch = { x: 0, y: 0 });
+      scratch.x = data.worldX;
+      scratch.y = data.worldY;
+      const screenPos = camera.worldToScreen(scratch);
       data.el.style.transform = `translate3d(${Math.round(screenPos.x)}px, ${Math.round(screenPos.y)}px, 0)`;
 
       if (data.timer < 0.28) {
-        data.el.style.opacity = String(Math.max(0, data.timer / 0.28));
+        const op = Math.max(0, Math.round((data.timer / 0.28) * 100));
+        if (op !== data._lastOpacity) {
+          data._lastOpacity = op;
+          data.el.style.opacity = String(op / 100);
+        }
       }
     }
   }
@@ -579,7 +596,8 @@ export class UIManager {
     const isActivelyHealing = Boolean(player && player.healTimer > 0);
     const hasVitalityShield = Boolean(player && typeof player.hasTag === 'function' && player.hasTag('vitality_shield'));
 
-    if (this.hudHpChassis) {
+    if (this.hudHpChassis && hasVitalityShield !== this._lastVitalityShield) {
+      this._lastVitalityShield = hasVitalityShield;
       this.hudHpChassis.classList.toggle('has-vitality-shield', hasVitalityShield);
     }
 
@@ -725,11 +743,17 @@ export class UIManager {
    * @returns {boolean}
    */
   _isMobileActive() {
-    return Boolean(
+    if (this._mobileActiveCacheFrame === this._frameId) {
+      return this._mobileActiveCache;
+    }
+    const v = Boolean(
       this._lastTouchShow ||
       (typeof document !== 'undefined' && document.body.classList.contains('touch-controls-active')) ||
       this._isMobileUA
     );
+    this._mobileActiveCacheFrame = this._frameId;
+    this._mobileActiveCache = v;
+    return v;
   }
 
   /**
@@ -863,6 +887,7 @@ export class UIManager {
       this._lastTouchShow = shouldShow;
       this.virtualGamepad.classList.toggle('hidden', !shouldShow);
       document.body.classList.toggle('touch-controls-active', shouldShow);
+      CelSpriteAtlas.isTouchMode = shouldShow;
     }
 
     if (!shouldShow) return;
@@ -927,9 +952,22 @@ export class UIManager {
       ? (hasVitalityShield ? 'ACTIVO' : 'ESCUDO')
       : 'CURAR';
 
-    const combatSig = `${powerKey}|${canCastWeak ? 1 : 0}${canCastStrong ? 1 : 0}${canHealNow ? 1 : 0}${healUrgent ? 1 : 0}${hasSword ? 1 : 0}${interactAvail ? 1 : 0}|${healLabelText}|${interactVerb}`;
-    if (combatSig !== this._lastGamepadCombatMask) {
-      this._lastGamepadCombatMask = combatSig;
+    const combatBits = (canCastWeak ? 1 : 0)
+      | (canCastStrong ? 2 : 0)
+      | (canHealNow ? 4 : 0)
+      | (healUrgent ? 8 : 0)
+      | (hasSword ? 16 : 0)
+      | (interactAvail ? 32 : 0);
+    if (
+      combatBits !== this._lastGamepadCombatBits ||
+      powerKey !== this._lastGamepadPowerKey ||
+      healLabelText !== this._lastGamepadHealLabel ||
+      interactVerb !== this._lastGamepadInteractVerb
+    ) {
+      this._lastGamepadCombatBits = combatBits;
+      this._lastGamepadPowerKey = powerKey;
+      this._lastGamepadHealLabel = healLabelText;
+      this._lastGamepadInteractVerb = interactVerb;
       if (this.touchSkillBtn) {
         if (this.touchSkillBtn.style && typeof this.touchSkillBtn.style.setProperty === 'function') {
           this.touchSkillBtn.style.setProperty('--skill-accent', accentHex);
@@ -966,14 +1004,20 @@ export class UIManager {
       const eqNorm = inputManager && typeof inputManager._normalizeDisplayPower === 'function'
         ? inputManager._normalizeDisplayPower(equippedPower || '')
         : (equippedPower === 'Plantas' ? 'Raíces' : equippedPower);
-      let mask = `${gauntletTier}:${eqNorm}`;
+      let swipeBits = 0;
       for (let i = 0; i < this.touchSwipeHints.length; i++) {
         const pName = this.touchSwipeHints[i].dataset?.power;
         const unlocked = gauntletTier > 0 && (!player || typeof player.hasElement !== 'function' || player.hasElement(pName));
-        mask += unlocked ? '1' : '0';
+        if (unlocked) swipeBits |= (1 << i);
       }
-      if (mask !== this._lastSwipeMask) {
-        this._lastSwipeMask = mask;
+      if (
+        gauntletTier !== this._lastSwipeTier ||
+        eqNorm !== this._lastSwipeEq ||
+        swipeBits !== this._lastSwipeBits
+      ) {
+        this._lastSwipeTier = gauntletTier;
+        this._lastSwipeEq = eqNorm;
+        this._lastSwipeBits = swipeBits;
         for (let i = 0; i < this.touchSwipeHints.length; i++) {
           const hintEl = this.touchSwipeHints[i];
           const pName = hintEl.dataset?.power;
@@ -1024,6 +1068,7 @@ export class UIManager {
       if (this.virtualGamepad) this.virtualGamepad.classList.add('hidden');
       if (this.comboHud) this.comboHud.classList.add('hidden');
       document.body.classList.remove('touch-controls-active');
+      CelSpriteAtlas.isTouchMode = false;
       this._lastTouchShow = false;
       this._lastRadialOpen = false;
     }
@@ -1122,10 +1167,10 @@ export class UIManager {
    */
   updateBossThreat(stateManager) {
     if (!this.bossThreatBar || !stateManager) return;
-    if (this._bossThreatVisible || !this.bossThreatBar.classList.contains('hidden')) {
-      this.bossThreatBar.classList.add('hidden');
-      this._bossThreatVisible = false;
-    }
+    // La barra permanece oculta: solo tocamos el DOM si quedó marcada como visible.
+    if (!this._bossThreatVisible) return;
+    this.bossThreatBar.classList.add('hidden');
+    this._bossThreatVisible = false;
   }
 
   /**
@@ -2275,6 +2320,7 @@ export class UIManager {
    * @param {import('../render/Camera.js').Camera} [camera=null]
    */
   render(inputManager, stateManager, deltaTime = 0.016, camera = null) {
+    this._frameId = (this._frameId || 0) + 1;
     const gameState = stateManager ? stateManager.get('game_state') : 'STATE_PLAYING';
     this.setGameState(gameState);
 

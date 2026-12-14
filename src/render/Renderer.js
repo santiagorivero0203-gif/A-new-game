@@ -135,15 +135,19 @@ export class Renderer {
 
       const cx = Math.round(ent.pos.x + ent.width * 0.5 + sway);
       const cy = Math.round(ent.pos.y + ent.height - 10);
+      const tv = (ent.variant || 0) & 3;
+      const outerW = tv === 2 ? 48 : tv === 1 ? 54 : 64;
+      const midW = outerW - 8;
+      const innerW = Math.round(outerW * 0.68);
 
-      // Óvalo pixel-art escalonado exterior (64x14 + 56x18)
+      // Óvalo pixel-art escalonado exterior adaptado al ancho de la especie
       ctx.fillStyle = 'rgba(12, 20, 48, 0.22)';
-      ctx.fillRect(cx - 32, cy - 7, 64, 14);
-      ctx.fillRect(cx - 28, cy - 9, 56, 18);
+      ctx.fillRect(cx - Math.floor(outerW * 0.5), cy - 7, outerW, 14);
+      ctx.fillRect(cx - Math.floor(midW * 0.5), cy - 9, midW, 18);
 
       // Núcleo de sombra interior densa
       ctx.fillStyle = 'rgba(12, 20, 48, 0.14)';
-      ctx.fillRect(cx - 22, cy - 5, 44, 10);
+      ctx.fillRect(cx - Math.floor(innerW * 0.5), cy - 5, innerW, 10);
     }
   }
 

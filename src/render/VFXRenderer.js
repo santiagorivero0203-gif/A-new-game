@@ -24,6 +24,9 @@ export class VFXRenderer {
     /** @private Pool reutilizable de efectos de impacto */
     this._effectPool = [];
 
+    /** @private Caché de cadenas `rgba()` por color+alpha cuantizado (evita template-literal por frame) */
+    this._rgbaCache = new Map();
+
     /** @private Textura pre-horneada de Bola de Fuego (38x38) */
     this._fireballCanvas = null;
 
@@ -101,6 +104,55 @@ export class VFXRenderer {
   }
 
   /**
+   * Variante Zero-GC de `addParticle` para hot-paths (emisión por frame dentro de `update`):
+   * recibe escalares en lugar de un descriptor, evitando un objeto literal por partícula.
+   * @param {number} x
+   * @param {number} y
+   * @param {number} vx
+   * @param {number} vy
+   * @param {number} size
+   * @param {number} life
+   * @param {string} color
+   * @param {string} [type='circle']
+   */
+  _emitParticle(x, y, vx, vy, size, life, color, type = 'circle') {
+    if (this.particles.length >= 48) return;
+    const inst = this._particlePool.length > 0 ? this._particlePool.pop() : {};
+    inst.x = x;
+    inst.y = y;
+    inst.vx = vx;
+    inst.vy = vy;
+    inst.size = size;
+    inst.maxLife = life;
+    inst.life = life;
+    inst.color = color;
+    inst.decay = 1;
+    inst.type = type;
+    this.particles.push(inst);
+  }
+
+  /**
+   * Devuelve una cadena `rgba()` cacheada por color RGB y alpha cuantizado (0-60).
+   * Evita asignar un template-literal nuevo en cada fotograma de ataque o efecto.
+   * @private
+   * @param {number} r
+   * @param {number} g
+   * @param {number} b
+   * @param {number} a
+   * @returns {string}
+   */
+  _rgba(r, g, b, a) {
+    const q = a <= 0 ? 0 : (a >= 1 ? 60 : Math.round(a * 60));
+    const key = (((r << 16) | (g << 8) | b) * 64) + q;
+    let s = this._rgbaCache.get(key);
+    if (s === undefined) {
+      s = `rgba(${r}, ${g}, ${b}, ${(q / 60).toFixed(3)})`;
+      this._rgbaCache.set(key, s);
+    }
+    return s;
+  }
+
+  /**
    * Instancia un efecto de impacto localizado y emite chispas secundarias según su tipo.
    * @param {string} type - 'slash_hit'|'parry_spark'|'aegis_nova'|'plasma_pulse'|'fire_burst'|'wood_explosion'|'shield_clash'|'earth_root'|'dash_dust'
    * @param {number} x
@@ -118,6 +170,10 @@ export class VFXRenderer {
     fx.color = options.color || '#fb923c';
     fx.angle = options.angle ?? (Math.random() * Math.PI);
     fx.isFinisher = !!options.isFinisher;
+    if (this.effects.length >= 24) {
+      this._effectPool.push(fx);
+      return;
+    }
     this.effects.push(fx);
 
     // Emitir micro-ráfaga de partículas coherente con el impacto
@@ -282,6 +338,10 @@ export class VFXRenderer {
     fx.color = color;
     fx.angle = 0;
     fx.isFinisher = false;
+    if (this.effects.length >= 12) {
+      this._effectPool.push(fx);
+      return;
+    }
     this.effects.push(fx);
   }
 
@@ -326,70 +386,60 @@ export class VFXRenderer {
       for (let i = 0; i < activeAttacks.length; i++) {
         const atk = activeAttacks[i];
         if (atk.isReflected && atk.x !== undefined) {
-          this.addParticle({
-            x: atk.x + (Math.random() * 6 - 3),
-            y: atk.y + (Math.random() * 6 - 3),
-            vx: (Math.random() - 0.5) * 25,
-            vy: (Math.random() - 0.5) * 25,
-            size: 3.5,
-            life: 0.25,
-            color: '#fde047'
-          });
+          this._emitParticle(
+            atk.x + (Math.random() * 6 - 3),
+            atk.y + (Math.random() * 6 - 3),
+            (Math.random() - 0.5) * 25,
+            (Math.random() - 0.5) * 25,
+            3.5, 0.25, '#fde047'
+          );
         } else if (atk.isBladeWave && atk.x !== undefined && Math.random() < 0.65) {
-          this.addParticle({
-            x: atk.x + (Math.random() * 12 - 6),
-            y: atk.y + (Math.random() * 12 - 6),
-            vx: 0,
-            vy: 0,
-            size: 2.8,
-            life: 0.20,
-            color: '#38bdf8'
-          });
+          this._emitParticle(
+            atk.x + (Math.random() * 12 - 6),
+            atk.y + (Math.random() * 12 - 6),
+            0, 0, 2.8, 0.20, '#38bdf8'
+          );
         } else if (atk.isMagmaZone && Math.random() < 0.35) {
           const ang = Math.random() * Math.PI * 2;
           const dist = Math.random() * (atk.radius || 70);
-          this.addParticle({
-            x: (atk.originX || 0) + Math.cos(ang) * dist,
-            y: (atk.originY || 0) + Math.sin(ang) * dist,
-            vx: (Math.random() - 0.5) * 14,
-            vy: -18 - Math.random() * 22,
-            size: 3,
-            life: 0.32,
-            color: Math.random() > 0.45 ? '#fb923c' : '#fde047'
-          });
+          this._emitParticle(
+            (atk.originX || 0) + Math.cos(ang) * dist,
+            (atk.originY || 0) + Math.sin(ang) * dist,
+            (Math.random() - 0.5) * 14,
+            -18 - Math.random() * 22,
+            3, 0.32,
+            Math.random() > 0.45 ? '#fb923c' : '#fde047'
+          );
         } else if (atk.isSingularityZone && Math.random() < 0.4) {
           const ang = Math.random() * Math.PI * 2;
           const dist = (atk.radius || 96) * 0.85;
-          this.addParticle({
-            x: (atk.originX || 0) + Math.cos(ang) * dist,
-            y: (atk.originY || 0) + Math.sin(ang) * dist,
-            vx: -Math.cos(ang) * 95,
-            vy: -Math.sin(ang) * 95,
-            size: 3,
-            life: 0.35,
-            color: Math.random() > 0.45 ? '#c084fc' : '#38bdf8'
-          });
+          this._emitParticle(
+            (atk.originX || 0) + Math.cos(ang) * dist,
+            (atk.originY || 0) + Math.sin(ang) * dist,
+            -Math.cos(ang) * 95,
+            -Math.sin(ang) * 95,
+            3, 0.35,
+            Math.random() > 0.45 ? '#c084fc' : '#38bdf8'
+          );
         } else if (atk.isPhantomStep && atk.owner && Math.random() < 0.65) {
-          this.addParticle({
-            x: atk.owner.pos.x + 16 + (Math.random() * 14 - 7),
-            y: atk.owner.pos.y + 16 + (Math.random() * 14 - 7),
-            vx: (Math.random() - 0.5) * 35,
-            vy: (Math.random() - 0.5) * 35,
-            size: 2.8,
-            life: 0.22,
-            color: '#38bdf8'
-          });
+          this._emitParticle(
+            atk.owner.pos.x + 16 + (Math.random() * 14 - 7),
+            atk.owner.pos.y + 16 + (Math.random() * 14 - 7),
+            (Math.random() - 0.5) * 35,
+            (Math.random() - 0.5) * 35,
+            2.8, 0.22, '#38bdf8'
+          );
         } else if (atk.element === 'fuego' && atk.type === 'weak' && atk.x !== undefined) {
           if (Math.random() < 0.55) {
-            this.addParticle({
-              x: atk.x + (Math.random() * 8 - 4),
-              y: atk.y + (Math.random() * 8 - 4),
-              vx: (Math.random() - 0.5) * 30,
-              vy: (Math.random() - 0.5) * 30,
-              size: Math.random() * 2.8 + 1.8,
-              life: 0.24,
-              color: Math.random() > 0.4 ? '#f97316' : '#facc15'
-            });
+            this._emitParticle(
+              atk.x + (Math.random() * 8 - 4),
+              atk.y + (Math.random() * 8 - 4),
+              (Math.random() - 0.5) * 30,
+              (Math.random() - 0.5) * 30,
+              Math.random() * 2.8 + 1.8,
+              0.24,
+              Math.random() > 0.4 ? '#f97316' : '#facc15'
+            );
           }
         }
       }
@@ -399,15 +449,13 @@ export class VFXRenderer {
       for (let i = 0; i < this.introOrbs.length; i++) {
         const orb = this.introOrbs[i];
         if (!orb || Math.random() >= 0.72) continue;
-        this.addParticle({
-          x: orb.x + (Math.random() * 6 - 3),
-          y: orb.y + (Math.random() * 6 - 3),
-          vx: (Math.random() - 0.5) * 18,
-          vy: (Math.random() - 0.5) * 18,
-          size: 3,
-          life: 0.28,
-          color: orb.color || '#fb923c'
-        });
+        this._emitParticle(
+          orb.x + (Math.random() * 6 - 3),
+          orb.y + (Math.random() * 6 - 3),
+          (Math.random() - 0.5) * 18,
+          (Math.random() - 0.5) * 18,
+          3, 0.28, orb.color || '#fb923c'
+        );
       }
     }
   }
@@ -593,18 +641,18 @@ export class VFXRenderer {
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = `rgba(234, 88, 12, ${0.18 * lifeRatio})`;
+        ctx.fillStyle = this._rgba(234, 88, 12, 0.18 * lifeRatio);
         ctx.beginPath();
         ctx.arc(cx, cy, r + pulse, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = `rgba(251, 146, 60, ${0.72 * lifeRatio})`;
+        ctx.strokeStyle = this._rgba(251, 146, 60, 0.72 * lifeRatio);
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(cx, cy, r + pulse, 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.strokeStyle = `rgba(253, 224, 71, ${0.52 * lifeRatio})`;
+        ctx.strokeStyle = this._rgba(253, 224, 71, 0.52 * lifeRatio);
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.arc(cx, cy, r * 0.66 - pulse * 0.5, 0, Math.PI * 2);
@@ -638,7 +686,7 @@ export class VFXRenderer {
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = `rgba(249, 115, 22, ${1 - progress})`;
+        ctx.strokeStyle = this._rgba(249, 115, 22, 1 - progress);
         ctx.lineWidth = 7 * (1 - progress);
         ctx.beginPath();
         ctx.arc(cx, cy, maxR * progress, 0, Math.PI * 2);
@@ -752,7 +800,7 @@ export class VFXRenderer {
         const progress = 1 - Math.max(0, atk.duration / 0.50);
 
         ctx.save();
-        ctx.strokeStyle = `rgba(34, 197, 94, ${1 - progress * 0.5})`;
+        ctx.strokeStyle = this._rgba(34, 197, 94, 1 - progress * 0.5);
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(cx, cy, radius * (0.4 + progress * 0.6), 0, Math.PI * 2);
@@ -786,13 +834,13 @@ export class VFXRenderer {
         const alpha = 1 - progress;
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = `rgba(192, 132, 252, ${alpha})`;
+        ctx.strokeStyle = this._rgba(192, 132, 252, alpha);
         ctx.lineWidth = 3.2;
         ctx.beginPath();
         ctx.arc(ox, oy, 18 + progress * 24, 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.9})`;
+        ctx.strokeStyle = this._rgba(56, 189, 248, alpha * 0.9);
         ctx.lineWidth = 2;
         for (let b = 0; b < 4; b++) {
           const ang = (atk.aimAngle || 0) + (b - 1.5) * 0.45;
@@ -813,18 +861,18 @@ export class VFXRenderer {
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = `rgba(168, 85, 247, ${0.16 * lifeRatio})`;
+        ctx.fillStyle = this._rgba(168, 85, 247, 0.16 * lifeRatio);
         ctx.beginPath();
         ctx.arc(cx, cy, r * 0.92, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = `rgba(192, 132, 252, ${0.8 * lifeRatio})`;
+        ctx.strokeStyle = this._rgba(192, 132, 252, 0.8 * lifeRatio);
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(cx, cy, r * 0.85, spin, spin + Math.PI * 1.45);
         ctx.stroke();
 
-        ctx.strokeStyle = `rgba(56, 189, 248, ${0.75 * lifeRatio})`;
+        ctx.strokeStyle = this._rgba(56, 189, 248, 0.75 * lifeRatio);
         ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.arc(cx, cy, r * 0.52, -spin * 1.4, -spin * 1.4 + Math.PI * 1.4);
@@ -946,7 +994,7 @@ export class VFXRenderer {
       ctx.rotate(baseAngle);
 
       const reach = 18 + progress * 32;
-      ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.85})`;
+      ctx.strokeStyle = this._rgba(56, 189, 248, alpha * 0.85);
       ctx.lineWidth = 9 * (1 - progress * 0.4);
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -954,7 +1002,7 @@ export class VFXRenderer {
       ctx.lineTo(reach, 0);
       ctx.stroke();
 
-      ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+      ctx.strokeStyle = this._rgba(255, 255, 255, alpha);
       ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.moveTo(8, 0);
@@ -962,7 +1010,7 @@ export class VFXRenderer {
       ctx.stroke();
 
       // Anillo de compresión sónica
-      ctx.strokeStyle = `rgba(250, 204, 21, ${alpha * 0.7})`;
+      ctx.strokeStyle = this._rgba(250, 204, 21, alpha * 0.7);
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.ellipse(16, 0, 5, 14 * (0.6 + progress * 0.5), 0, 0, Math.PI * 2);
@@ -978,20 +1026,20 @@ export class VFXRenderer {
       const rOuter = 44 + progress * 24;
       const rInner = 30 + progress * 16;
 
-      ctx.strokeStyle = `rgba(250, 204, 21, ${alpha * 0.72})`;
+      ctx.strokeStyle = this._rgba(250, 204, 21, alpha * 0.72);
       ctx.lineWidth = 14 * (1 - progress * 0.25);
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.arc(ox, oy, rOuter, spin, spin + Math.PI * 1.82);
       ctx.stroke();
 
-      ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.78})`;
+      ctx.strokeStyle = this._rgba(56, 189, 248, alpha * 0.78);
       ctx.lineWidth = 6;
       ctx.beginPath();
       ctx.arc(ox, oy, rInner, -spin, -spin + Math.PI * 1.65);
       ctx.stroke();
 
-      ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+      ctx.strokeStyle = this._rgba(255, 255, 255, alpha);
       ctx.lineWidth = 3.8;
       ctx.beginPath();
       ctx.arc(ox, oy, rOuter + 1, spin, spin + Math.PI * 1.82);
@@ -1024,10 +1072,10 @@ export class VFXRenderer {
 
     // 1. Estela exterior coloreada según golpe del combo
     const outerColor = isFinisher
-      ? `rgba(250, 204, 21, ${alpha * 0.65})`
+      ? this._rgba(250, 204, 21, alpha * 0.65)
       : step === 2
-        ? `rgba(56, 189, 248, ${alpha * 0.58})`
-        : `rgba(224, 242, 254, ${alpha * 0.50})`;
+        ? this._rgba(56, 189, 248, alpha * 0.58)
+        : this._rgba(224, 242, 254, alpha * 0.50);
 
     ctx.strokeStyle = outerColor;
     ctx.lineWidth = isFinisher ? 14 : 10;
@@ -1038,8 +1086,8 @@ export class VFXRenderer {
 
     // 2. Filo incandescente de acero puro
     ctx.strokeStyle = atk.isPerfectTempo || isFinisher
-      ? `rgba(254, 249, 195, ${alpha})`
-      : `rgba(255, 255, 255, ${alpha * 0.96})`;
+      ? this._rgba(254, 249, 195, alpha)
+      : this._rgba(255, 255, 255, alpha * 0.96);
     ctx.lineWidth = isFinisher ? 4.5 : 3.5;
     ctx.beginPath();
     ctx.arc(ox, oy, radius + 1, startAngle, endAngle);
@@ -1049,7 +1097,7 @@ export class VFXRenderer {
     const activeTipAngle = dir >= 0 ? endAngle : startAngle;
     const tipX = ox + Math.cos(activeTipAngle) * (radius + 1);
     const tipY = oy + Math.sin(activeTipAngle) * (radius + 1);
-    ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+    ctx.fillStyle = this._rgba(255, 255, 255, alpha);
     ctx.beginPath();
     ctx.arc(tipX, tipY, isFinisher ? 5.5 : 3.8, 0, Math.PI * 2);
     ctx.fill();
@@ -1118,7 +1166,7 @@ export class VFXRenderer {
       ctx.translate(fx.x, fx.y);
       ctx.rotate(fx.angle);
       const len = fx.radius * (0.6 + progress * 0.8);
-      ctx.strokeStyle = fx.isFinisher ? `rgba(253, 224, 71, ${alpha})` : `rgba(255, 255, 255, ${alpha})`;
+      ctx.strokeStyle = fx.isFinisher ? this._rgba(253, 224, 71, alpha) : this._rgba(255, 255, 255, alpha);
       ctx.lineWidth = (fx.isFinisher ? 4 : 2.8) * alpha;
       ctx.beginPath();
       ctx.moveTo(-len, 0);
@@ -1127,7 +1175,7 @@ export class VFXRenderer {
       ctx.lineTo(0, len * 0.45);
       ctx.stroke();
     } else if (fx.type === 'parry_spark') {
-      ctx.strokeStyle = `rgba(250, 204, 21, ${alpha})`;
+      ctx.strokeStyle = this._rgba(250, 204, 21, alpha);
       ctx.lineWidth = 3 * alpha;
       const r = fx.radius * (0.25 + progress * 0.85);
       ctx.beginPath();
@@ -1143,67 +1191,67 @@ export class VFXRenderer {
       ctx.lineTo(fx.x, fx.y + sLen);
       ctx.stroke();
     } else if (fx.type === 'wood_explosion') {
-      ctx.strokeStyle = `rgba(251, 146, 60, ${alpha})`;
+      ctx.strokeStyle = this._rgba(251, 146, 60, alpha);
       ctx.lineWidth = 5 * alpha;
       ctx.beginPath();
       ctx.arc(fx.x, fx.y, fx.radius * progress, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = `rgba(74, 222, 128, ${alpha * 0.45})`;
+      ctx.fillStyle = this._rgba(74, 222, 128, alpha * 0.45);
       ctx.beginPath();
       ctx.arc(fx.x, fx.y, fx.radius * Math.sin(progress * Math.PI) * 0.75, 0, Math.PI * 2);
       ctx.fill();
     } else if (fx.type === 'shield_clash') {
-      ctx.strokeStyle = `rgba(147, 197, 253, ${alpha})`;
+      ctx.strokeStyle = this._rgba(147, 197, 253, alpha);
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(fx.x, fx.y, fx.radius * progress, 0, Math.PI * 2);
       ctx.stroke();
     } else if (fx.type === 'earth_root') {
-      ctx.strokeStyle = `rgba(74, 222, 128, ${alpha * 0.8})`;
+      ctx.strokeStyle = this._rgba(74, 222, 128, alpha * 0.8);
       ctx.lineWidth = 3 * alpha;
       ctx.beginPath();
       ctx.arc(fx.x, fx.y, fx.radius * progress, 0, Math.PI * 2);
       ctx.stroke();
     } else if (fx.type === 'fire_burst') {
-      ctx.fillStyle = `rgba(249, 115, 22, ${alpha * 0.7})`;
+      ctx.fillStyle = this._rgba(249, 115, 22, alpha * 0.7);
       ctx.beginPath();
       ctx.arc(fx.x, fx.y, fx.radius * Math.sin(progress * Math.PI), 0, Math.PI * 2);
       ctx.fill();
     } else if (fx.type === 'aegis_nova') {
       const r = fx.radius * (0.28 + progress * 0.78);
-      ctx.strokeStyle = `rgba(250, 204, 21, ${alpha * 0.92})`;
+      ctx.strokeStyle = this._rgba(250, 204, 21, alpha * 0.92);
       ctx.lineWidth = 5 * alpha;
       ctx.beginPath();
       ctx.arc(fx.x, fx.y, r, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.75})`;
+      ctx.strokeStyle = this._rgba(56, 189, 248, alpha * 0.75);
       ctx.lineWidth = 2.5 * alpha;
       ctx.beginPath();
       ctx.arc(fx.x, fx.y, r * 0.72, 0, Math.PI * 2);
       ctx.stroke();
     } else if (fx.type === 'plasma_pulse') {
       const r = fx.radius * (0.25 + progress * 0.80);
-      ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.95})`;
+      ctx.strokeStyle = this._rgba(56, 189, 248, alpha * 0.95);
       ctx.lineWidth = 4.2 * alpha;
       ctx.beginPath();
       ctx.arc(fx.x, fx.y, r, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = `rgba(186, 230, 253, ${alpha * 0.28})`;
+      ctx.fillStyle = this._rgba(186, 230, 253, alpha * 0.28);
       ctx.beginPath();
       ctx.arc(fx.x, fx.y, r * 0.65, 0, Math.PI * 2);
       ctx.fill();
     } else if (fx.type === 'ether_arc' || fx.type === 'ether_burst') {
       const r = fx.radius * (0.3 + progress * 0.78);
-      ctx.strokeStyle = `rgba(192, 132, 252, ${alpha * 0.95})`;
+      ctx.strokeStyle = this._rgba(192, 132, 252, alpha * 0.95);
       ctx.lineWidth = (fx.type === 'ether_burst' ? 4.5 : 2.8) * alpha;
       ctx.beginPath();
       ctx.arc(fx.x, fx.y, r, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.8})`;
+      ctx.strokeStyle = this._rgba(56, 189, 248, alpha * 0.8);
       ctx.lineWidth = 2 * alpha;
       ctx.beginPath();
       ctx.moveTo(fx.x - r * 0.7, fx.y);
@@ -1283,9 +1331,9 @@ export class VFXRenderer {
       const progress = player.healTimer / 0.85;
       const alpha = Math.sin(progress * Math.PI);
 
-      ctx.strokeStyle = `rgba(74, 222, 128, ${alpha * 0.85})`;
+      ctx.strokeStyle = this._rgba(74, 222, 128, alpha * 0.85);
       ctx.lineWidth = 3;
-      ctx.fillStyle = `rgba(34, 197, 94, ${alpha * 0.25})`;
+      ctx.fillStyle = this._rgba(34, 197, 94, alpha * 0.25);
       ctx.beginPath();
       ctx.ellipse(cx, cy + 12, 22, 10, 0, 0, Math.PI * 2);
       ctx.fill();

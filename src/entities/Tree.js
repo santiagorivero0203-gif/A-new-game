@@ -24,8 +24,8 @@ export class Tree extends Entity {
     this.sprite = isCfg ? (spriteOrConfig.sprite || null) : spriteOrConfig;
     this.biome = isCfg ? (spriteOrConfig.biome || 'cave_exit_intro') : 'cave_exit_intro';
     this.variant = isCfg && typeof spriteOrConfig.variant === 'number'
-      ? spriteOrConfig.variant
-      : (Math.abs(Math.round(x / 32) + Math.round(y / 32)) & 1);
+      ? (spriteOrConfig.variant & 3)
+      : (Math.abs(Math.round(x / 32) + Math.round(y / 32) * 3) & 3);
     this._windSeed = ((Math.abs(x) * 0.037) + (Math.abs(y) * 0.023)) % (Math.PI * 2);
 
     this.tags.push('solid');
@@ -67,26 +67,29 @@ export class Tree extends Entity {
   }
 
   /**
-   * Encola en segundo plano el horneado de tronco y copa antes de que el árbol entre en cámara.
+   * Encola en segundo plano el horneado de tronco, trasfondo de copa y copa frontal antes de entrar en cámara.
    */
   warmSprites() {
     if (this.sprite) return;
     const biome = this.biome;
     const variant = this.variant;
     CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTreeTrunkSprite(biome, variant), true);
+    CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTreeCanopyBackSprite(biome, variant), true);
     CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTreeCanopySprite(biome, variant), true);
   }
 
   /**
-   * Renderiza el árbol con tronco estático y copa oscilando suavemente al viento del bioma.
+   * Renderiza el árbol con tronco anclado, trasfondo de ramas y copa superior con desfase de fase al viento.
    * @param {CanvasRenderingContext2D} ctx
    */
   draw(ctx) {
     const x = Math.round(this.pos.x);
     const y = Math.round(this.pos.y);
-    const t = (typeof performance !== 'undefined' ? performance.now() : 0) * 0.001 + this._windSeed;
-    const swayX = Math.round(Math.sin(t * 1.45) * 1.7);
-    const swayY = Math.round(Math.cos(t * 2.15) * 0.6);
+    const t = CelSpriteAtlas.renderClockSec + this._windSeed;
+    const backSwayX = Math.round(Math.sin(t * 1.15) * 1.15);
+    const backSwayY = Math.round(Math.cos(t * 1.6) * 0.4);
+    const frontSwayX = Math.round(Math.sin((t - 0.55) * 1.15 + Math.sin(t * 2.3) * 0.35) * 2.1);
+    const frontSwayY = Math.round(Math.cos((t - 0.4) * 1.85) * 0.8);
 
     if (this.sprite) {
       ctx.drawImage(this.sprite, x, y, this.width, this.height);
@@ -94,20 +97,23 @@ export class Tree extends Entity {
     }
 
     const trunk = CelSpriteAtlas.getTreeTrunkSprite(this.biome, this.variant);
-    const canopy = CelSpriteAtlas.getTreeCanopySprite(this.biome, this.variant);
+    const backCanopy = CelSpriteAtlas.getTreeCanopyBackSprite(this.biome, this.variant);
+    const frontCanopy = CelSpriteAtlas.getTreeCanopySprite(this.biome, this.variant);
     if (trunk) ctx.drawImage(trunk, x, y, this.width, this.height);
-    if (canopy) ctx.drawImage(canopy, x + swayX, y + swayY, this.width, this.height);
+    if (backCanopy) ctx.drawImage(backCanopy, x + backSwayX, y + backSwayY, this.width, this.height);
+    if (frontCanopy) ctx.drawImage(frontCanopy, x + frontSwayX, y + frontSwayY, this.width, this.height);
 
-    // Partícula viva ocasional desprendiéndose suavemente desde la copa
+    // Partícula viva ocasional desprendiéndose suavemente según especie y bioma
+    const v = this.variant & 3;
     const dropCycle = (t * 0.34) % 1;
     const dropColor = this.biome === 'ash_caldera'
-      ? '#fb923c'
+      ? (v === 1 ? '#fde047' : '#fb923c')
       : this.biome === 'marsh_of_spores'
-        ? '#5eead4'
+        ? (v === 1 ? '#e879f9' : '#5eead4')
         : this.biome === 'astral_citadel'
-          ? '#e879f9'
-          : (this.variant === 1 ? '#fbbf24' : '#94db4f');
-    const px = Math.round(x + 28 + Math.sin(dropCycle * 6.28 + this._windSeed) * 11);
+          ? (v === 1 ? '#38bdf8' : '#e879f9')
+          : (v === 1 ? '#fbbf24' : v === 2 ? '#34d399' : v === 3 ? '#fda4af' : '#94db4f');
+    const px = Math.round(x + 28 + Math.sin(dropCycle * 6.28 + this._windSeed) * 12);
     const py = Math.round(y + 42 + dropCycle * 44);
     ctx.fillStyle = dropColor;
     ctx.globalAlpha = 0.72 * (1 - dropCycle);

@@ -82,15 +82,14 @@ export class House extends Entity {
   draw(ctx) {
     const x = Math.round(this.pos.x);
     const y = Math.round(this.pos.y);
-    const nowSec = (typeof performance !== 'undefined' ? performance.now() : 0) * 0.001;
-    const t = nowSec + this._phase;
+    const t = CelSpriteAtlas.renderClockSec + this._phase;
 
     const img = this.sprite || CelSpriteAtlas.getHouseSprite(this.biome, this.buildingType);
     if (img) {
       ctx.drawImage(img, x, y, this.width, this.height);
     }
 
-    // 1. Calidez pulsante en ventanas y cristales interiores (Zero-GC hex + globalAlpha)
+    // 1. Calidez pulsante en ventanas y buhardillas (Zero-GC hex + globalAlpha)
     const winAlpha = 0.14 + Math.sin(t * 2.6) * 0.08;
     ctx.fillStyle = this.biome === 'marsh_of_spores'
       ? '#5eead4'
@@ -99,16 +98,23 @@ export class House extends Entity {
         : '#fde047';
     ctx.globalAlpha = winAlpha;
     if (this.buildingType === 'civic') {
-      ctx.fillRect(x + 42, y + 84, 18, 18);
-      ctx.fillRect(x + 108, y + 84, 18, 18);
+      ctx.fillRect(x + 38, y + 90, 18, 18);
+      ctx.fillRect(x + 112, y + 90, 18, 18);
+    } else if (this.buildingType === 'forge') {
+      ctx.fillRect(x + 76, y + 90, 24, 18);
     } else {
-      ctx.fillRect(x + 98, y + 84, 26, 20);
+      ctx.fillRect(x + 98, y + 90, 28, 18);
+      if (this.buildingType === 'cottage') {
+        ctx.fillRect(x + 78, y + 44, 12, 10);
+      } else if (this.buildingType === 'alchemist') {
+        ctx.fillRect(x + 75, y + 38, 18, 14);
+      }
     }
 
-    // 2. Volutas de humo o vapor alquímico desde chimeneas / torres
+    // 2. Volutas de humo o vapor alquímico desde chimeneas integradas
     if (this.buildingType === 'cottage' || this.buildingType === 'forge' || this.buildingType === 'alchemist') {
-      const chimX = this.buildingType === 'forge' ? x + 123 : this.buildingType === 'alchemist' ? x + 126 : x + 121;
-      const chimY = this.buildingType === 'forge' ? y + 7 : this.buildingType === 'alchemist' ? y + 9 : y + 10;
+      const chimX = this.buildingType === 'forge' ? x + 130 : this.buildingType === 'alchemist' ? x + 127 : x + 125;
+      const chimY = this.buildingType === 'forge' ? y + 4 : this.buildingType === 'alchemist' ? y + 7 : y + 6;
       for (let i = 0; i < 3; i++) {
         const cycle = (t * 0.55 + i * 0.33) % 1;
         const px = Math.round(chimX + Math.sin(cycle * 6.28 + i) * 3.2);
@@ -129,11 +135,14 @@ export class House extends Entity {
       const sparkOn = Math.floor(t * 5) % 2 === 0;
       ctx.globalAlpha = 1;
       ctx.fillStyle = sparkOn ? '#fde047' : '#f97316';
-      ctx.fillRect(x + 123, y + 10, 8, 3);
+      ctx.fillRect(x + 124, y + 11, 14, 3);
+      ctx.globalAlpha = 0.22 + Math.sin(t * 4.2) * 0.1;
+      ctx.fillStyle = '#fb923c';
+      ctx.fillRect(x + 122, y + 104, 22, 24);
       for (let s = 0; s < 2; s++) {
         const sc = (t * 1.4 + s * 0.5) % 1;
-        const sx = Math.round(x + 135 + Math.cos(s * 2 + sc * 3) * 7 * sc);
-        const sy = Math.round(y + 112 - sc * 11);
+        const sx = Math.round(x + 133 + Math.cos(s * 2 + sc * 3) * 7 * sc);
+        const sy = Math.round(y + 122 - sc * 14);
         ctx.globalAlpha = 1 - sc;
         ctx.fillStyle = '#fde047';
         ctx.fillRect(sx, sy, 2, 2);
@@ -154,20 +163,20 @@ export class House extends Entity {
           : this.biome === 'astral_citadel' ? '#a855f7' : '#b45309';
       ctx.globalAlpha = 1;
       ctx.fillStyle = bannerColor;
-      ctx.fillRect(x + 30 + wave, y + 72, 6, 16);
-      ctx.fillRect(x + 132 + wave, y + 72, 6, 16);
+      ctx.fillRect(x + 25 + wave, y + 77, 6, 16);
+      ctx.fillRect(x + 137 + wave, y + 77, 6, 16);
       ctx.fillStyle = '#fde047';
-      ctx.fillRect(x + 31 + wave, y + 86, 4, 2);
-      ctx.fillRect(x + 133 + wave, y + 86, 4, 2);
+      ctx.fillRect(x + 26 + wave, y + 91, 4, 2);
+      ctx.fillRect(x + 138 + wave, y + 91, 4, 2);
     }
 
     if (this.biome === 'astral_citadel') {
       const floatY = Math.round(Math.sin(t * 2.4) * 2.2);
       ctx.globalAlpha = 1;
       ctx.fillStyle = '#e879f9';
-      ctx.fillRect(x + 82, y + 8 + floatY, 4, 7);
+      ctx.fillRect(x + 82, y + 5 + floatY, 4, 7);
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(x + 83, y + 10 + floatY, 2, 3);
+      ctx.fillRect(x + 83, y + 7 + floatY, 2, 3);
     }
 
     ctx.globalAlpha = 1;

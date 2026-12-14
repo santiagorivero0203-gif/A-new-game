@@ -1,15 +1,14 @@
 /**
  * @module EditorRenderer
  * @description Motor de renderizado bajo demanda para el lienzo de la Forja de Mundos.
- * Dibuja con paridad exacta al motor de juego (`Tilemap`, `CelSpriteAtlas`, `ProceduralAssets`,
+ * Dibuja con paridad exacta al motor de juego (`Tilemap`, `CelSpriteAtlas`,
  * `EntityFootprints` y `computePerimeterTrees`), incluyendo previsualización de brochas,
  * selección top-left y asas de redimensionado para zonas AABB.
  * @author Be a Legend Team
- * @version 1.0.0
+ * @version 1.1.0
  */
 
 import { CelSpriteAtlas } from '../render/CelSpriteAtlas.js';
-import { ProceduralAssets } from '../core/ProceduralAssets.js';
 import { computePerimeterTrees } from '../data/LevelSchema.js';
 import { getObjectBounds } from '../data/EntityFootprints.js';
 import { InteractableProp } from '../entities/InteractableProp.js';
@@ -101,6 +100,7 @@ export class EditorRenderer {
     } = state;
 
     this._onAsyncAssetLoaded = onAsyncAssetLoaded || null;
+    this._lastDraftBiome = draft.biome || 'cave_exit_intro';
 
     const width = canvas.width;
     const height = canvas.height;
@@ -175,23 +175,39 @@ export class EditorRenderer {
     }
 
     // 5. Árboles del Perímetro Automático (atenuados para distinguir de los manuales)
-    const treeSprite = ProceduralAssets.getSharedCanvas('tree_sprite');
+    const biome = draft.biome || 'cave_exit_intro';
     const perimeterTrees = this._getPerimeterTrees(draft);
-    if (perimeterTrees.length > 0 && treeSprite) {
+    if (perimeterTrees.length > 0) {
       ctx.save();
       ctx.globalAlpha = 0.48;
-      for (const pt of perimeterTrees) {
-        ctx.drawImage(treeSprite, pt.x, pt.y, 84, 98);
+      for (let pi = 0; pi < perimeterTrees.length; pi++) {
+        const pt = perimeterTrees[pi];
+        const pv = (pi * 3 + Math.abs(Math.round(pt.x / 64) + Math.round(pt.y / 64))) & 3;
+        const pTrunk = CelSpriteAtlas.getTreeTrunkSprite(biome, pv);
+        const pBack = CelSpriteAtlas.getTreeCanopyBackSprite(biome, pv);
+        const pFront = CelSpriteAtlas.getTreeCanopySprite(biome, pv);
+        if (pTrunk) ctx.drawImage(pTrunk, pt.x, pt.y, 84, 98);
+        if (pBack) ctx.drawImage(pBack, pt.x, pt.y, 84, 98);
+        if (pFront) ctx.drawImage(pFront, pt.x, pt.y, 84, 98);
       }
       ctx.restore();
     }
 
     // 6. Estructuras manuales (Árboles 84x98 y Arbustos 48x44 en coordenadas top-left del motor)
-    for (const t of draft.clearingTrees) {
-      if (treeSprite) ctx.drawImage(treeSprite, t.x, t.y, 84, 98);
+    for (let ti = 0; ti < draft.clearingTrees.length; ti++) {
+      const t = draft.clearingTrees[ti];
+      const tv = typeof t.variant === 'number' ? (t.variant & 3) : ((ti * 3 + Math.abs(Math.round(t.x / 32))) & 3);
+      const tTrunk = CelSpriteAtlas.getTreeTrunkSprite(biome, tv);
+      const tBack = CelSpriteAtlas.getTreeCanopyBackSprite(biome, tv);
+      const tFront = CelSpriteAtlas.getTreeCanopySprite(biome, tv);
+      if (tTrunk) ctx.drawImage(tTrunk, t.x, t.y, 84, 98);
+      if (tBack) ctx.drawImage(tBack, t.x, t.y, 84, 98);
+      if (tFront) ctx.drawImage(tFront, t.x, t.y, 84, 98);
     }
-    const bushSprite = ProceduralAssets.getSharedCanvas('bush_sprite');
-    for (const f of draft.foliage) {
+    for (let fi = 0; fi < draft.foliage.length; fi++) {
+      const f = draft.foliage[fi];
+      const bv = Math.abs(Math.round(f.x / 32) + Math.round(f.y / 32) * 3) % 3;
+      const bushSprite = CelSpriteAtlas.getBiomeBushSprite(biome, bv);
       if (bushSprite) ctx.drawImage(bushSprite, f.x, f.y, 48, 44);
     }
 
@@ -344,8 +360,8 @@ export class EditorRenderer {
   _renderEntity(ctx, ent) {
     const { type, x, y } = ent;
     if (type === 'house') {
-      const houseSprite = ProceduralAssets.getSharedCanvas('house_sprite');
-      if (houseSprite) ctx.drawImage(houseSprite, x, y, 160, 144);
+      const houseSprite = CelSpriteAtlas.getHouseSprite(this._lastDraftBiome || 'cave_exit_intro', ent.buildingType || 'cottage');
+      if (houseSprite) ctx.drawImage(houseSprite, x, y, 168, 152);
     } else if (type === 'npc') {
       const sprite = CelSpriteAtlas.getNPCSprite(ent.variant || 'tarak');
       if (sprite) ctx.drawImage(sprite, x - 4, y - 9);

@@ -21,12 +21,12 @@ graph TD
 | Capa | Directorio | Archivos Clave | Responsabilidad Primaria |
 | :--- | :--- | :--- | :--- |
 | **1. Orquestador** | `src/` | `main.js` | Ciclo de vida principal, instanciación de subsistemas, construcción de `gameContext`, enrutamiento de inputs y cambios de escena. |
-| **2. Core** | `src/core/` | `Engine.js`, `InputManager.js`, `StateManager.js`, `AudioManager.js`, `ResourceManager.js`, `ObjectPool.js` | Loop `requestAnimationFrame`, HitStop, entradas teclado/ratón/touch, bus reactivo, síntesis Web Audio y precarga de assets. |
+| **2. Core** | `src/core/` | `Engine.js`, `InputManager.js`, `StateManager.js`, `AudioManager.js`, `ResourceManager.js` | Loop `requestAnimationFrame` resiliente, HitStop, entradas híbridas auto-conmutables teclado/ratón/touch, bus reactivo, síntesis Web Audio y carga de assets. |
 | **3. Entidades** | `src/entities/` | `Entity.js`, `EntityManager.js`, `Player.js`, `Enemy.js`, `NPC.js`, `InteractableProp.js`, `House.js`, `Tree.js` | Objetos interactivos en el mundo con física en los pies, FSMs y etiquetas. |
 | **4. Sistemas** | `src/systems/` | `CombatManager.js`, `PhysicsSystem.js`, `InteractionSystem.js`, `SkillTreeManager.js`, `EquipmentManager.js`, `WaveManager.js` | Lógica transversal pura: colisión AABB continua, cálculo de daño/parries/sinergias, radio de interacción `[E]`, árboles de progresión y oleadas. |
 | **5. Habilidades** | `src/combat/` | `Ability.js`, `FireAbility.js`, `KineticAbility.js`, `EarthAbility.js` | Factorías de ataques elementales que instancian descriptores de ataque en `CombatManager`. |
 | **6. Mundo** | `src/world/` | `LevelLoader.js`, `Tilemap.js`, `FoliageSystem.js` | Generación e instanciación de entidades desde JSON, pre-renderizado estático de suelo y arbustos con física de resorte. |
-| **7. Render** | `src/render/` | `Renderer.js`, `Camera.js`, `CelSpriteAtlas.js`, `LightManager.js`, `VFXRenderer.js`, `AnimationController.js` | Y-Sorting por base de pies, Frustum Culling, cámara lerp con screen shake, horneado Cel-Shading 2D y partículas. |
+| **7. Render** | `src/render/` | `Renderer.js`, `Camera.js`, `CelSpriteAtlas.js`, `LightManager.js`, `VFXRenderer.js`, `PerfOverlay.js` | Y-Sorting por base de pies, Frustum Culling, cámara lerp con paridad PC/móvil (`<= 520x292` apaisado), horneado Cel-Shading 2D en 2 colas y clima Zero-GC. |
 | **8. UI & Escenas** | `src/ui/`, `src/cinematics/` | `UIManager.js`, `ui.css`, `CinematicManager.js` | DOM Overlay libre de reflows con dirty-checking, HUD responsivo y secuencias cinemáticas. |
 | **9. Datos** | `src/data/` | `weapons.js`, `shields.js`, `PlayerStats.js`, `assets.json`, `levels/*.json` | Catálogos data-driven desacoplados del código fuente de simulación. |
 
@@ -78,8 +78,8 @@ En un Action-RPG a 60/120 FPS, instanciar objetos en bucles críticos genera ca�
    `EntityManager.getEntities()` mantiene un buffer persistente que excluye colisionadores invisibles (`terrain_barrier`) mediante `_bufferDirty`, y precalcula `e._sortY` en $O(N)$ antes de ordenar para reducir comparaciones en `.sort()`.
 4. **Caché de Sólidos e Invalidation:**
    `EntityManager.getSolids()` mantiene un arreglo `this._solidsCache`. Solo se recalcula cuando se agrega, remueve o destruye una entidad (`this._solidsCache = null`).
-5. **Pasada de Suelo Pre-Entidades y Sprites Pre-horneados:**
-   `Renderer.drawEnemyGroundDecals()` dibuja los conos de visión enemigos en la capa del suelo con *Frustum Culling* antes de las sombras de dosel y de los cuerpos Y-Sort, evitando solapamientos sobre arbustos y personajes. Cada entidad dibuja su propia sombra pixel-art sin duplicación genérica y `CelSpriteAtlas.prewarm()` pre-hornea todos los sprites de los 4 biomas al iniciar.
+5. **Pasada de Suelo Pre-Entidades, Reloj Compartido Zero-DOM y Sprites Pre-horneados:**
+   `Renderer.drawEnemyGroundDecals()` dibuja los conos de visión enemigos en la capa del suelo con *Frustum Culling* antes de las sombras de dosel y de los cuerpos Y-Sort. `CelSpriteAtlas` centraliza `renderClockSec` (pausa orgánica sin invocar `performance.now()` en `Tree`/`House`/`FoliageProp`) e `isTouchMode` (evita consultas DOM `classList.contains` por frame en `NPC`/`InteractableProp`), y `ChunkManager` reutiliza `_unmountKeysBuf` junto a `_refreshCachedLevelWaypoints()` en `main.js`.
 6. **Pools de Objetos Dedicados:**
    * Las estelas fantasma del dash del jugador usan `_ghostPool` con técnica *swap-and-pop*.
    * Las partículas de `VFXRenderer` se extraen de pools preinicializados.

@@ -453,6 +453,7 @@ export class Enemy extends Entity {
    */
   shatterMetalArmor(context) {
     this.hasMetalArmor = false;
+    this._initialMetalArmor = false;
     this.tags = this.tags.filter((t) => t !== 'metal_armor');
     this.activeEffects.delete('metal_armor');
     this.applyEffect('armor_break', 4.5);
@@ -480,6 +481,7 @@ export class Enemy extends Entity {
    */
   burnWoodenShield(context) {
     this.hasWoodenShield = false;
+    this._initialWoodenShield = false;
     this.tags = this.tags.filter(t => t !== 'wooden_shield');
     this.activeEffects.delete('wooden_shield');
     this.applyEffect('staggered', 2.4);
@@ -498,7 +500,8 @@ export class Enemy extends Entity {
     if (this.isDead) return;
 
     this._lastHitAttack = attack || null;
-    this.health = Math.max(0, this.health - amount);
+    const safeAmount = Number.isFinite(amount) ? amount : 0;
+    this.health = Math.max(0, this.health - safeAmount);
     this.hurtTimer = 0.20;
     this.scaleX = 1.28;
     this.scaleY = 0.76;
@@ -1097,22 +1100,33 @@ export class Enemy extends Entity {
     this._hasGrantedKillEssence = Boolean(state.grantedKillEssence);
     this._parryEssenceGranted = Boolean(state.parryEssenceGranted);
 
-    if (typeof state.hasWoodenShield === 'boolean' && state.hasWoodenShield !== this.hasWoodenShield) {
-      this.hasWoodenShield = state.hasWoodenShield;
-      if (!this.hasWoodenShield) {
-        this.tags = this.tags.filter((t) => t !== 'wooden_shield');
+    if (typeof state.hasWoodenShield === 'boolean') {
+      this._initialWoodenShield = state.hasWoodenShield;
+      if (state.hasWoodenShield !== this.hasWoodenShield) {
+        this.hasWoodenShield = state.hasWoodenShield;
+        if (!this.hasWoodenShield) {
+          this.tags = this.tags.filter((t) => t !== 'wooden_shield');
+        }
       }
     }
 
-    if (typeof state.hasMetalArmor === 'boolean' && state.hasMetalArmor !== this.hasMetalArmor) {
-      this.hasMetalArmor = state.hasMetalArmor;
-      if (!this.hasMetalArmor) {
-        this.tags = this.tags.filter((t) => t !== 'metal_armor');
+    if (typeof state.hasMetalArmor === 'boolean') {
+      this._initialMetalArmor = state.hasMetalArmor;
+      if (state.hasMetalArmor !== this.hasMetalArmor) {
+        this.hasMetalArmor = state.hasMetalArmor;
+        if (!this.hasMetalArmor) {
+          this.tags = this.tags.filter((t) => t !== 'metal_armor');
+        }
       }
     }
 
     if (typeof state.phase === 'number' && state.phase >= 2) {
       this.phase = state.phase;
+      // Reaplicar la cadencia acelerada de Fase II al remontar el chunk
+      this.config = {
+        ...this.config,
+        cooldownTime: Math.max(0.75, (this.config.cooldownTime || 1.4) * (this.isBoss ? 0.78 : 0.85))
+      };
     }
 
     if (state.isDead) {
@@ -1194,6 +1208,11 @@ export class Enemy extends Entity {
       }
       this._lastPlayerDistSq = Infinity;
       this.suspicion = 0;
+      // Enemigos sin reaparición (jefes/minibosses) no deben mantener el temporizador activo.
+      if (this.noRespawn || this.hasTag('no_respawn')) {
+        this.respawnTimer = 0;
+        return;
+      }
       this.respawnTimer -= dt;
       if (this.respawnTimer <= 0) {
         this.isDead = false;

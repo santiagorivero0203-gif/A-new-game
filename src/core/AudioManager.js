@@ -48,6 +48,7 @@ export class AudioManager {
     this._ambienceGain = null;
     this._userGestureUnlocked = false;
     this._maxFilterFreq = 20000;
+    this._voiceCount = 0;
 
     this._loadPreferences();
     this._bindUnlockEvents();
@@ -202,7 +203,9 @@ export class AudioManager {
     if (!this.ctx) return false;
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
-      return Boolean(this._userGestureUnlocked);
+      // No programar SFX mientras el contexto está suspendido: se acumularían en currentTime
+      // y estallarían todos a la vez al reanudar.
+      return false;
     }
     return this.ctx.state === 'running';
   }
@@ -233,6 +236,8 @@ export class AudioManager {
    */
   _playNoiseBurst({ duration = 0.12, filterType = 'bandpass', freqStart = 1200, freqEnd = 400, q = 1.5, gain = 0.25, delay = 0 }) {
     if (!this._canPlay() || !this.noiseBuffer) return;
+    if ((this._voiceCount || 0) >= 28) return;
+    this._voiceCount = (this._voiceCount || 0) + 1;
     const now = this.ctx.currentTime + delay;
 
     const src = this.ctx.createBufferSource();
@@ -253,6 +258,11 @@ export class AudioManager {
     filter.connect(env);
     env.connect(this.masterGain);
 
+    src.onended = () => {
+      try { src.disconnect(); filter.disconnect(); env.disconnect(); } catch (_) {}
+      this._voiceCount = Math.max(0, (this._voiceCount || 0) - 1);
+    };
+
     src.start(now);
     src.stop(now + duration + 0.02);
   }
@@ -263,6 +273,8 @@ export class AudioManager {
    */
   _playTone({ type = 'triangle', freqStart = 440, freqEnd = 220, duration = 0.12, gain = 0.2, delay = 0 }) {
     if (!this._canPlay()) return;
+    if ((this._voiceCount || 0) >= 28) return;
+    this._voiceCount = (this._voiceCount || 0) + 1;
     const now = this.ctx.currentTime + delay;
 
     const osc = this.ctx.createOscillator();
@@ -277,6 +289,11 @@ export class AudioManager {
 
     osc.connect(env);
     env.connect(this.masterGain);
+
+    osc.onended = () => {
+      try { osc.disconnect(); env.disconnect(); } catch (_) {}
+      this._voiceCount = Math.max(0, (this._voiceCount || 0) - 1);
+    };
 
     osc.start(now);
     osc.stop(now + duration + 0.02);
@@ -787,37 +804,6 @@ export class AudioManager {
         chime.start(now + 0.08 + idx * 0.04);
         chime.stop(now + 0.98);
       });
-    } catch (_) {}
-  }
-
-  /**
-   * Rugido armónico grave al iniciar el duelo contra un Mini-Jefe o Guardián Regional.
-   * @param {string} [element='plantas']
-   */
-  playBossIntroRoar(element = 'plantas') {
-    if (!this.ctx) this.init();
-    if (!this.ctx || !this.masterGain || this.muted) return;
-    try {
-      const now = this.ctx.currentTime;
-      const baseFreq = element === 'fuego' ? 82.41 : element === 'astral' ? 110 : element === 'kinetic' ? 98 : 73.42;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(baseFreq * 1.4, now);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.72, now + 0.65);
-
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(480, now);
-      filter.frequency.exponentialRampToValueAtTime(160, now + 0.65);
-
-      gain.gain.setValueAtTime(0.24, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.masterGain);
-      osc.start(now);
-      osc.stop(now + 0.7);
     } catch (_) {}
   }
 

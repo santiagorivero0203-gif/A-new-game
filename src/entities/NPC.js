@@ -512,7 +512,7 @@ export class NPC extends Entity {
     } else if (this.isSpooked && !this.playerNearby) {
       this._drawBadge(ctx, x + 16, y - 14, this.role === 'guard' ? '¡EN GUARDIA!' : '¡CUIDADO!', '#f97316', '#fff7ed');
     } else if (this.playerNearby) {
-      const isTouch = typeof document !== 'undefined' && document.body.classList.contains('touch-controls-active');
+      const isTouch = CelSpriteAtlas.isTouchMode;
       const verb = this.role === 'blacksmith' ? 'FORJAR' : this.role === 'alchemist' ? 'POCIONES' : 'HABLAR';
       const accent = this.role === 'blacksmith' ? '#fb923c' : this.role === 'alchemist' ? '#5eead4' : '#facc15';
       this._drawBadge(ctx, x + 16, y - 14, isTouch ? `USAR · ${verb}` : `[E] ${verb}`, accent, '#fef9c3');

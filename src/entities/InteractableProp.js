@@ -849,7 +849,7 @@ export class InteractableProp extends Entity {
   }
 
   /**
-   * Determina si la sesión activa usa interfaz táctil leyendo `context.input` o el DOM.
+   * Determina si la sesión activa usa interfaz táctil leyendo `context.input` o la bandera cacheada.
    * @private
    * @param {Object|null} context
    * @returns {boolean}
@@ -858,7 +858,7 @@ export class InteractableProp extends Entity {
     return Boolean(
       context?.input?.shouldShowTouchControls ||
       context?.inputManager?.shouldShowTouchControls ||
-      (typeof document !== 'undefined' && document.body && document.body.classList.contains('touch-controls-active'))
+      CelSpriteAtlas.isTouchMode
     );
   }
 
@@ -1460,8 +1460,11 @@ export class InteractableProp extends Entity {
       const spr = CelSpriteAtlas.getCaveMouthSprite();
       if (spr) ctx.drawImage(spr, x, y);
       const pulse = 0.14 + Math.sin(this.animClock) * 0.05;
-      ctx.fillStyle = `rgba(192, 132, 252, ${pulse})`;
+      ctx.save();
+      ctx.globalAlpha = pulse;
+      ctx.fillStyle = '#c084fc';
       ctx.fillRect(x + 62, y + 114, 68, 18);
+      ctx.restore();
       return;
     }
 
@@ -1644,7 +1647,7 @@ export class InteractableProp extends Entity {
       const isRoots = elemKey.includes('raí') || elemKey.includes('rai') || elemKey.includes('plant');
       const isKin = elemKey.includes('embest') || elemKey.includes('kinet') || elemKey.includes('cin');
       const isEther = elemKey.includes('éter') || elemKey.includes('eter') || elemKey.includes('astral');
-      const beamRgba = isRoots ? '74, 222, 128' : isKin ? '56, 189, 248' : isEther ? '192, 132, 252' : '251, 146, 60';
+      const beamHex = isRoots ? '#4ade80' : isKin ? '#38bdf8' : isEther ? '#c084fc' : '#fb923c';
       const orbHi = isRoots ? '#86efac' : isKin ? '#67e8f9' : isEther ? '#e879f9' : '#fb923c';
       const orbTag = isRoots ? 'roots' : isKin ? 'kin' : isEther ? 'ether' : 'fire';
 
@@ -1653,10 +1656,13 @@ export class InteractableProp extends Entity {
       const pulse = 0.24 + Math.sin(this.animClock * 1.8) * 0.10;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = `rgba(${beamRgba}, ${pulse})`;
+      ctx.globalAlpha = pulse;
+      ctx.fillStyle = beamHex;
       ctx.fillRect(rx + 18, ry - 92, 20, 108);
-      ctx.fillStyle = `rgba(254, 240, 138, ${pulse * 0.85})`;
+      ctx.globalAlpha = pulse * 0.85;
+      ctx.fillStyle = '#fef08a';
       ctx.fillRect(rx + 25, ry - 86, 6, 100);
+      ctx.globalAlpha = 1;
       // Chispas ascendentes pixel-art
       for (let i = 0; i < 3; i++) {
         const lift = ((this.animClock * 16 + i * 28) % 84);
@@ -1689,9 +1695,11 @@ export class InteractableProp extends Entity {
       const hover = Math.round(Math.sin(this.animClock * 2.0));
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = `rgba(56, 189, 248, ${pulse * 0.85})`;
+      ctx.globalAlpha = pulse * 0.85;
+      ctx.fillStyle = '#38bdf8';
       ctx.fillRect(rx + 18, ry - 26, 12, 66);
-      ctx.fillStyle = `rgba(250, 204, 21, ${pulse * 0.7})`;
+      ctx.globalAlpha = pulse * 0.7;
+      ctx.fillStyle = '#facc15';
       ctx.fillRect(rx + 22, ry - 18, 4, 54);
       ctx.restore();
 
@@ -1750,7 +1758,7 @@ export class InteractableProp extends Entity {
    * @private
    */
   _drawPromptBadge(ctx, cx, topY) {
-    const isTouch = typeof document !== 'undefined' && document.body.classList.contains('touch-controls-active');
+    const isTouch = CelSpriteAtlas.isTouchMode;
     const prefix = isTouch ? 'USAR ·' : '[E]';
     let action = 'EXAMINAR';
     if (this.propType === 'relic_pedestal') action = 'NÚCLEO';

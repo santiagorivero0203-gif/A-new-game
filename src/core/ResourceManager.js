@@ -4,10 +4,8 @@
  * Cachea imágenes, patrones, texturas con canal alfa procesado y JSONs en Maps para acceso O(1).
  * Soporta carga en lote (batch) para enmascarar transiciones de nivel.
  * @author Be a Legend Team
- * @version 1.2.0
+ * @version 1.3.0
  */
-import { ProceduralAssets } from './ProceduralAssets.js';
-
 export class ResourceManager {
   constructor() {
     /** @type {Map<string, HTMLImageElement|HTMLCanvasElement>} Caché de imágenes y sprites procesados */
@@ -34,15 +32,8 @@ export class ResourceManager {
         return resolve(this.images.get(key));
       }
 
-      // Protocolo procedural:// usa un único Canvas Flyweight en memoria (cero base64/PNG extra)
-      if (src.startsWith('procedural://')) {
-        const procKey = src.replace('procedural://', '');
-        const sharedCanvas = ProceduralAssets.getSharedCanvas(procKey, tileSize);
-        if (sharedCanvas) {
-          this.images.set(key, sharedCanvas);
-          return resolve(sharedCanvas);
-        }
-        src = ProceduralAssets.generate(procKey, tileSize);
+      if (typeof src !== 'string' || !src || src.startsWith('procedural://')) {
+        return reject(new Error(`[ResourceManager] Origen de imagen no soportado para [${key}]: '${src}'`));
       }
 
       const img = new Image();

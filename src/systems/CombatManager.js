@@ -13,6 +13,8 @@
  * @author Be a Legend Team
  * @version 3.1.0
  */
+import { PLAYER_STATS } from '../data/PlayerStats.js';
+
 export class CombatManager {
   /**
    * @param {import('./EquipmentManager.js').EquipmentManager} equipmentManager
@@ -277,7 +279,10 @@ export class CombatManager {
             )
             : entities;
         const entLen = candidates.length;
-        for (let eIdx = 0; eIdx < entLen; eIdx++) {
+        // Iterar en reversa: si `handleHit` provoca la muerte/swap-pop de una entidad en el
+        // array vivo (queryNearby con pocas entidades), no se saltan los índices restantes.
+        for (let eIdx = entLen - 1; eIdx >= 0; eIdx--) {
+          if (eIdx >= candidates.length) continue;
           const entity = candidates[eIdx];
           if (!entity || entity.isDead) continue;
           if (entity === attack.owner) continue;
@@ -357,9 +362,10 @@ export class CombatManager {
    * Aplica retroceso físico respetando sólidos del mundo mediante PhysicsSystem.
    */
   _applyKnockback(entity, fromX, fromY, force, physics = null) {
-    const entCenter = { x: entity.pos.x + entity.width / 2, y: entity.pos.y + entity.height / 2 };
-    let dx = entCenter.x - fromX;
-    let dy = entCenter.y - fromY;
+    const ex = entity.pos.x + entity.width / 2;
+    const ey = entity.pos.y + entity.height / 2;
+    let dx = ex - fromX;
+    let dy = ey - fromY;
     const mag = Math.sqrt(dx * dx + dy * dy);
     if (mag === 0) return;
     dx /= mag;
@@ -387,10 +393,9 @@ export class CombatManager {
 
     const skillTree = context ? context.skillTreeManager : null;
     const isPlayer = entity.hasTag('player');
-    const attackCenter = {
-      x: attack.hitbox.x + attack.hitbox.width / 2,
-      y: attack.hitbox.y + attack.hitbox.height / 2
-    };
+    const attackCenter = this._attackCenterCache || (this._attackCenterCache = { x: 0, y: 0 });
+    attackCenter.x = attack.hitbox.x + attack.hitbox.width / 2;
+    attackCenter.y = attack.hitbox.y + attack.hitbox.height / 2;
 
     let sourceX, sourceY;
     if (attack.isProjectile && (attack.dx !== undefined || attack.dy !== undefined)) {
@@ -452,7 +457,8 @@ export class CombatManager {
             entity.guard_meter = Math.min(entity.max_guard || 100, entity.guard_meter + postureBonus);
             const energyGain = 14 + parryRank * 5;
             entity.energy = Math.min(entity.max_energy || 100, entity.energy + energyGain);
-            entity.parryCooldown = 0;
+            // Mantener un pequeño mínimo de cooldown para impedir re-parry instantáneo abusivo
+            entity.parryCooldown = Math.max(entity.parryCooldown || 0, 0.12);
             if (hasBastionImmortal) {
               entity.applyEffect('iframe', 0.35);
             }
@@ -476,6 +482,7 @@ export class CombatManager {
               this.addAttack({
                 owner: entity,
                 isFriendlySynergy: true,
+                preserveStagger: true,
                 type: 'synergy',
                 element: 'physical',
                 damage: 24 + aegisCounterRank * 12,
@@ -631,7 +638,7 @@ export class CombatManager {
             if (entity.guard_meter <= 0) {
               entity.guard_meter = 0;
               entity.fsmState = 'STATE_GUARD_BREAK';
-              entity.stateTimer = 1.8;
+              entity.stateTimer = PLAYER_STATS.guard_break_duration;
               if (context && context.audioManager) context.audioManager.playGuardBreak();
               if (context && context.camera) context.camera.shake(0.45, 0.22);
               if (context && context.uiManager && context.camera) {
@@ -746,7 +753,9 @@ export class CombatManager {
       }
       let hitSoundType = attack.isFinisher ? 'finisher' : 'normal';
 
-      if (!attack.isMagmaZone) {
+      // Registrar combo una sola vez por ataque, no una vez por enemigo golpeado
+      if (!attack.isMagmaZone && !attack._comboRegistered) {
+        attack._comboRegistered = true;
         const sig = attack.isReflected
           ? 'reflected_orb'
           : `${attack.element}_${attack.comboStep || attack.type}`;
@@ -823,8 +832,10 @@ export class CombatManager {
         skillTree.hasSkill('ancient_bloom') &&
         attack.owner &&
         attack.hitEntities &&
-        attack.hitEntities.size === 2
+        attack.hitEntities.size >= 2 &&
+        !attack._bloomGranted
       ) {
+        attack._bloomGranted = true;
         attack.owner.guard_meter = Math.min(attack.owner.max_guard || 100, (attack.owner.guard_meter || 0) + 18);
       }
 
@@ -838,7 +849,7 @@ export class CombatManager {
         hitSoundType = 'critical';
         if (context && context.engine) context.engine.hitStop(0.065);
         if (context && context.camera) context.camera.shake(0.44, 0.20);
-        entity.activeEffects.delete('staggered');
+        if (!attack.preserveStagger) entity.activeEffects.delete('staggered');
 
         // Represalia Sísmica (`punishing_rebound`): onda de desequilibrio tras Riposte
         const reboundRank = skillTree ? skillTree.getSkillRank('punishing_rebound') : 0;
@@ -1331,7 +1342,13 @@ export class CombatManager {
     this.releaseAttackToken(owner);
     for (let i = this.activeAttacks.length - 1; i >= 0; i--) {
       const atk = this.activeAttacks[i];
-      if (atk.owner === owner && !atk.isProjectile && !atk.isMagmaZone && !atk.isSingularityZone) {
+      if (
+        atk.owner === owner &&
+        !atk.isProjectile &&
+        !atk.isMagmaZone &&
+        !atk.isSingularityZone &&
+        !atk.isFriendlySynergy
+      ) {
         this._removeAttackAt(i);
       }
     }

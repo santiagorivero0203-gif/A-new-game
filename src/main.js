@@ -25,6 +25,7 @@ import { InteractionSystem } from './systems/InteractionSystem.js';
 import { CombatManager } from './systems/CombatManager.js';
 import { EquipmentManager } from './systems/EquipmentManager.js';
 import { SkillTreeManager } from './systems/SkillTreeManager.js';
+import { PLAYER_STATS } from './data/PlayerStats.js';
 import { StealthSystem } from './systems/StealthSystem.js';
 import { Renderer } from './render/Renderer.js';
 import { LightManager } from './render/LightManager.js';
@@ -45,10 +46,14 @@ import { ArtisanSystem } from './systems/ArtisanSystem.js';
 import { CinematicDirector } from './systems/CinematicDirector.js';
 import { CelSpriteAtlas } from './render/CelSpriteAtlas.js';
 import { PerfOverlay } from './render/PerfOverlay.js';
-import { WORLDS_CATALOG, loadWorldData, releaseWorldData, getCustomWorld } from './data/worlds.js';
+import { WORLDS_CATALOG, loadWorldData, releaseWorldData, getCustomWorld, pinWorldData } from './data/worlds.js';
 import { levelRepository } from './editor/LevelRepository.js';
 import { formatControlPrompts } from './utils/textFormatter.js';
 import assetsManifest from './data/assets.json';
+import initialCaveLevelData from './data/levels/cave_exit_intro.json';
+
+// Fija en memoria el Mundo 1 inicial para garantizar transición instantánea tras el prólogo sin depender de red
+pinWorldData('cave_exit_intro', initialCaveLevelData);
 
 // Sincroniza en memoria cualquier zona personalizada guardada localmente para habilitar portales entre zonas
 levelRepository.syncAllToEngine();
@@ -448,13 +453,10 @@ function _updateCompassBearing(px, py) {
         break;
       }
     }
-    if (tx === null && Array.isArray(currentLevelData.props)) {
-      const sp = currentLevelData.props.find((p) => p && p.propType === 'starter_sword');
-      if (sp) {
-        tx = (sp.x || 0) + 24;
-        ty = (sp.y || 0) + 29;
-        targetKind = 'story';
-      }
+    if (tx === null && cachedStarterSwordBp) {
+      tx = (cachedStarterSwordBp.x || 0) + 24;
+      ty = (cachedStarterSwordBp.y || 0) + 29;
+      targetKind = 'story';
     }
   }
 
@@ -472,13 +474,10 @@ function _updateCompassBearing(px, py) {
   }
 
   // 3. Pedestal del Núcleo Elemental del mundo actual si aún no fue despertado
-  if (tx === null && !progressionManager.hasUnlockedWorldCore(currentWorldKey) && Array.isArray(currentLevelData.props)) {
-    const ped = currentLevelData.props.find((p) => p && p.propType === 'relic_pedestal');
-    if (ped) {
-      tx = (ped.x || 0) + 28;
-      ty = (ped.y || 0) + 34;
-      targetKind = 'core';
-    }
+  if (tx === null && !progressionManager.hasUnlockedWorldCore(currentWorldKey) && cachedRelicPedestalBp) {
+    tx = (cachedRelicPedestalBp.x || 0) + 28;
+    ty = (cachedRelicPedestalBp.y || 0) + 34;
+    targetKind = 'core';
   }
 
   // 4. Mecanismos de sello o barreras activas en el mundo actual (vivos o en chunks no montados)
@@ -766,6 +765,26 @@ let assetsInitialized = false;
 let levelInfo = null;
 let tilemap = null;
 let player = null;
+let cachedStarterSwordBp = null;
+let cachedRelicPedestalBp = null;
+
+/**
+ * Indexa las referencias rápidas de objetivos únicos del nivel activo para evitar `.find()` por frame.
+ * @param {Object|null} levelData
+ */
+function _refreshCachedLevelWaypoints(levelData) {
+  cachedStarterSwordBp = null;
+  cachedRelicPedestalBp = null;
+  const props = levelData && Array.isArray(levelData.props) ? levelData.props : null;
+  if (!props) return;
+  for (let i = 0; i < props.length; i++) {
+    const p = props[i];
+    if (!p) continue;
+    if (!cachedStarterSwordBp && p.propType === 'starter_sword') cachedStarterSwordBp = p;
+    else if (!cachedRelicPedestalBp && p.propType === 'relic_pedestal') cachedRelicPedestalBp = p;
+    if (cachedStarterSwordBp && cachedRelicPedestalBp) break;
+  }
+}
 
 /** Fuente luminosa dinámica adherida al portador de la Reliquia */
 const playerLight = {
@@ -873,10 +892,16 @@ function _configureActiveWorldSystems(levelData, worldMeta) {
  */
 async function ensureInitialWorldData() {
   if (currentLevelData) return currentLevelData;
+  if (currentWorldKey === 'cave_exit_intro' && initialCaveLevelData) {
+    currentLevelData = initialCaveLevelData;
+    _refreshCachedLevelWaypoints(initialCaveLevelData);
+    return currentLevelData;
+  }
   if (!_pendingInitialLoad) {
     _pendingInitialLoad = loadWorldData(currentWorldKey, true)
       .then((data) => {
         currentLevelData = data;
+        _refreshCachedLevelWaypoints(data);
         return data;
       })
       .catch((err) => {
@@ -995,6 +1020,7 @@ function ensureWorldInitialized() {
   // Cargar sprites Flyweight compartidos (árboles, casas, arbustos) y sincronizar con los chunks montados
   ensureSharedWorldAssets();
   chunkManager.update(camera.getVisibleWorldBounds(64), 0, true);
+  CelSpriteAtlas.drainWarmQueue(14, 18);
   camera.snapTo({ x: player.pos.x + player.width / 2, y: player.pos.y + player.height / 2 });
 }
 
@@ -1042,6 +1068,7 @@ async function loadWorld(worldKey, options = {}) {
     currentWorldKey = worldKey;
     currentWorldMeta = worldMeta;
     currentLevelData = nextLevelData;
+    _refreshCachedLevelWaypoints(nextLevelData);
 
     combatManager.clearAllCombatState();
     projectileSystem.clear();
@@ -1144,6 +1171,7 @@ async function loadWorld(worldKey, options = {}) {
     camera.snapTo(_playerCenterCache);
     chunkManager.update(camera.getVisibleWorldBounds(64), 0, true);
     chunkManager.syncFlyweightSprites();
+    CelSpriteAtlas.drainWarmQueue(14, 18);
 
     // Verificación post-carga contra losetas de agua/muros o props montados para garantizar terreno firme
     if (physicsSystem && typeof physicsSystem.moveWithCollisions === 'function') {
@@ -1470,7 +1498,7 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
   }
 
   // Sincronización reactiva de Vitalidad máxima con rangos de 'max_health_up' + Tónico Artesano sin emitir si no cambió
-  const targetMaxHp = 3 + skillTreeManager.getSkillRank('max_health_up') + artisanSystem.getMaxHealthBonus();
+  const targetMaxHp = PLAYER_STATS.max_health + skillTreeManager.getSkillRank('max_health_up') + artisanSystem.getMaxHealthBonus();
   if (player.max_health !== targetMaxHp) {
     const gain = targetMaxHp - player.max_health;
     player.max_health = targetMaxHp;
@@ -1543,7 +1571,7 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
     _relicGuideSparkAccum += deltaTime;
     if (_relicGuideSparkAccum >= 1.35) {
       _relicGuideSparkAccum = 0;
-      const ped = currentLevelData.props.find((p) => p && p.propType === 'relic_pedestal');
+      const ped = cachedRelicPedestalBp;
       if (ped) {
         const sx = player.pos.x + player.width * 0.5;
         const sy = player.pos.y + player.height * 0.5;
@@ -1665,6 +1693,8 @@ function render(deltaTime) {
   }
 
   const _tRndStart = window.DEBUG_MODE ? performance.now() : 0;
+  CelSpriteAtlas.renderClockSec = simClockSec;
+  CelSpriteAtlas.isTouchMode = Boolean(inputManager && inputManager.shouldShowTouchControls);
   renderer.begin(camera);
   tilemap.render(renderer.ctx, camera);
   tilemap.renderFluidAnimations(renderer.ctx, camera, simClockSec);
@@ -2191,6 +2221,13 @@ if (pressEnterMsg) {
     ? '<span id="press-start-label">TOCA LA PANTALLA O COMENZAR PARA INICIAR</span>'
     : '<span id="press-start-label">PRESIONA ENTER O HAZ CLIC PARA COMENZAR</span>';
 }
+
+// Pre-carga discreta en segundo plano de las primeras diapositivas del prólogo mientras el título espera
+setTimeout(() => {
+  if (stateManager.get('game_state') === 'STATE_MENU') {
+    void cinematicManager.preloadSequence(PROLOGUE_CUTSCENE, 3);
+  }
+}, 300);
 
 // 11. Hub Unificado del Santuario (4 Pestañas: Habilidades | Arsenal | Códice | Sistema)
 let sanctuaryOriginState = 'STATE_PLAYING';
@@ -3226,7 +3263,7 @@ inputManager.onSinglePowerHint((onlyPower) => {
   });
 });
 
-stateManager.on('core_awakened', (ev) => {
+stateManager.on('core_awakened_changed', (ev) => {
   if (!ev || !player) return;
   const color = POWER_LIGHT_COLORS[ev.element] || '#fb923c';
   player.awakeningTimer = 1.65;

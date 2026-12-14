@@ -107,8 +107,11 @@ export class CinematicManager {
     /** @type {Function|null} Callback opcional para despertar el bucle de Engine al interactuar */
     this.onWake = null;
 
-    /** @type {Map<string, HTMLImageElement>} Caché acotada (solo diapositiva actual + siguiente) */
+    /** @type {Map<string, HTMLImageElement>} Caché acotada (solo diapositiva actual + siguientes) */
     this.imageCache = new Map();
+
+    /** @type {Map<string, Promise<HTMLImageElement|null>>} Promesas en curso para deduplicar cargas concurrentes */
+    this._inflightPreloads = new Map();
 
     // Typewriter basado en deltaTime (sincronizado con el Game Loop)
     /** @type {string} Texto objetivo completo de la máquina de escribir */
@@ -156,31 +159,52 @@ export class CinematicManager {
   }
 
   /**
-   * Pre-carga una única imagen cinemática sin bloquear el hilo principal.
+   * Pre-carga una única imagen cinemática deduplicando peticiones concurrentes y con 1 reintento automático.
    * @private
    */
   _preloadSlideUrl(url) {
-    return new Promise((resolve) => {
-      const safe = this._safeUrl(url);
-      if (!safe) return resolve(null);
-      if (this.imageCache.has(safe)) return resolve(this.imageCache.get(safe));
+    const safe = this._safeUrl(url);
+    if (!safe) return Promise.resolve(null);
+    if (this.imageCache.has(safe)) {
+      return Promise.resolve(this.imageCache.get(safe));
+    }
+    if (this._inflightPreloads.has(safe)) {
+      return this._inflightPreloads.get(safe);
+    }
 
+    const loadOnce = (src) => new Promise((resolve) => {
       const img = new Image();
       img.decoding = 'async';
       img.onload = () => {
-        this.imageCache.set(safe, img);
         if (typeof img.decode === 'function') {
           img.decode().catch(() => {}).finally(() => resolve(img));
         } else {
           resolve(img);
         }
       };
-      img.onerror = () => {
-        console.warn(`[CinematicManager] No se pudo pre-cargar: ${safe}`);
-        resolve(null);
-      };
-      img.src = safe;
+      img.onerror = () => resolve(null);
+      img.src = src;
     });
+
+    const job = (async () => {
+      let img = await loadOnce(safe);
+      if (!img) {
+        await new Promise((r) => setTimeout(r, 350));
+        const sep = safe.includes('?') ? '&' : '?';
+        img = await loadOnce(`${safe}${sep}r=1`);
+      }
+      if (img && (img.naturalWidth === undefined || img.naturalWidth > 0)) {
+        this.imageCache.set(safe, img);
+        return img;
+      }
+      console.warn(`[CinematicManager] No se pudo pre-cargar: ${safe}`);
+      return null;
+    })().finally(() => {
+      this._inflightPreloads.delete(safe);
+    });
+
+    this._inflightPreloads.set(safe, job);
+    return job;
   }
 
   /**
@@ -188,6 +212,7 @@ export class CinematicManager {
    */
   releaseCache() {
     this.imageCache.clear();
+    this._inflightPreloads.clear();
     if (this.imageLayer) {
       this.imageLayer.style.backgroundImage = 'none';
     }
@@ -316,23 +341,33 @@ export class CinematicManager {
     this.currentDialogueIndex = 0;
     this._syncProgressPips(index);
 
-    // Mantener en RAM únicamente la escena actual y la inmediatamente siguiente
+    // Mantener en RAM únicamente la escena actual y las dos siguientes
     const nextSlide = this.currentSequence?.slides?.[index + 1];
+    const thirdSlide = this.currentSequence?.slides?.[index + 2];
     const keepUrlA = this._safeUrl(slide.imagen_bg || '');
     const keepUrlB = this._safeUrl(nextSlide?.imagen_bg || '');
+    const keepUrlC = this._safeUrl(thirdSlide?.imagen_bg || '');
     for (const cachedUrl of this.imageCache.keys()) {
-      if (cachedUrl !== keepUrlA && cachedUrl !== keepUrlB) {
+      if (cachedUrl !== keepUrlA && cachedUrl !== keepUrlB && cachedUrl !== keepUrlC) {
         this.imageCache.delete(cachedUrl);
       }
     }
 
     // --- Manejo seguro de carga, decodificación y animación de cámara ---
     const reqToken = ++this._slideRequestToken;
-    const applyLoadedVisual = () => {
+    const applyLoadedVisual = (loadedImg) => {
       if (!this.isPlaying || reqToken !== this._slideRequestToken || !this.imageLayer) return;
-      if (this.imageEl) {
-        this.imageEl.src = keepUrlA;
-        this.imageEl.classList.remove('is-loading');
+      if (loadedImg && (loadedImg.naturalWidth === undefined || loadedImg.naturalWidth > 0)) {
+        const resolvedSrc = loadedImg.src || keepUrlA;
+        if (this.imageEl) {
+          this.imageEl.src = resolvedSrc;
+          this.imageEl.classList.remove('is-loading');
+        }
+        this.imageLayer.style.backgroundImage = `url("${keepUrlA}")`;
+      } else if (this.imageEl) {
+        this.imageEl.classList.add('is-loading');
+        this.imageEl.removeAttribute('src');
+        this.imageLayer.style.backgroundImage = 'none';
       } else {
         this.imageLayer.style.backgroundImage = `url("${keepUrlA}")`;
       }
@@ -343,19 +378,22 @@ export class CinematicManager {
     };
 
     if (this.imageCache.has(keepUrlA)) {
-      applyLoadedVisual();
+      applyLoadedVisual(this.imageCache.get(keepUrlA));
     } else {
       if (this.imageEl) {
         this.imageEl.classList.add('is-loading');
       }
-      this._preloadSlideUrl(slide.imagen_bg).then(() => {
-        applyLoadedVisual();
+      this._preloadSlideUrl(slide.imagen_bg).then((loadedImg) => {
+        applyLoadedVisual(loadedImg);
       });
     }
 
-    // Pre-cargar bajo demanda únicamente la siguiente escena mientras el usuario lee
+    // Pre-cargar bajo demanda las dos siguientes escenas mientras el usuario lee
     if (nextSlide?.imagen_bg) {
       this._preloadSlideUrl(nextSlide.imagen_bg);
+    }
+    if (thirdSlide?.imagen_bg) {
+      this._preloadSlideUrl(thirdSlide.imagen_bg);
     }
 
     // --- Manejo de la Transición de Entrada ---

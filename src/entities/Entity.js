@@ -80,10 +80,10 @@ export class Entity {
   update(context) {
     const dt = context.deltaTime || (typeof context === 'number' ? context : 0);
     
-    // Decrementar efectos temporales
+    // Decrementar efectos temporales (iterar claves evita el array [clave, valor] por efecto)
     if (this.activeEffects.size > 0 && dt > 0) {
-      for (const [effect, timeLeft] of this.activeEffects.entries()) {
-        const newTime = timeLeft - dt;
+      for (const effect of this.activeEffects.keys()) {
+        const newTime = this.activeEffects.get(effect) - dt;
         if (newTime <= 0) {
           this.activeEffects.delete(effect);
         } else {
@@ -161,6 +161,8 @@ export class Entity {
    * @param {number} duration - Duración en segundos
    */
   applyEffect(effectTag, duration) {
-    this.activeEffects.set(effectTag, duration);
+    // Nunca acortar un efecto existente: aplicar siempre la mayor duración restante.
+    const current = this.activeEffects.get(effectTag) || 0;
+    this.activeEffects.set(effectTag, Math.max(current, duration));
   }
 }

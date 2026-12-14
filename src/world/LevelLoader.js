@@ -233,11 +233,14 @@ export class LevelLoader {
       }
     }
 
-    // 6. Árboles Interiores de Composición
+    // 6. Árboles Interiores de Composición (4 especies regionales diferenciadas)
     if (Array.isArray(levelData.clearingTrees)) {
       for (let ti = 0; ti < levelData.clearingTrees.length; ti++) {
         const t = levelData.clearingTrees[ti];
-        const treeCfg = { biome: level.biome, variant: ti & 1 };
+        const v = typeof t.variant === 'number'
+          ? (t.variant & 3)
+          : ((ti * 3 + Math.abs(Math.round(t.x / 32))) & 3);
+        const treeCfg = { biome: level.biome, variant: v };
         if (chunkManager) {
           chunkManager.registerBlueprint({ uid: nextUid('tree'), kind: 'tree', x: t.x, y: t.y, variant: treeCfg.variant });
         } else {
@@ -251,7 +254,8 @@ export class LevelLoader {
     const perimeterTrees = computePerimeterTrees(level, activeGrid);
     for (let pi = 0; pi < perimeterTrees.length; pi++) {
       const pt = perimeterTrees[pi];
-      const ptCfg = { biome: level.biome, variant: pi & 1 };
+      const ptVariant = (pi * 3 + Math.abs(Math.round(pt.x / 64) + Math.round(pt.y / 64))) & 3;
+      const ptCfg = { biome: level.biome, variant: ptVariant };
       if (chunkManager) {
         chunkManager.registerBlueprint({ uid: nextUid('tree'), kind: 'tree', x: pt.x, y: pt.y, variant: ptCfg.variant });
       } else {

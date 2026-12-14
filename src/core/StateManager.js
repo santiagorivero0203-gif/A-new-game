@@ -35,7 +35,20 @@ export class StateManager {
     if (!this.listeners[event]) {
       this.listeners[event] = [];
     }
-    this.listeners[event].push(callback);
+    // Evita suscripciones duplicadas (mismo callback dos veces dispararía doble)
+    if (this.listeners[event].indexOf(callback) === -1) {
+      this.listeners[event].push(callback);
+    }
+  }
+
+  /**
+   * Suscribe un callback al cambio de una clave de estado (añade el sufijo `_changed`).
+   * Preferible a `on(`${key}_changed`, cb)` para evitar nombres de evento desincronizados.
+   * @param {string} key
+   * @param {Function} callback
+   */
+  onChange(key, callback) {
+    this.on(`${key}_changed`, callback);
   }
 
   /**

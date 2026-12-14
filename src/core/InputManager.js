@@ -67,6 +67,7 @@ export class InputManager {
       /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
       (navigator.userAgentData && navigator.userAgentData.mobile === true)
     );
+    this._isMobileUA = isMobileUA;
     this.isTouchDevice = isMobileUA;
 
     /** @type {boolean} Forzar visualización de controles móviles para pruebas en escritorio */
@@ -402,6 +403,7 @@ export class InputManager {
    */
   consumeStrongAttack() {
     this.isStrongAttackPressed = false;
+    clearTimeout(this._timerStrong);
   }
 
   /**
@@ -424,6 +426,11 @@ export class InputManager {
         return;
       }
       this.keys[e.code] = true;
+      // En equipos híbridos (portátiles táctiles Windows), volver a escritorio limpio al usar teclado
+      if (!this._isMobileUA && !this.forceTouchControls && this.isTouchDevice) {
+        this.isTouchDevice = false;
+        this.joystickVector.set(0, 0);
+      }
       // Cualquier interacción con el teclado desactiva el apuntado pasivo del ratón
       this.lastActionSource = 'keyboard';
       this.isMouseAiming = false;
@@ -440,20 +447,23 @@ export class InputManager {
         this.lastMoveDir.set(dirX / len, dirY / len);
       }
 
-      // Acciones con Buffer de Entrada Responsivo (200ms para encadenar combos rítmicos con cero inputs perdidos)
-      if (KEYBINDINGS.ATTACK.includes(e.code)) {
-        this.triggerAction('attack', 200);
-      }
-      if (KEYBINDINGS.ABILITY.includes(e.code)) {
-        this.triggerAction('ability', 200);
-      }
-      if (KEYBINDINGS.STRONG_ATTACK.includes(e.code)) {
-        this.triggerAction('strong', 200);
-      }
-      if (KEYBINDINGS.HEAL.includes(e.code)) this.triggerAction('heal', 200);
-      if (KEYBINDINGS.DASH.includes(e.code)) this.triggerAction('dash', 200);
-      if (KEYBINDINGS.STEALTH.includes(e.code) && !e.repeat) {
-        this.triggerAction('stealth', 200);
+      // Acciones con Buffer de Entrada Responsivo (200ms para encadenar combos rítmicos con cero inputs perdidos).
+      // `!e.repeat` evita que el auto-repeat del sistema operativo rearme el buffer y dispare ataques en bucle al mantener pulsada una tecla.
+      if (!e.repeat) {
+        if (KEYBINDINGS.ATTACK.includes(e.code)) {
+          this.triggerAction('attack', 200);
+        }
+        if (KEYBINDINGS.ABILITY.includes(e.code)) {
+          this.triggerAction('ability', 200);
+        }
+        if (KEYBINDINGS.STRONG_ATTACK.includes(e.code)) {
+          this.triggerAction('strong', 200);
+        }
+        if (KEYBINDINGS.HEAL.includes(e.code)) this.triggerAction('heal', 200);
+        if (KEYBINDINGS.DASH.includes(e.code)) this.triggerAction('dash', 200);
+        if (KEYBINDINGS.STEALTH.includes(e.code)) {
+          this.triggerAction('stealth', 200);
+        }
       }
 
       // Acciones continuas sin buffer
@@ -464,8 +474,8 @@ export class InputManager {
         this.isSprintPressed = true;
       }
 
-      if (KEYBINDINGS.POWER_1.includes(e.code)) this.setPower('Fuego');
-      if (KEYBINDINGS.POWER_2.includes(e.code)) {
+      if (KEYBINDINGS.POWER_1.includes(e.code) && !e.repeat) this.setPower('Fuego');
+      if (KEYBINDINGS.POWER_2.includes(e.code) && !e.repeat) {
         const rawCur = (this._getCurrentPowerFn && this._getCurrentPowerFn()) || this.currentPower;
         const cur = this._normalizeDisplayPower(rawCur);
         if (this._canSelectPowerFn && !this._canSelectPowerFn('Embestida') && this._canSelectPowerFn('Raíces')) {
@@ -476,16 +486,16 @@ export class InputManager {
           this.setPower('Embestida');
         }
       }
-      if (KEYBINDINGS.POWER_3.includes(e.code)) {
+      if (KEYBINDINGS.POWER_3.includes(e.code) && !e.repeat) {
         if (this._canSelectPowerFn && !this._canSelectPowerFn('Embestida') && this._canSelectPowerFn('Raíces')) {
           this.setPower('Raíces');
         } else {
           this.setPower('Embestida');
         }
       }
-      if (KEYBINDINGS.POWER_4.includes(e.code)) this.setPower('Éter');
+      if (KEYBINDINGS.POWER_4.includes(e.code) && !e.repeat) this.setPower('Éter');
 
-      if (KEYBINDINGS.POWER_CYCLE.includes(e.code)) {
+      if (KEYBINDINGS.POWER_CYCLE.includes(e.code) && !e.repeat) {
         this.cyclePower(1);
       }
 
@@ -501,6 +511,18 @@ export class InputManager {
       if (KEYBINDINGS.PAUSE.includes(e.code) && !e.repeat) {
         if (this._onPauseCallback) this._onPauseCallback();
       }
+    });
+
+    // Liberar todas las entradas al perder el foco (Alt-Tab, cambio de pestaña) para evitar
+    // movimiento/sprint/defensa "pegados" cuando el navegador no entrega el keyup.
+    window.addEventListener('blur', () => {
+      this.keys = {};
+      this.isDefendPressed = false;
+      this.isSprintPressed = false;
+      this.isRadialMenuOpen = false;
+      this.isTouchSprintActive = false;
+      this._isTouchDashHeld = false;
+      if (this.joystickVector) this.joystickVector.set(0, 0);
     });
 
     window.addEventListener('keyup', (e) => {

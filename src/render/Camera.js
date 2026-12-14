@@ -21,10 +21,10 @@ export class Camera {
     this.focusPos = new Vector2(0, 0);
 
     /** @type {number} Semi-ancho de la zona muerta cuadrada (caja central libre sin mover cámara) */
-    this.deadzoneHalfWidth = 42;
+    this.deadzoneHalfWidth = 30;
 
     /** @type {number} Semi-alto de la zona muerta cuadrada (caja central libre sin mover cámara) */
-    this.deadzoneHalfHeight = 32;
+    this.deadzoneHalfHeight = 20;
 
     /** @type {boolean} Indica si la zona muerta ya fue alineada al objetivo inicial */
     this._initializedFocus = false;
@@ -115,26 +115,26 @@ export class Camera {
 
   /**
    * Calcula el zoom entero y las dimensiones lógicas nativas pixel-art (`logicalWidth` x `logicalHeight`)
-   * adaptándose tanto a 16:9 como a 9:16 frente a la base de 320 px, evitando zoom-out extremo
-   * que exponga regiones vacías del mapa al alejar el zoom del navegador (20%-80%).
+   * logrando paridad orgánica entre PC (~420-520x240-292 px lógicos) y móvil, mientras evita zoom-out
+   * extremo que exponga vacíos al alejar el navegador (20%-80%).
    */
   updatePixelPerfectZoom() {
     const vw = this.viewportWidth || 960;
     const vh = this.viewportHeight || 540;
     const isPortrait = vh > vw;
-    const baseMinAxis = 320;
+    const baseMinAxis = isPortrait ? 195 : 245;
     const minViewportAxis = Math.min(vw, vh);
 
-    // Tope máximo de área lógica visible: 640x360 en escritorio (32x18 -> 20x11 tiles máx)
-    const maxLogicalW = isPortrait ? 420 : 640;
-    const maxLogicalH = isPortrait ? 720 : 360;
+    // Paridad orgánica PC/móvil: tope de 520x292 en apaisado (escala heroica 16-bit consistente)
+    const maxLogicalW = isPortrait ? 320 : 520;
+    const maxLogicalH = isPortrait ? 480 : 292;
     const minZoomForCap = Math.ceil(Math.max(vw / maxLogicalW, vh / maxLogicalH));
 
     let nextZoom = Math.max(2, minZoomForCap, Math.round(minViewportAxis / baseMinAxis));
 
-    // En zoom-in del navegador (120%-150%) sobre escritorio, conservar al menos 440px lógicos horizontales
-    if (!isPortrait && vw >= 640 && (vw / nextZoom) < 440) {
-      const clampedZoom = Math.floor(vw / 440);
+    // En zoom-in del navegador (120%-150%) sobre escritorio, conservar al menos 360px lógicos horizontales
+    if (!isPortrait && vw >= 640 && (vw / nextZoom) < 360) {
+      const clampedZoom = Math.floor(vw / 360);
       if (clampedZoom >= minZoomForCap && clampedZoom >= 2) {
         nextZoom = clampedZoom;
       }

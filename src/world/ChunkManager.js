@@ -13,10 +13,10 @@ import { InteractableProp } from '../entities/InteractableProp.js';
  * 2. Recordar exactamente el estado de cada entidad mutada (`entityMemory`) cuando su chunk
  *    se descarga (enemigos derrotados, tiempos de reaparición, escudos quemados, zarzas
  *    incineradas, rocas destruidas, espada recogida, rescates de Karma).
- * 3. Reutilizar referencias Flyweight únicas para sprites repetidos (`tree_sprite`, `house_sprite`, `bush_sprite`).
+ * 3. Integrar cachés Flyweight regionales mediante `CelSpriteAtlas` y precalentamiento progresivo.
  *
  * @author Be a Legend Team
- * @version 1.0.0
+ * @version 1.1.0
  */
 export class ChunkManager {
   /**
@@ -63,6 +63,9 @@ export class ChunkManager {
     this.currentWorldId = null;
     /** @type {string} Bioma activo para variantes arquitectónicas y flora */
     this.currentBiome = 'cave_exit_intro';
+
+    /** @private Buffer reutilizable Zero-GC para desmontar chunks alejados */
+    this._unmountKeysBuf = [];
   }
 
   /**
@@ -143,18 +146,6 @@ export class ChunkManager {
   }
 
   /**
-   * Calcula la clave espacial de chunk para un punto en píxeles de mundo.
-   * @param {number} x
-   * @param {number} y
-   * @returns {string}
-   */
-  getChunkKey(x, y) {
-    const cx = Math.max(0, Math.floor(x / this.chunkSize));
-    const cy = Math.max(0, Math.floor(y / this.chunkSize));
-    return `${cx}_${cy}`;
-  }
-
-  /**
    * Registra un descriptor compacto de entidad en su chunk de origen sin instanciar la clase completa aún.
    * @param {Object} blueprint - Debe contener `uid`, `kind`, `x`, `y` y sus parámetros de datos.
    */
@@ -175,8 +166,7 @@ export class ChunkManager {
   }
 
   /**
-   * Asigna las referencias Flyweight compartidas actuales (`tree_sprite`, `house_sprite`, `bush_sprite`)
-   * a las entidades ya montadas o recién creadas sin duplicar bitmaps en RAM.
+   * Sincroniza la asignación regional de bioma para árboles y casas ya montados sin duplicar bitmaps en RAM.
    */
   syncFlyweightSprites() {
     if (!this.entityManager) return;
@@ -229,13 +219,18 @@ export class ChunkManager {
       const keepMinCy = loadMinCy - 1;
       const keepMaxCy = loadMaxCy + 1;
 
-      for (const chunkKey of Array.from(this.loadedChunks)) {
+      const unmountBuf = this._unmountKeysBuf;
+      unmountBuf.length = 0;
+      for (const chunkKey of this.loadedChunks) {
         const sep = chunkKey.indexOf('_');
         const cx = Number(chunkKey.slice(0, sep));
         const cy = Number(chunkKey.slice(sep + 1));
         if (cx < keepMinCx || cx > keepMaxCx || cy < keepMinCy || cy > keepMaxCy) {
-          this._unmountChunk(chunkKey, false);
+          unmountBuf.push(chunkKey);
         }
+      }
+      for (let i = 0; i < unmountBuf.length; i++) {
+        this._unmountChunk(unmountBuf[i], false);
       }
 
       // 2. Montar chunks visibles o recién aproximados que tengan planos registrados
@@ -280,9 +275,6 @@ export class ChunkManager {
 
     this.loadedChunks.add(chunkKey);
     const mounted = [];
-    const treeSprite = this.resourceManager ? (this.resourceManager.getImage('tree_sprite') || null) : null;
-    const houseSprite = this.resourceManager ? (this.resourceManager.getImage('house_sprite') || null) : null;
-    const bushSprite = this.resourceManager ? (this.resourceManager.getImage('bush_sprite') || null) : null;
 
     for (let i = 0; i < blueprints.length; i++) {
       const bp = blueprints[i];

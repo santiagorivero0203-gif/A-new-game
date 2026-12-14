@@ -19,6 +19,21 @@ const LEVEL_IMPORTERS = {
 /** @type {Map<string, Object>} Caché acotada solo al nivel activo o solicitado */
 const _loadedLevelsCache = new Map();
 
+/** @type {Map<string, Object>} Niveles esenciales fijados en memoria para evitar fallos de red */
+const _pinnedLevels = new Map();
+
+/**
+ * Fija en memoria un escenario esencial (como el Mundo 1 inicial) para que nunca dependa de red
+ * ni sea desalojado al cambiar de región.
+ * @param {string} worldKey
+ * @param {Object} data
+ */
+export function pinWorldData(worldKey, data) {
+  if (!worldKey || !data) return;
+  _pinnedLevels.set(worldKey, data);
+  _loadedLevelsCache.set(worldKey, data);
+}
+
 /** @type {Map<string, Object>} Registro dinámico de mundos/zonas personalizadas y borradores del editor */
 const _customWorlds = new Map();
 
@@ -92,6 +107,15 @@ export async function loadWorldData(worldKey, evictOthers = true) {
       _loadedLevelsCache.set(worldKey, data);
     }
     return data;
+  }
+
+  if (_pinnedLevels.has(worldKey)) {
+    const pinned = _pinnedLevels.get(worldKey);
+    if (evictOthers) {
+      _loadedLevelsCache.clear();
+    }
+    _loadedLevelsCache.set(worldKey, pinned);
+    return pinned;
   }
 
   if (!LEVEL_IMPORTERS[worldKey]) return null;

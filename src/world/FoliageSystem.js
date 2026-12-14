@@ -22,7 +22,7 @@ export class FoliageProp extends Entity {
       && !('naturalWidth' in spriteOrConfig);
     this.sprite = isCfg ? (spriteOrConfig.sprite || null) : spriteOrConfig;
     this.biome = isCfg ? (spriteOrConfig.biome || 'cave_exit_intro') : 'cave_exit_intro';
-    this.variant = (Math.abs(Math.round(x / 32) + Math.round(y / 32)) & 1);
+    this.variant = (Math.abs(Math.round(x / 32) + Math.round(y / 32) * 3) % 3);
 
     this.tags.push('foliage');
     this.tags.push('prop');
@@ -125,7 +125,7 @@ export class FoliageProp extends Entity {
   draw(ctx) {
     const x = Math.round(this.pos.x);
     const y = Math.round(this.pos.y);
-    const t = (typeof performance !== 'undefined' ? performance.now() : 0) * 0.001 + this.windPhase;
+    const t = CelSpriteAtlas.renderClockSec + this.windPhase;
     const windShift = Math.round(Math.sin(t * 2.15) * 1.15);
     const shiftX = Math.round(this.angle * 10) + windShift;
 

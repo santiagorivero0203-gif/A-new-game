@@ -93,6 +93,12 @@ export class CelSpriteAtlas {
   /** @type {boolean} Verdadero mientras `drainWarmQueue` ejecuta tareas (clasifica el horneado como "warm" y no "lazy") */
   static _warming = false;
 
+  /** @type {number} Reloj continuo de renderizado (segundos) compartido con entidades para pausar animación limpia sin llamar performance.now() por entidad */
+  static renderClockSec = 0;
+
+  /** @type {boolean} Bandera cacheada de controles táctiles activos (evita leer document.body.classList en draw() de entidades) */
+  static isTouchMode = false;
+
   /**
    * Estadísticas de horneado para diagnóstico y sondas de rendimiento.
    * - `lazy*`: sprites horneados en el momento de dibujarse (causan picos de frame).
@@ -1238,259 +1244,518 @@ export class CelSpriteAtlas {
       const palettes = {
         cave_exit_intro: {
           wall: '#f5ebd1', wallShade: '#d6c5a3', plinth: '#64748b', plinthDark: '#334155',
-          timber: '#78350f', roof: '#b45309', roofDark: '#7c2d12', roofHi: '#fbbf24',
-          door: '#854d0e', accent: '#16a34a', win: '#fde047'
+          timber: '#78350f', timberHi: '#9a5233', roof: '#b45309', roofDark: '#7c2d12', roofHi: '#fbbf24',
+          door: '#854d0e', accent: '#16a34a', accentHi: '#86efac', win: '#fde047'
         },
         marsh_of_spores: {
-          wall: '#5c4738', wallShade: '#3f3028', plinth: '#2d1e18', plinthDark: '#1a110e',
-          timber: '#422a22', roof: '#0f766e', roofDark: '#134e4a', roofHi: '#5eead4',
-          door: '#5c2d3a', accent: '#a855f7', win: '#5eead4'
+          wall: '#5c4738', wallShade: '#3f3028', plinth: '#31231d', plinthDark: '#1a110e',
+          timber: '#422a22', timberHi: '#6b4738', roof: '#0f766e', roofDark: '#134e4a', roofHi: '#5eead4',
+          door: '#5c2d3a', accent: '#a855f7', accentHi: '#e879f9', win: '#5eead4'
         },
         ash_caldera: {
           wall: '#44403c', wallShade: '#292524', plinth: '#1c1917', plinthDark: '#09090b',
-          timber: '#92400e', roof: '#52525b', roofDark: '#27272a', roofHi: '#fb923c',
-          door: '#7c2d12', accent: '#fb923c', win: '#fb923c'
+          timber: '#7c2d12', timberHi: '#b45309', roof: '#52525b', roofDark: '#27272a', roofHi: '#fb923c',
+          door: '#7c2d12', accent: '#fb923c', accentHi: '#fde047', win: '#fb923c'
         },
         astral_citadel: {
           wall: '#e2e8f0', wallShade: '#94a3b8', plinth: '#312e81', plinthDark: '#1e1b4b',
-          timber: '#eab308', roof: '#6d28d9', roofDark: '#3b0764', roofHi: '#e879f9',
-          door: '#4338ca', accent: '#38bdf8', win: '#f5d0fe'
+          timber: '#b45309', timberHi: '#facc15', roof: '#6d28d9', roofDark: '#3b0764', roofHi: '#e879f9',
+          door: '#4338ca', accent: '#38bdf8', accentHi: '#f5d0fe', win: '#f5d0fe'
         }
       };
       const pal = palettes[normBiome] || palettes.cave_exit_intro;
 
-      // 1. Sombra basal y zócalo / palafito compartido (alineado con hitbox 14,92,140,54)
+      // Helper interno para trazar un faldón de tejado 3/4 trapezoidal con tejas escalonadas
+      const paintSlopedRoof = (yTop, yBot, topLeft, topRight, botLeft, botRight, mainCol, darkCol, hiCol, shingleStep = 9) => {
+        const bands = [];
+        const span = Math.max(1, yBot - yTop);
+        for (let y = yTop; y <= yBot; y += 2) {
+          const t = (y - yTop) / span;
+          const lx = Math.round(topLeft + (botLeft - topLeft) * t);
+          const rx = Math.round(topRight + (botRight - topRight) * t);
+          bands.push([y, Math.min(y + 1, yBot), lx, Math.max(4, rx - lx)]);
+        }
+        CelSpriteAtlas._fillRowBands(ctx, bands, mainCol, INK);
+
+        // Sombra inferior del alero y resaltado superior de cumbrera
+        ctx.fillStyle = hiCol;
+        ctx.fillRect(topLeft + 2, yTop + 1, Math.max(4, topRight - topLeft - 4), 3);
+        ctx.fillStyle = darkCol;
+        ctx.fillRect(botLeft + 2, yBot - 4, Math.max(6, botRight - botLeft - 4), 4);
+
+        // Hileras alternadas de tejas 3/4 pixel-art con relieve superior izquierdo
+        for (let sy = yTop + 6; sy < yBot - 5; sy += shingleStep) {
+          const t = (sy - yTop) / span;
+          const lx = Math.round(topLeft + (botLeft - topLeft) * t) + 3;
+          const rx = Math.round(topRight + (botRight - topRight) * t) - 3;
+          const rowShift = ((Math.floor((sy - yTop) / shingleStep)) % 2) * 5;
+          ctx.fillStyle = darkCol;
+          ctx.fillRect(lx, sy + 2, Math.max(2, rx - lx), 1);
+          for (let tx = lx + rowShift; tx < rx - 6; tx += 11) {
+            ctx.fillRect(tx, sy - 2, 1, 4);
+            ctx.fillStyle = hiCol;
+            ctx.fillRect(tx + 2, sy - 1, 5, 1);
+            ctx.fillStyle = darkCol;
+          }
+        }
+      };
+
+      // 1. Sombra basal en el suelo (alineada a la hitbox 14,92,140,54)
       ctx.fillStyle = 'rgba(11, 16, 29, 0.34)';
-      ctx.fillRect(14, h - 18, w - 28, 12);
+      ctx.fillRect(12, h - 16, w - 24, 11);
 
-      // Chimenea o torre trasera según oficio
+      // 2. Zócalo / Basamento de piedra o palafito de pantano
       if (bType === 'forge') {
-        CelSpriteAtlas._inkRoundRect(ctx, 112, 8, 24, 46, 2, '#3f3f46', INK, 2);
-        CelSpriteAtlas._inkRoundRect(ctx, 109, 6, 30, 7, 2, '#27272a', INK, 2);
-        ctx.fillStyle = '#ea580c';
-        ctx.fillRect(118, 13, 12, 4);
-      } else if (bType === 'alchemist') {
-        CelSpriteAtlas._inkRoundRect(ctx, 115, 16, 22, 42, 3, pal.plinth, INK, 2);
-        CelSpriteAtlas._inkEllipse(ctx, 126, 17, 13, 8, pal.roof, INK, 2);
-        CelSpriteAtlas._inkEllipse(ctx, 126, 10, 4, 4, pal.accent, INK, 1);
-      } else if (bType === 'cottage') {
-        CelSpriteAtlas._inkRoundRect(ctx, 112, 12, 18, 36, 2, pal.plinth, INK, 2);
-        CelSpriteAtlas._inkRoundRect(ctx, 109, 10, 24, 5, 1, pal.plinthDark, INK, 1);
+        CelSpriteAtlas._inkRoundRect(ctx, 16, h - 30, 100, 18, 2, pal.plinth, INK, 2);
+        ctx.fillStyle = pal.plinthDark;
+        ctx.fillRect(19, h - 20, 94, 5);
+      } else {
+        CelSpriteAtlas._inkRoundRect(ctx, 18, h - 30, w - 36, 18, 2, pal.plinth, INK, 2);
+        ctx.fillStyle = pal.plinthDark;
+        ctx.fillRect(21, h - 20, w - 42, 5);
       }
-
-      CelSpriteAtlas._inkRoundRect(ctx, 20, h - 36, w - 40, 22, 2, pal.plinth, INK, 2);
-      ctx.fillStyle = pal.plinthDark;
-      ctx.fillRect(23, h - 23, w - 46, 6);
       if (normBiome === 'marsh_of_spores') {
-        for (const px of [24, 60, 102, 134]) {
-          CelSpriteAtlas._inkRoundRect(ctx, px, h - 22, 10, 16, 1, pal.timber, INK, 1);
+        for (const px of [24, 62, 100, 134]) {
+          CelSpriteAtlas._inkRoundRect(ctx, px, h - 22, 10, 14, 1, pal.timber, INK, 1);
         }
       } else {
         ctx.fillStyle = pal.wallShade;
-        for (let sx = 28; sx < w - 34; sx += 16) {
-          ctx.fillRect(sx, h - 33, 2, 12);
+        for (let sx = 28; sx < (bType === 'forge' ? 108 : w - 34); sx += 18) {
+          ctx.fillRect(sx, h - 28, 2, 8);
         }
       }
 
-      // 2. Fachada texturizada con sillares esquineros
-      CelSpriteAtlas._inkRoundRect(ctx, 22, 64, w - 44, 54, 2, pal.wall, INK, 2);
+      // 3. Fachada principal con entramado de madera, sillares esquineros y sombra de alero
+      const wallW = bType === 'forge' ? 96 : w - 40;
+      CelSpriteAtlas._inkRoundRect(ctx, 20, 72, wallW, 56, 2, pal.wall, INK, 2);
+      // Sombra arrojada por el alero del tejado sobre la parte alta de la fachada
       ctx.fillStyle = pal.wallShade;
-      ctx.fillRect(24, 66, w - 48, 10);
-      for (let ty = 78; ty < 115; ty += 9) {
-        ctx.fillStyle = 'rgba(11, 16, 29, 0.13)';
-        ctx.fillRect(25, ty, w - 50, 1);
+      ctx.fillRect(22, 74, wallW - 4, 8);
+      ctx.fillStyle = 'rgba(11, 16, 29, 0.22)';
+      ctx.fillRect(22, 74, wallW - 4, 4);
+
+      // Vetas / tablones suaves en pared
+      ctx.fillStyle = 'rgba(11, 16, 29, 0.11)';
+      for (let wy = 86; wy < 122; wy += 10) {
+        ctx.fillRect(24, wy, wallW - 8, 1);
       }
-      // Sillares trabados en esquinas izquierda y derecha
-      for (let qy = 66; qy < 114; qy += 12) {
-        CelSpriteAtlas._inkRoundRect(ctx, 21, qy, 9, 10, 1, pal.plinth, INK, 1);
-        CelSpriteAtlas._inkRoundRect(ctx, w - 30, qy, 9, 10, 1, pal.plinth, INK, 1);
+      // Postes verticales de madera estructural
+      ctx.fillStyle = pal.timber;
+      ctx.fillRect(28, 76, 4, 50);
+      ctx.fillRect(20 + wallW - 12, 76, 4, 50);
+      if (bType !== 'forge') {
+        ctx.fillRect(82, 76, 4, 16);
+      }
+      // Sillares de piedra trabados en las esquinas
+      for (let qy = 76; qy < 124; qy += 12) {
+        CelSpriteAtlas._inkRoundRect(ctx, 18, qy, 8, 10, 1, pal.plinth, INK, 1);
+        if (bType !== 'forge') {
+          CelSpriteAtlas._inkRoundRect(ctx, w - 26, qy, 8, 10, 1, pal.plinth, INK, 1);
+        }
       }
 
-      // 3. Cubiertas arquitectónicas diferenciadas sin triángulos planos
+      // 4. Arquitectura de cubierta 3/4 natural + chimeneas integradas (cero óvalos flotantes)
       if (bType === 'cottage') {
-        // Tejado mansarda curvo en dos faldones + hileras de tejas redondeadas + buhardilla
-        CelSpriteAtlas._inkRoundRect(ctx, 12, 46, w - 24, 24, 6, pal.roof, INK, 2);
-        CelSpriteAtlas._inkRoundRect(ctx, 26, 26, w - 52, 24, 8, pal.roofDark, INK, 2);
-        ctx.fillStyle = pal.roof;
-        ctx.fillRect(30, 29, w - 60, 17);
-        ctx.fillStyle = pal.roofHi;
-        ctx.fillRect(34, 28, w - 68, 3);
-        ctx.fillRect(16, 48, w - 32, 3);
-        // Escamas/tejas alternadas
-        ctx.fillStyle = pal.roofDark;
-        for (let tx = 20; tx < w - 26; tx += 12) {
-          ctx.fillRect(tx, 54, 6, 4);
-          ctx.fillRect(tx + 6, 61, 6, 5);
-        }
-        // Buhardilla arqueada central
-        CelSpriteAtlas._inkRoundRect(ctx, 70, 34, 28, 22, 6, pal.timber, INK, 2);
-        CelSpriteAtlas._inkEllipse(ctx, 84, 43, 8, 6, pal.win, INK, 1);
+        // Chimenea de mampostería trasera-derecha saliendo del faldón
+        CelSpriteAtlas._inkRoundRect(ctx, 118, 10, 18, 52, 2, pal.plinth, INK, 2);
+        ctx.fillStyle = pal.plinthDark;
+        ctx.fillRect(128, 14, 6, 44);
+        CelSpriteAtlas._inkRoundRect(ctx, 115, 7, 24, 6, 1, pal.plinthDark, INK, 1.5);
+        ctx.fillStyle = pal.wallShade;
+        ctx.fillRect(120, 18, 8, 2);
+        ctx.fillRect(121, 26, 6, 2);
+
+        // Tejado 3/4 a dos aguas trapezoidal con caballete y alero ancho
+        paintSlopedRoof(22, 75, 34, 134, 10, 158, pal.roof, pal.roofDark, pal.roofHi, 10);
+        // Viga maestra de cumbrera superior
+        CelSpriteAtlas._inkRoundRect(ctx, 32, 17, 104, 6, 2, pal.timber, INK, 1.5);
+        ctx.fillStyle = pal.timberHi;
+        ctx.fillRect(34, 18, 100, 2);
+
+        // Buhardilla integrada con su propio tejadillo inclinado (sin elipses)
+        CelSpriteAtlas._inkRoundRect(ctx, 70, 38, 28, 20, 2, pal.wall, INK, 1.5);
+        paintSlopedRoof(31, 41, 74, 94, 67, 101, pal.roofDark, INK, pal.roofHi, 8);
+        CelSpriteAtlas._inkRoundRect(ctx, 78, 44, 12, 10, 1, pal.win, INK, 1);
+        ctx.fillStyle = pal.timber;
+        ctx.fillRect(83, 44, 2, 10);
       } else if (bType === 'forge') {
-        // Parapeto almenado industrial de piedra + bóveda semicircular del crisol
-        CelSpriteAtlas._inkRoundRect(ctx, 16, 44, w - 32, 24, 3, '#334155', INK, 2);
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(20, 47, w - 40, 10);
-        // Almenas escalonadas con remaches
-        for (const mx of [18, 46, 74, 102, 130]) {
-          CelSpriteAtlas._inkRoundRect(ctx, mx, 34, 20, 13, 2, pal.plinth, INK, 2);
-          ctx.fillStyle = pal.roofHi;
-          ctx.fillRect(mx + 4, 36, 12, 2);
-        }
-        // Cúpula metálica sobre el horno izquierdo-central
-        CelSpriteAtlas._inkEllipse(ctx, 64, 48, 28, 15, pal.roofDark, INK, 2);
-        ctx.fillStyle = pal.roof;
-        ctx.fillRect(42, 41, 44, 6);
-        // Franja de bronce remachada sobre alero
+        // Ala derecha: Alto Horno de piedra integrado desde el suelo hasta la chimenea
+        CelSpriteAtlas._inkRoundRect(ctx, 114, 16, 38, 122, 2, '#3f3f46', INK, 2);
+        CelSpriteAtlas._inkRoundRect(ctx, 118, 8, 28, 14, 2, '#27272a', INK, 2);
+        CelSpriteAtlas._inkRoundRect(ctx, 115, 5, 34, 6, 1, '#18181b', INK, 1.5);
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(124, 11, 16, 3);
+        // Tirantes de hierro forjado en la torre del horno
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(115, 36, 36, 3);
+        ctx.fillRect(115, 64, 36, 3);
+        ctx.fillStyle = '#52525b';
+        ctx.fillRect(116, 24, 16, 10);
+        ctx.fillRect(118, 44, 14, 14);
+        // Boca arqueada encendida del horno en planta baja
+        CelSpriteAtlas._inkRoundRect(ctx, 119, 98, 28, 36, 4, '#18181b', INK, 2);
+        ctx.fillStyle = '#7c2d12';
+        ctx.fillRect(122, 102, 22, 28);
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(124, 108, 18, 20);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(127, 116, 12, 10);
+        // Yunque de herrero sobre tocón junto al horno
+        CelSpriteAtlas._inkRoundRect(ctx, 97, 128, 14, 11, 1, pal.timber, INK, 1);
+        CelSpriteAtlas._inkRoundRect(ctx, 95, 122, 18, 6, 1, '#64748b', INK, 1);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(97, 123, 14, 2);
+
+        // Cubierta 3/4 inclinada del taller izquierdo + lucernario ventilado de metal
+        paintSlopedRoof(28, 75, 24, 114, 11, 121, pal.roof, pal.roofDark, pal.roofHi, 10);
+        CelSpriteAtlas._inkRoundRect(ctx, 40, 17, 54, 13, 2, pal.plinthDark, INK, 2);
         ctx.fillStyle = pal.roofHi;
-        for (let rx = 24; rx < w - 24; rx += 14) {
-          ctx.fillRect(rx, 61, 3, 3);
+        ctx.fillRect(42, 19, 50, 2);
+        for (let lx = 46; lx < 88; lx += 8) {
+          ctx.fillStyle = INK;
+          ctx.fillRect(lx, 23, 4, 5);
         }
       } else if (bType === 'alchemist') {
-        // Cúpula hemisférica nervada de invernadero/botica (cero triángulo)
-        CelSpriteAtlas._inkRoundRect(ctx, 14, 54, w - 28, 16, 4, pal.roofDark, INK, 2);
-        CelSpriteAtlas._inkEllipse(ctx, 72, 54, 46, 34, pal.roof, INK, 2);
-        // Recortar mitad inferior sobre el alero con listón de madera
-        CelSpriteAtlas._inkRoundRect(ctx, 18, 56, w - 36, 12, 3, pal.timber, INK, 2);
-        // Nervaduras brillantes de la cúpula
-        ctx.fillStyle = pal.roofHi;
-        ctx.fillRect(70, 22, 4, 34);
-        ctx.fillRect(48, 28, 3, 28);
-        ctx.fillRect(93, 28, 3, 28);
-        // Óculo brillante en la coronilla
-        CelSpriteAtlas._inkEllipse(ctx, 72, 21, 9, 5, pal.win, INK, 1.5);
+        // Chimenea alambique de piedra integrada en la derecha
+        CelSpriteAtlas._inkRoundRect(ctx, 120, 12, 18, 54, 2, pal.plinth, INK, 2);
+        CelSpriteAtlas._inkRoundRect(ctx, 117, 9, 24, 5, 1, pal.plinthDark, INK, 1.5);
+        ctx.fillStyle = pal.accentHi;
+        ctx.fillRect(124, 19, 10, 3);
+
+        // Cubierta mansarda 3/4 en dos pendientes empinadas + remate de cristal/cobre
+        paintSlopedRoof(42, 75, 26, 142, 11, 157, pal.roof, pal.roofDark, pal.roofHi, 9);
+        paintSlopedRoof(18, 44, 46, 122, 26, 142, pal.roofDark, INK, pal.roofHi, 8);
+        CelSpriteAtlas._inkRoundRect(ctx, 44, 15, 80, 5, 1, pal.timber, INK, 1.5);
+        // Pináculo alquímico superior
+        CelSpriteAtlas._inkRoundRect(ctx, 81, 6, 6, 10, 1, pal.accent, INK, 1);
+        ctx.fillStyle = pal.accentHi;
+        ctx.fillRect(83, 8, 2, 4);
+
+        // Ventana buhardilla botánica integrada en la mansarda
+        CelSpriteAtlas._inkRoundRect(ctx, 70, 34, 28, 22, 3, pal.timber, INK, 1.5);
+        CelSpriteAtlas._inkRoundRect(ctx, 75, 38, 18, 14, 2, pal.win, INK, 1);
+        ctx.fillStyle = pal.timber;
+        ctx.fillRect(83, 38, 2, 14);
       } else {
-        // Pabellón Cívico Imperial en dos terrazas horizontales con crestón curvo
-        CelSpriteAtlas._inkRoundRect(ctx, 10, 48, w - 20, 22, 6, pal.roofDark, INK, 2);
-        ctx.fillStyle = pal.roof;
-        ctx.fillRect(14, 50, w - 28, 12);
-        ctx.fillStyle = pal.roofHi;
-        ctx.fillRect(16, 49, w - 32, 3);
-        // Segundo piso clerestorio retirado y terraza superior
-        CelSpriteAtlas._inkRoundRect(ctx, 34, 24, w - 68, 26, 6, pal.roof, INK, 2);
-        ctx.fillStyle = pal.roofDark;
-        ctx.fillRect(38, 38, w - 76, 9);
-        ctx.fillStyle = pal.roofHi;
-        ctx.fillRect(40, 26, w - 80, 3);
-        // Medallón curvo central en lugar de pico triangular
-        CelSpriteAtlas._inkEllipse(ctx, Math.round(w * 0.5), 24, 18, 10, pal.plinth, INK, 2);
-        CelSpriteAtlas._inkEllipse(ctx, Math.round(w * 0.5), 24, 9, 5, pal.roofHi, INK, 1);
+        // Pabellón Cívico: doble cubierta 3/4 escalonada con claristorio central
+        paintSlopedRoof(50, 75, 22, 146, 8, 160, pal.roof, pal.roofDark, pal.roofHi, 8);
+        // Claristorio con pilares cortos entre ambos tejados
+        CelSpriteAtlas._inkRoundRect(ctx, 34, 38, w - 68, 15, 1, pal.wallShade, INK, 1.5);
+        for (const cxWin of [52, 80, 108]) {
+          CelSpriteAtlas._inkRoundRect(ctx, cxWin, 42, 8, 8, 1, pal.win, INK, 1);
+        }
+        // Tejado superior 3/4 hipped + viga emblema
+        paintSlopedRoof(14, 40, 48, 120, 28, 140, pal.roofDark, pal.roof, pal.roofHi, 8);
+        CelSpriteAtlas._inkRoundRect(ctx, 46, 11, 76, 5, 1, pal.plinth, INK, 1.5);
+        CelSpriteAtlas._inkRoundRect(ctx, 76, 8, 16, 9, 2, pal.roofHi, INK, 1.5);
       }
 
       if (normBiome === 'marsh_of_spores') {
         ctx.fillStyle = pal.accent;
-        ctx.fillRect(36, 52, 6, 4);
-        ctx.fillRect(114, 52, 6, 4);
+        ctx.fillRect(32, 68, 6, 4);
+        ctx.fillRect(112, 68, 6, 4);
       }
 
-      // 4. Puertas, toldos, columnas y ventanas según oficio
+      // 5. Puertas con umbral, contraventanas y jardineras 3/4
       if (bType === 'civic') {
         const doorW = 32;
         const doorX = Math.round(w * 0.5 - doorW * 0.5);
-        // Columnas talladas flanqueando el pórtico
-        CelSpriteAtlas._inkRoundRect(ctx, doorX - 10, 72, 8, 58, 1, pal.plinth, INK, 1.5);
-        CelSpriteAtlas._inkRoundRect(ctx, doorX + doorW + 2, 72, 8, 58, 1, pal.plinth, INK, 1.5);
-        CelSpriteAtlas._inkRoundRect(ctx, doorX, 82, doorW, 48, 4, pal.door, INK, 2);
+        // Pilastras de piedra flanqueando el pórtico y escalinata
+        CelSpriteAtlas._inkRoundRect(ctx, doorX - 10, 74, 8, 56, 1, pal.plinth, INK, 1.5);
+        CelSpriteAtlas._inkRoundRect(ctx, doorX + doorW + 2, 74, 8, 56, 1, pal.plinth, INK, 1.5);
+        CelSpriteAtlas._inkRoundRect(ctx, doorX, 86, doorW, 44, 4, pal.door, INK, 2);
         ctx.fillStyle = pal.roofHi;
-        ctx.fillRect(doorX + 15, 83, 2, 46);
-        // Dos ventanas simétricas
-        for (const wx of [42, 108]) {
-          CelSpriteAtlas._inkRoundRect(ctx, wx, 84, 18, 18, 2, pal.win, INK, 2);
+        ctx.fillRect(doorX + 15, 88, 2, 40);
+        // Escalones pétreos del pórtico
+        CelSpriteAtlas._inkRoundRect(ctx, doorX - 8, 130, doorW + 16, 7, 1, pal.plinth, INK, 1);
+        CelSpriteAtlas._inkRoundRect(ctx, doorX - 12, 137, doorW + 24, 7, 1, pal.plinthDark, INK, 1);
+        // Ventanas arqueadas simétricas con parteluz
+        for (const wx of [38, 112]) {
+          CelSpriteAtlas._inkRoundRect(ctx, wx, 90, 18, 18, 2, pal.win, INK, 2);
           ctx.fillStyle = pal.timber;
-          ctx.fillRect(wx + 8, 84, 2, 18);
-          ctx.fillRect(wx, 92, 18, 2);
+          ctx.fillRect(wx + 8, 90, 2, 18);
+          ctx.fillRect(wx, 98, 18, 2);
         }
-      } else {
-        CelSpriteAtlas._inkRoundRect(ctx, 40, 82, 26, 48, 3, pal.door, INK, 2);
-        ctx.fillStyle = pal.roofHi;
-        ctx.fillRect(59, 104, 3, 3);
-        if (bType === 'cottage') {
-          // Toldo listado cálido sobre la entrada
-          CelSpriteAtlas._inkRoundRect(ctx, 35, 73, 36, 9, 2, pal.roof, INK, 1.5);
-          ctx.fillStyle = pal.wall;
-          ctx.fillRect(42, 74, 5, 7);
-          ctx.fillRect(54, 74, 5, 7);
-        }
-        CelSpriteAtlas._inkRoundRect(ctx, 98, 84, 26, 20, 2, pal.win, INK, 2);
+        // Soportes superiores de estandartes
         ctx.fillStyle = pal.timber;
-        ctx.fillRect(110, 84, 3, 20);
-        ctx.fillRect(98, 93, 26, 3);
+        ctx.fillRect(22, 74, 12, 3);
+        ctx.fillRect(134, 74, 12, 3);
+      } else {
+        const doorX = bType === 'forge' ? 32 : 40;
+        const doorW = bType === 'forge' ? 28 : 26;
+        CelSpriteAtlas._inkRoundRect(ctx, doorX, 88, doorW, 44, 3, pal.door, INK, 2);
+        // Tablas verticales y herrajes de la puerta + umbral de piedra
+        ctx.fillStyle = pal.timber;
+        ctx.fillRect(doorX + Math.floor(doorW * 0.5), 90, 2, 40);
+        ctx.fillStyle = pal.roofHi;
+        ctx.fillRect(doorX + doorW - 6, 108, 3, 3);
+        CelSpriteAtlas._inkRoundRect(ctx, doorX - 4, 132, doorW + 8, 8, 1, pal.plinthDark, INK, 1.5);
 
-        if (bType === 'forge') {
-          CelSpriteAtlas._inkRoundRect(ctx, 128, 114, 18, 12, 2, '#334155', INK, 1);
-          ctx.fillStyle = '#f97316';
-          ctx.fillRect(102, 88, 8, 5);
-        } else if (bType === 'alchemist') {
+        if (bType === 'cottage') {
+          // Tejadillo de entrada de madera sobre la puerta
+          CelSpriteAtlas._inkRoundRect(ctx, 35, 80, 36, 8, 1, pal.roofDark, INK, 1.5);
+          ctx.fillStyle = pal.roofHi;
+          ctx.fillRect(37, 81, 32, 2);
+        }
+
+        // Ventana con contraventanas de madera y alféizar
+        const winX = bType === 'forge' ? 76 : 98;
+        const winW = bType === 'forge' ? 24 : 28;
+        CelSpriteAtlas._inkRoundRect(ctx, winX - 4, 90, 4, 18, 1, pal.timber, INK, 1);
+        CelSpriteAtlas._inkRoundRect(ctx, winX + winW, 90, 4, 18, 1, pal.timber, INK, 1);
+        CelSpriteAtlas._inkRoundRect(ctx, winX, 90, winW, 18, 2, pal.win, INK, 2);
+        ctx.fillStyle = pal.timber;
+        ctx.fillRect(winX + Math.floor(winW * 0.5) - 1, 90, 2, 18);
+        ctx.fillRect(winX, 98, winW, 2);
+
+        if (bType === 'alchemist') {
+          // Soporte de madera del cartel colgante con frasco
           ctx.fillStyle = pal.timber;
-          ctx.fillRect(72, 76, 16, 3);
-          CelSpriteAtlas._inkEllipse(ctx, 84, 85, 5, 5, pal.accent, INK, 1);
-          ctx.fillStyle = '#fef08a';
-          ctx.fillRect(83, 83, 2, 2);
-        } else {
-          CelSpriteAtlas._inkRoundRect(ctx, 96, 103, 30, 6, 1, pal.accent, INK, 1);
+          ctx.fillRect(72, 78, 16, 3);
+          CelSpriteAtlas._inkRoundRect(ctx, winX - 2, 108, winW + 4, 6, 1, pal.accent, INK, 1);
+          ctx.fillStyle = pal.accentHi;
+          ctx.fillRect(winX + 4, 109, 4, 3);
+          ctx.fillRect(winX + 16, 109, 4, 3);
+        } else if (bType === 'cottage') {
+          // Jardinera florida bajo la ventana
+          CelSpriteAtlas._inkRoundRect(ctx, winX - 2, 108, winW + 4, 6, 1, pal.timber, INK, 1);
+          ctx.fillStyle = pal.accent;
+          ctx.fillRect(winX, 106, winW, 4);
+          ctx.fillStyle = pal.accentHi;
+          ctx.fillRect(winX + 4, 106, 3, 2);
+          ctx.fillRect(winX + 18, 106, 3, 2);
         }
       }
     }, true);
   }
 
   /**
-   * Hornea el tronco anclado a tierra de un árbol por bioma (84x98 px).
+   * Hornea el tronco anclado a tierra de un árbol adaptado a 4 especies distintas por bioma (84x98 px).
+   * La base sólida permanece exactamente alineada a la hitbox `(30, 78, 24, 18)`.
    * @param {string} [biome='cave_exit_intro']
    * @param {number} [variant=0]
    * @returns {HTMLCanvasElement}
    */
   static getTreeTrunkSprite(biome = 'cave_exit_intro', variant = 0) {
     const normBiome = (biome === 'marsh_of_spores' || biome === 'ash_caldera' || biome === 'astral_citadel') ? biome : 'cave_exit_intro';
-    const v = variant & 1;
-    return CelSpriteAtlas.getOrBake(`tree_trunk_v4_${normBiome}_${v}`, 84, 98, (ctx, w, h) => {
+    const v = ((variant % 4) + 4) % 4;
+    return CelSpriteAtlas.getOrBake(`tree_trunk_v5_${normBiome}_${v}`, 84, 98, (ctx, w, h) => {
       const cx = Math.floor(w * 0.5);
       const baseY = h - 6;
-      const barkDark = normBiome === 'ash_caldera' ? '#1c1917' : normBiome === 'astral_citadel' ? '#334155' : normBiome === 'marsh_of_spores' ? '#2d1e18' : '#4a2419';
-      const barkMid = normBiome === 'ash_caldera' ? '#44403c' : normBiome === 'astral_citadel' ? '#64748b' : normBiome === 'marsh_of_spores' ? '#5c3a28' : '#783c26';
-      const mossBase = normBiome === 'ash_caldera' ? '#9a3412' : normBiome === 'astral_citadel' ? '#4338ca' : normBiome === 'marsh_of_spores' ? '#0f766e' : '#3b8c32';
 
+      // Paletas de corteza diferenciadas por especie y bioma
+      let barkDark = '#4a2419';
+      let barkMid = '#783c26';
+      let barkHi = '#9a5233';
+      let mossBase = '#3b8c32';
+
+      if (normBiome === 'cave_exit_intro') {
+        if (v === 1) { // Abedul dorado: corteza clara con marcas oscuras
+          barkDark = '#64748b'; barkMid = '#cbd5e1'; barkHi = '#f1f5f9'; mossBase = '#65a30d';
+        } else if (v === 2) { // Pino boreal: corteza rojiza oscura
+          barkDark = '#29150e'; barkMid = '#5c2d1c'; barkHi = '#7c3f26'; mossBase = '#0f766e';
+        } else if (v === 3) { // Sauce florido: corteza musgosa
+          barkDark = '#3f2e18'; barkMid = '#6b4c2a'; barkHi = '#8c663a'; mossBase = '#4d7c0f';
+        }
+      } else if (normBiome === 'marsh_of_spores') {
+        if (v === 1) { // Tallo de hongo bioluminiscente
+          barkDark = '#64748b'; barkMid = '#cbd5e1'; barkHi = '#f8fafc'; mossBase = '#581c87';
+        } else {
+          barkDark = '#2d1e18'; barkMid = '#5c3a28'; barkHi = '#7c503a'; mossBase = '#0f766e';
+        }
+      } else if (normBiome === 'ash_caldera') {
+        if (v === 3) {
+          barkDark = '#44403c'; barkMid = '#a8a29e'; barkHi = '#e7e5e4'; mossBase = '#7c2d12';
+        } else {
+          barkDark = '#09090b'; barkMid = '#292524'; barkHi = '#44403c'; mossBase = '#9a3412';
+        }
+      } else if (normBiome === 'astral_citadel') {
+        barkDark = '#312e81'; barkMid = '#64748b'; barkHi = '#cbd5e1'; mossBase = v === 1 ? '#0284c7' : '#6d28d9';
+      }
+
+      // Base de musgo o sustrato en el suelo bajo las raíces
       ctx.fillStyle = mossBase;
       ctx.fillRect(cx - 17, baseY - 3, 34, 5);
+
+      if (v === 1 && normBiome === 'marsh_of_spores') {
+        // Pie grueso de hongo gigante con anillo collarín
+        ctx.fillStyle = INK;
+        ctx.fillRect(cx - 11, 44, 22, baseY - 44);
+        ctx.fillRect(cx - 15, baseY - 9, 30, 8);
+        ctx.fillStyle = barkMid;
+        ctx.fillRect(cx - 10, 45, 20, baseY - 46);
+        ctx.fillRect(cx - 14, baseY - 8, 28, 7);
+        ctx.fillStyle = barkHi;
+        ctx.fillRect(cx - 8, 46, 6, baseY - 49);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(cx + 3, 47, 7, baseY - 49);
+        ctx.fillStyle = '#e879f9';
+        ctx.fillRect(cx - 11, 56, 22, 3);
+        return;
+      }
+
+      const trunkW = v === 2 ? 14 : v === 1 ? 16 : 20;
+      const halfW = Math.floor(trunkW * 0.5);
+      const topY = v === 2 ? 54 : 46;
+
+      // Silueta principal + raíces escalonadas (ancle sólido en tierra)
       ctx.fillStyle = INK;
-      ctx.fillRect(cx - 10, 48, 20, baseY - 48);
-      ctx.fillRect(cx - 13, baseY - 12, 26, 11);
-      ctx.fillRect(cx - 16, baseY - 6, 32, 6);
+      ctx.fillRect(cx - halfW, topY, trunkW, baseY - topY);
+      ctx.fillRect(cx - halfW - 3, baseY - 12, trunkW + 6, 11);
+      ctx.fillRect(cx - halfW - 6, baseY - 6, trunkW + 12, 6);
 
       ctx.fillStyle = barkMid;
-      ctx.fillRect(cx - 9, 49, 18, baseY - 50);
-      ctx.fillRect(cx - 12, baseY - 11, 24, 10);
-      ctx.fillRect(cx - 15, baseY - 5, 30, 4);
+      ctx.fillRect(cx - halfW + 1, topY + 1, trunkW - 2, baseY - topY - 2);
+      ctx.fillRect(cx - halfW - 2, baseY - 11, trunkW + 4, 10);
+      ctx.fillRect(cx - halfW - 5, baseY - 5, trunkW + 10, 4);
 
+      // Luz vertical izquierda y sombra derecha
+      ctx.fillStyle = barkHi;
+      ctx.fillRect(cx - halfW + 2, topY + 2, 4, baseY - topY - 6);
       ctx.fillStyle = barkDark;
-      ctx.fillRect(cx + 2, 52, 7, baseY - 53);
-      ctx.fillRect(cx + 5, baseY - 11, 7, 10);
+      ctx.fillRect(cx + 2, topY + 3, halfW - 3, baseY - topY - 4);
+      ctx.fillRect(cx + 4, baseY - 11, halfW, 10);
+
+      // Detalle de especie en el fuste (abedul lenticelas / horquilla roble / veta brasa / raíz zancuda)
+      if (normBiome === 'cave_exit_intro' && v === 1) {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(cx - 5, 58, 5, 2);
+        ctx.fillRect(cx + 1, 67, 5, 2);
+        ctx.fillRect(cx - 4, 76, 6, 2);
+      } else if (normBiome === 'marsh_of_spores' && v === 0) {
+        ctx.fillStyle = INK;
+        ctx.fillRect(cx - 15, baseY - 16, 5, 16);
+        ctx.fillRect(cx + 10, baseY - 16, 5, 16);
+        ctx.fillStyle = barkMid;
+        ctx.fillRect(cx - 14, baseY - 15, 3, 14);
+        ctx.fillRect(cx + 11, baseY - 15, 3, 14);
+      } else if (normBiome === 'ash_caldera') {
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(cx - 2, 56, 2, 18);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(cx - 2, 62, 2, 6);
+      } else if (v === 0 || v === 3) {
+        ctx.fillStyle = INK;
+        ctx.fillRect(cx - 13, 44, 6, 8);
+        ctx.fillRect(cx + 7, 45, 6, 7);
+        ctx.fillStyle = barkMid;
+        ctx.fillRect(cx - 12, 45, 4, 7);
+        ctx.fillRect(cx + 8, 46, 4, 6);
+      }
     }, true);
   }
 
   /**
-   * Hornea la copa frondosa de un árbol por bioma para permitir balanceo independiente al tronco (84x98 px).
+   * Resuelve la paleta y especie de copa para `getTreeCanopyBackSprite` y `getTreeCanopySprite`.
+   * @private
+   */
+  static _getTreeSpeciesConfig(normBiome, variant) {
+    const v = ((variant % 4) + 4) % 4;
+    if (normBiome === 'cave_exit_intro') {
+      if (v === 1) return { shape: 'tapered', shadow: '#78350f', mid: '#d97706', light: '#f59e0b', accent: '#fef08a' }; // Abedul ámbar alto
+      if (v === 2) return { shape: 'pine', shadow: '#064e3b', mid: '#0f766e', light: '#10b981', accent: '#6ee7b7' }; // Pino boreal cónico
+      if (v === 3) return { shape: 'willow', shadow: '#365314', mid: '#4d7c0f', light: '#84cc16', accent: '#fecdd3' }; // Sauce florido
+      return { shape: 'oak', shadow: '#163829', mid: '#2d7a3e', light: '#5cb846', accent: '#bef264' }; // Roble esmeralda
+    }
+    if (normBiome === 'marsh_of_spores') {
+      if (v === 1) return { shape: 'mushroom', shadow: '#3b0764', mid: '#7e22ce', light: '#c084fc', accent: '#5eead4' }; // Hongo gigante
+      if (v === 2) return { shape: 'pine', shadow: '#042f2e', mid: '#115e59', light: '#14b8a6', accent: '#99f6e4' }; // Ciprés de esporas
+      if (v === 3) return { shape: 'willow', shadow: '#14532d', mid: '#15803d', light: '#34d399', accent: '#67e8f9' }; // Sauce cenagoso
+      return { shape: 'oak', shadow: '#134e4a', mid: '#0d9488', light: '#2dd4bf', accent: '#e879f9' }; // Manglar turquesa
+    }
+    if (normBiome === 'ash_caldera') {
+      if (v === 1) return { shape: 'tapered', shadow: '#1c1917', mid: '#57534e', light: '#d97706', accent: '#fde047' }; // Olmo de ceniza
+      if (v === 2) return { shape: 'pine', shadow: '#18181b', mid: '#3f3f46', light: '#ea580c', accent: '#fde047' }; // Aguja basáltica
+      if (v === 3) return { shape: 'willow', shadow: '#450a0a', mid: '#9a3412', light: '#f97316', accent: '#fef08a' }; // Fresno llameante
+      return { shape: 'oak', shadow: '#291716', mid: '#7c2d12', light: '#ea580c', accent: '#fb923c' }; // Árbol brasa
+    }
+    // astral_citadel
+    if (v === 1) return { shape: 'tapered', shadow: '#164e63', mid: '#0284c7', light: '#38bdf8', accent: '#fef08a' }; // Ginkgo celestial
+    if (v === 2) return { shape: 'pine', shadow: '#1e1b4b', mid: '#3730a3', light: '#6366f1', accent: '#facc15' }; // Ciprés estelar
+    if (v === 3) return { shape: 'willow', shadow: '#3b0764', mid: '#7e22ce', light: '#d946ef', accent: '#67e8f9' }; // Sauce nebular
+    return { shape: 'oak', shadow: '#2e1065', mid: '#6d28d9', light: '#a855f7', accent: '#f5d0fe' }; // Arbor cristalino
+  }
+
+  /**
+   * Hornea el trasfondo/bajos de la copa vegetal (capa trasera para animación al viento con desfase de fase, 84x98 px).
+   * @param {string} [biome='cave_exit_intro']
+   * @param {number} [variant=0]
+   * @returns {HTMLCanvasElement}
+   */
+  static getTreeCanopyBackSprite(biome = 'cave_exit_intro', variant = 0) {
+    const normBiome = (biome === 'marsh_of_spores' || biome === 'ash_caldera' || biome === 'astral_citadel') ? biome : 'cave_exit_intro';
+    const v = ((variant % 4) + 4) % 4;
+    return CelSpriteAtlas.getOrBake(`tree_canopy_back_v5_${normBiome}_${v}`, 84, 98, (ctx, w) => {
+      const cx = Math.floor(w * 0.5);
+      const cfg = CelSpriteAtlas._getTreeSpeciesConfig(normBiome, v);
+      const paintLobe = (lx, ly, rx, ry, col) => {
+        ctx.fillStyle = col;
+        for (let dy = -ry; dy <= ry; dy++) {
+          const ny = dy / (ry + 0.35);
+          const hw = Math.max(1, Math.round(rx * Math.sqrt(Math.max(0, 1 - ny * ny))));
+          ctx.fillRect(cx + lx - hw, ly + dy, hw * 2, 1);
+        }
+      };
+
+      if (cfg.shape === 'pine') {
+        // Falda inferior ancha del pino cónico
+        const bands = [];
+        for (let row = 0; row <= 22; row += 2) {
+          const hw = Math.min(31, 6 + Math.round(row * 1.15));
+          bands.push([42 + row, Math.min(64, 43 + row), cx - hw, hw * 2]);
+        }
+        CelSpriteAtlas._fillRowBands(ctx, bands, cfg.shadow, INK);
+        ctx.fillStyle = cfg.mid;
+        ctx.fillRect(cx - 22, 48, 44, 10);
+      } else if (cfg.shape === 'mushroom') {
+        // Laminillas sombreadas bajo el sombrero del hongo gigante
+        paintLobe(0, 46, 30, 11, INK);
+        paintLobe(0, 45, 29, 10, cfg.shadow);
+        ctx.fillStyle = cfg.accent;
+        for (let gx = cx - 22; gx <= cx + 20; gx += 6) {
+          ctx.fillRect(gx, 46, 2, 6);
+        }
+      } else if (cfg.shape === 'tapered') {
+        // Ramaje bajo estrecho del abedul/ginkgo
+        const lobes = [[-14, 52, 13, 10], [14, 52, 13, 10], [0, 56, 16, 10]];
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx, ly, rx + 1, ry + 1, INK);
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx, ly, rx, ry, cfg.shadow);
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx - 1, ly - 2, rx - 3, ry - 3, cfg.mid);
+      } else if (cfg.shape === 'willow') {
+        // Cortinas exteriores colgantes de sauce
+        const lobes = [[-25, 52, 11, 14], [25, 52, 11, 14], [-14, 56, 12, 13], [14, 56, 12, 13]];
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx, ly, rx + 1, ry + 1, INK);
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx, ly, rx, ry, cfg.shadow);
+        ctx.fillStyle = cfg.mid;
+        for (const ox of [-28, -18, 16, 26]) {
+          ctx.fillRect(cx + ox, 52, 4, 15);
+          ctx.fillStyle = cfg.accent;
+          ctx.fillRect(cx + ox + 1, 64, 2, 3);
+          ctx.fillStyle = cfg.mid;
+        }
+      } else {
+        // Roble ancho: lóbulos laterales inferiores
+        const lobes = [[-22, 48, 15, 13], [22, 48, 15, 13], [0, 52, 20, 12]];
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx, ly, rx + 1, ry + 1, INK);
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx, ly, rx, ry, cfg.shadow);
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx - 1, ly - 2, rx - 2, ry - 3, cfg.mid);
+      }
+    }, true);
+  }
+
+  /**
+   * Hornea la corona superior principal del árbol según su especie por color (84x98 px).
+   * Se renderiza sobre `getTreeCanopyBackSprite` con ligero desfase de fase al viento.
    * @param {string} [biome='cave_exit_intro']
    * @param {number} [variant=0]
    * @returns {HTMLCanvasElement}
    */
   static getTreeCanopySprite(biome = 'cave_exit_intro', variant = 0) {
     const normBiome = (biome === 'marsh_of_spores' || biome === 'ash_caldera' || biome === 'astral_citadel') ? biome : 'cave_exit_intro';
-    const v = variant & 1;
-    return CelSpriteAtlas.getOrBake(`tree_canopy_v4_${normBiome}_${v}`, 84, 98, (ctx, w) => {
+    const v = ((variant % 4) + 4) % 4;
+    return CelSpriteAtlas.getOrBake(`tree_canopy_front_v5_${normBiome}_${v}`, 84, 98, (ctx, w) => {
       const cx = Math.floor(w * 0.5);
-      let shadow = '#163829';
-      let mid = '#3c8d37';
-      let light = '#69be3b';
-      let accent = '#b5e48c';
-
-      if (normBiome === 'cave_exit_intro' && v === 1) {
-        shadow = '#78350f'; mid = '#b45309'; light = '#f59e0b'; accent = '#fef08a';
-      } else if (normBiome === 'marsh_of_spores') {
-        shadow = '#134e4a'; mid = '#0d9488'; light = '#2dd4bf'; accent = v === 1 ? '#e879f9' : '#99f6e4';
-      } else if (normBiome === 'ash_caldera') {
-        shadow = '#450a0a'; mid = '#9a3412'; light = '#ea580c'; accent = '#fde047';
-      } else if (normBiome === 'astral_citadel') {
-        shadow = '#2e1065'; mid = '#6d28d9'; light = '#a855f7'; accent = '#f5d0fe';
-      }
+      const cfg = CelSpriteAtlas._getTreeSpeciesConfig(normBiome, v);
 
       const paintLobe = (lx, ly, rx, ry, col) => {
         ctx.fillStyle = col;
@@ -1501,40 +1766,109 @@ export class CelSpriteAtlas {
         }
       };
 
-      const lobes = [[-21, 48, 16, 13], [21, 48, 16, 13], [0, 50, 21, 13], [-16, 34, 17, 14], [16, 35, 17, 14], [0, 23, 24, 18]];
-      for (const [lx, ly, rx, ry] of lobes) paintLobe(lx, ly, rx + 1, ry + 1, INK);
-      for (const [lx, ly, rx, ry] of lobes) paintLobe(lx, ly, rx, ry, shadow);
-      for (const [lx, ly, rx, ry] of lobes) paintLobe(lx - 1, ly - 1, Math.max(2, rx - 1), Math.max(2, ry - 2), mid);
-      for (const [lx, ly, rx, ry] of lobes) paintLobe(lx - 1, ly - 4, Math.max(2, Math.round(rx * 0.68)), Math.max(2, Math.round(ry * 0.54)), light);
-
-      ctx.fillStyle = accent;
-      ctx.fillRect(cx - 14, 17, 4, 2);
-      ctx.fillRect(cx - 4, 13, 5, 2);
-      ctx.fillRect(cx + 8, 22, 4, 2);
-      ctx.fillRect(cx - 18, 32, 3, 2);
+      if (cfg.shape === 'pine') {
+        // Tres pisos cónicos escalonados con punta aguda y acentos en las ramas
+        const drawCone = (yStart, height, maxHalfW) => {
+          const bands = [];
+          for (let row = 0; row <= height; row += 2) {
+            const hw = Math.max(2, Math.round((row / height) * maxHalfW));
+            bands.push([yStart + row, Math.min(yStart + height, yStart + row + 1), cx - hw, hw * 2]);
+          }
+          CelSpriteAtlas._fillRowBands(ctx, bands, cfg.mid, INK);
+          ctx.fillStyle = cfg.light;
+          for (let row = 2; row < height - 2; row += 3) {
+            const hw = Math.max(1, Math.round((row / height) * (maxHalfW * 0.52)));
+            ctx.fillRect(cx - hw - 2, yStart + row, hw + 2, 2);
+          }
+          ctx.fillStyle = cfg.shadow;
+          ctx.fillRect(cx + 2, yStart + height - 3, Math.max(4, maxHalfW - 4), 3);
+        };
+        drawCone(26, 22, 24);
+        drawCone(8, 22, 16);
+        ctx.fillStyle = cfg.accent;
+        ctx.fillRect(cx - 2, 6, 4, 4);
+        ctx.fillRect(cx - 10, 22, 4, 2);
+        ctx.fillRect(cx + 6, 36, 4, 2);
+      } else if (cfg.shape === 'mushroom') {
+        // Sombrero abovedado bioluminiscente con motas luminosas
+        const capBands = [
+          [16, 19, cx - 16, 32],
+          [20, 25, cx - 24, 48],
+          [26, 35, cx - 30, 60],
+          [36, 42, cx - 32, 64]
+        ];
+        CelSpriteAtlas._fillRowBands(ctx, capBands, cfg.mid, INK);
+        ctx.fillStyle = cfg.light;
+        ctx.fillRect(cx - 18, 18, 28, 8);
+        ctx.fillRect(cx - 24, 26, 22, 7);
+        ctx.fillStyle = cfg.shadow;
+        ctx.fillRect(cx - 28, 38, 56, 4);
+        // Manchas luminosas sobre el sombrerete
+        ctx.fillStyle = cfg.accent;
+        ctx.fillRect(cx - 16, 24, 6, 4);
+        ctx.fillRect(cx + 8, 21, 5, 4);
+        ctx.fillRect(cx - 2, 30, 6, 5);
+        ctx.fillRect(cx + 16, 31, 4, 3);
+      } else if (cfg.shape === 'tapered') {
+        // Copa alargada esbelta en dos pisos altos (abedul / olmo / ginkgo)
+        const lobes = [[-13, 38, 13, 12], [13, 38, 13, 12], [0, 32, 18, 15], [0, 16, 16, 14]];
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx, ly, rx + 1, ry + 1, INK);
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx, ly, rx, ry, cfg.shadow);
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx - 1, ly - 1, Math.max(2, rx - 1), Math.max(2, ry - 2), cfg.mid);
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx - 2, ly - 4, Math.max(2, Math.round(rx * 0.65)), Math.max(2, Math.round(ry * 0.5)), cfg.light);
+        ctx.fillStyle = cfg.accent;
+        ctx.fillRect(cx - 7, 10, 5, 3);
+        ctx.fillRect(cx + 4, 22, 4, 2);
+        ctx.fillRect(cx - 12, 30, 4, 2);
+      } else if (cfg.shape === 'willow') {
+        // Sauce ancho frondoso con brotes colgantes y flores de acento
+        const lobes = [[-18, 36, 16, 14], [18, 36, 16, 14], [0, 24, 23, 16], [0, 40, 18, 12]];
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx, ly, rx + 1, ry + 1, INK);
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx, ly, rx, ry, cfg.shadow);
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx - 1, ly - 2, rx - 2, ry - 2, cfg.mid);
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx - 2, ly - 5, Math.round(rx * 0.62), Math.round(ry * 0.48), cfg.light);
+        ctx.fillStyle = cfg.accent;
+        ctx.fillRect(cx - 14, 20, 3, 3);
+        ctx.fillRect(cx + 8, 17, 3, 3);
+        ctx.fillRect(cx - 4, 31, 4, 3);
+        ctx.fillRect(cx + 14, 36, 3, 3);
+      } else {
+        // Roble amplio asimétrico con claros en las hojas y acentos cálidos
+        const lobes = [[-17, 34, 17, 14], [17, 35, 17, 14], [0, 22, 24, 18], [0, 39, 17, 12]];
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx, ly, rx + 1, ry + 1, INK);
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx, ly, rx, ry, cfg.shadow);
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx - 1, ly - 1, Math.max(2, rx - 1), Math.max(2, ry - 2), cfg.mid);
+        for (const [lx, ly, rx, ry] of lobes) paintLobe(lx - 1, ly - 4, Math.max(2, Math.round(rx * 0.68)), Math.max(2, Math.round(ry * 0.54)), cfg.light);
+        ctx.fillStyle = cfg.accent;
+        ctx.fillRect(cx - 14, 16, 4, 2);
+        ctx.fillRect(cx - 4, 12, 5, 2);
+        ctx.fillRect(cx + 8, 22, 4, 2);
+        ctx.fillRect(cx - 18, 31, 3, 2);
+      }
     }, true);
   }
 
   /**
-   * Hornea un arbusto reactivo adaptado cromáticamente a cada bioma (48x44 px).
+   * Hornea un arbusto reactivo en 3 siluetas botánicas diferenciadas por bioma (48x44 px).
    * @param {string} [biome='cave_exit_intro']
    * @param {number} [variant=0]
    * @returns {HTMLCanvasElement}
    */
   static getBiomeBushSprite(biome = 'cave_exit_intro', variant = 0) {
     const normBiome = (biome === 'marsh_of_spores' || biome === 'ash_caldera' || biome === 'astral_citadel') ? biome : 'cave_exit_intro';
-    return CelSpriteAtlas.getOrBake(`bush_v4_${normBiome}_${variant & 1}`, 48, 44, (ctx, w, h) => {
+    const v = ((variant % 3) + 3) % 3;
+    return CelSpriteAtlas.getOrBake(`bush_v5_${normBiome}_${v}`, 48, 44, (ctx, w, h) => {
       const cx = Math.floor(w * 0.5);
-      const cy = Math.floor(h * 0.58);
+      const cy = Math.floor(h * 0.60);
       let shadow = '#1e564f';
       let mid = '#2b9348';
       let light = '#55a630';
       let petal = '#fde047';
-      if (normBiome === 'marsh_of_spores') { shadow = '#134e4a'; mid = '#0d9488'; light = '#5eead4'; petal = '#e879f9'; }
-      else if (normBiome === 'ash_caldera') { shadow = '#292524'; mid = '#7c2d12'; light = '#ea580c'; petal = '#fde047'; }
-      else if (normBiome === 'astral_citadel') { shadow = '#1e1b4b'; mid = '#5b21b6'; light = '#c084fc'; petal = '#38bdf8'; }
+      let petal2 = '#fb7185';
+      if (normBiome === 'marsh_of_spores') { shadow = '#134e4a'; mid = '#0d9488'; light = '#5eead4'; petal = '#e879f9'; petal2 = '#99f6e4'; }
+      else if (normBiome === 'ash_caldera') { shadow = '#292524'; mid = '#7c2d12'; light = '#ea580c'; petal = '#fde047'; petal2 = '#fb923c'; }
+      else if (normBiome === 'astral_citadel') { shadow = '#1e1b4b'; mid = '#5b21b6'; light = '#c084fc'; petal = '#38bdf8'; petal2 = '#f5d0fe'; }
 
-      const lobes = [[-10, cy - 8, 7, 5], [10, cy - 6, 7, 5], [0, cy - 11, 10, 7], [-5, cy + 2, 12, 8], [10, cy + 3, 8, 7]];
       const drawLobe = (ox, oy, rx, ry, col) => {
         ctx.fillStyle = col;
         for (let dy = -ry; dy <= ry; dy++) {
@@ -1543,15 +1877,48 @@ export class CelSpriteAtlas {
           ctx.fillRect(cx + ox - hw, oy + dy, hw * 2, 1);
         }
       };
-      for (const [ox, oy, rx, ry] of lobes) drawLobe(ox, oy, rx + 1, ry + 1, INK);
-      for (const [ox, oy, rx, ry] of lobes) drawLobe(ox, oy, rx, ry, shadow);
-      for (const [ox, oy, rx, ry] of lobes) drawLobe(ox - 1, oy - 1, Math.max(2, rx - 1), Math.max(2, ry - 2), mid);
-      for (const [ox, oy, rx, ry] of lobes) drawLobe(ox - 1, oy - 3, Math.max(2, Math.round(rx * 0.65)), Math.max(2, Math.round(ry * 0.5)), light);
 
-      ctx.fillStyle = petal;
-      ctx.fillRect(cx - 10, cy - 8, 3, 3);
-      ctx.fillRect(cx + 6, cy, 3, 3);
-      ctx.fillRect(cx - 2, cy - 3, 2, 2);
+      if (v === 1) {
+        // Variante 1: Zarza silvestre alta bimorfa con tallos visibles
+        ctx.fillStyle = '#4a2419';
+        ctx.fillRect(cx - 4, cy + 7, 3, 6);
+        ctx.fillRect(cx + 3, cy + 7, 2, 6);
+        const lobes = [[-8, cy - 10, 8, 7], [7, cy - 6, 8, 7], [-2, cy - 2, 11, 8]];
+        for (const [ox, oy, rx, ry] of lobes) drawLobe(ox, oy, rx + 1, ry + 1, INK);
+        for (const [ox, oy, rx, ry] of lobes) drawLobe(ox, oy, rx, ry, shadow);
+        for (const [ox, oy, rx, ry] of lobes) drawLobe(ox - 1, oy - 1, Math.max(2, rx - 1), Math.max(2, ry - 2), mid);
+        for (const [ox, oy, rx, ry] of lobes) drawLobe(ox - 1, oy - 3, Math.max(2, Math.round(rx * 0.62)), Math.max(2, Math.round(ry * 0.48)), light);
+        ctx.fillStyle = petal2;
+        ctx.fillRect(cx - 9, cy - 11, 3, 3);
+        ctx.fillRect(cx + 7, cy - 5, 3, 3);
+      } else if (v === 2) {
+        // Variante 2: Mata radial de helechos / juncos lanceolados con capullos centrales
+        const fronds = [
+          [-12, cy - 4, 6, 4], [12, cy - 4, 6, 4],
+          [-7, cy - 11, 5, 6], [7, cy - 11, 5, 6],
+          [0, cy + 1, 11, 7]
+        ];
+        for (const [ox, oy, rx, ry] of fronds) drawLobe(ox, oy, rx + 1, ry + 1, INK);
+        for (const [ox, oy, rx, ry] of fronds) drawLobe(ox, oy, rx, ry, shadow);
+        for (const [ox, oy, rx, ry] of fronds) drawLobe(ox, oy - 2, Math.max(2, rx - 1), Math.max(2, ry - 2), mid);
+        drawLobe(0, cy - 5, 6, 4, light);
+        ctx.fillStyle = petal;
+        ctx.fillRect(cx - 2, cy - 9, 4, 4);
+        ctx.fillRect(cx - 10, cy - 2, 2, 2);
+        ctx.fillRect(cx + 8, cy - 2, 2, 2);
+      } else {
+        // Variante 0: Arbusto ancho frondoso clásico con flores silvestres
+        const lobes = [[-11, cy - 6, 8, 5], [11, cy - 5, 8, 5], [0, cy - 10, 10, 7], [-5, cy + 2, 12, 8], [10, cy + 3, 8, 7]];
+        for (const [ox, oy, rx, ry] of lobes) drawLobe(ox, oy, rx + 1, ry + 1, INK);
+        for (const [ox, oy, rx, ry] of lobes) drawLobe(ox, oy, rx, ry, shadow);
+        for (const [ox, oy, rx, ry] of lobes) drawLobe(ox - 1, oy - 1, Math.max(2, rx - 1), Math.max(2, ry - 2), mid);
+        for (const [ox, oy, rx, ry] of lobes) drawLobe(ox - 1, oy - 3, Math.max(2, Math.round(rx * 0.65)), Math.max(2, Math.round(ry * 0.5)), light);
+        ctx.fillStyle = petal;
+        ctx.fillRect(cx - 11, cy - 7, 3, 3);
+        ctx.fillRect(cx + 6, cy + 1, 3, 3);
+        ctx.fillStyle = petal2;
+        ctx.fillRect(cx - 1, cy - 4, 2, 2);
+      }
     }, true);
   }
 
@@ -2223,37 +2590,37 @@ export class CelSpriteAtlas {
   }
 
   /**
-   * Variante compuesta pre-horneada del pedestal de la Espada del Alba (`isConsumed` true/false).
-   * @param {boolean} [isConsumed=false]
-   * @returns {HTMLCanvasElement}
-   */
-  static getStarterSwordPedestalSprite(isConsumed = false) {
-    return CelSpriteAtlas.getOrBake(`prop_starter_sword_full_${isConsumed ? 'empty' : 'full'}`, 48, 58, (ctx) => {
-      ctx.drawImage(CelSpriteAtlas.getStarterSwordStoneSprite(), 0, 0);
-      if (!isConsumed) {
-        ctx.drawImage(CelSpriteAtlas.getStarterSwordBladeSprite(), 0, 0);
-      }
-    });
-  }
-
-  /**
    * Brasero rúnico elemental encendible con Fuego (`44x52`).
    * @param {boolean} [lit=false]
    * @returns {HTMLCanvasElement}
    */
   static getBrazierSprite(lit = false) {
     return CelSpriteAtlas.getOrBake(`prop_brazier_${lit ? 'lit' : 'off'}`, 44, 52, (ctx) => {
-      CelSpriteAtlas._inkRoundRect(ctx, 10, 32, 24, 14, 3, '#475569', INK, 1);
-      CelSpriteAtlas._inkRoundRect(ctx, 8, 22, 28, 12, 3, '#334155', INK, 1);
+      // Base de piedra escalonada 3/4 y trípode metálico
+      CelSpriteAtlas._inkRoundRect(ctx, 8, 36, 28, 11, 2, '#334155', INK, 1.5);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(10, 37, 24, 3);
+      CelSpriteAtlas._inkRoundRect(ctx, 13, 28, 18, 10, 2, '#475569', INK, 1.5);
       ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(10, 23, 24, 2);
-      ctx.fillStyle = lit ? '#fb923c' : '#1e293b';
-      ctx.fillRect(12, 18, 20, 6);
+      ctx.fillRect(15, 29, 8, 4);
+      // Copa cuenco del brasero con remaches de bronce
+      CelSpriteAtlas._inkRoundRect(ctx, 6, 18, 32, 13, 3, '#1e293b', INK, 1.5);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(8, 19, 28, 4);
+      ctx.fillStyle = '#D4A349';
+      ctx.fillRect(10, 25, 4, 3);
+      ctx.fillRect(20, 25, 4, 3);
+      ctx.fillRect(30, 25, 4, 3);
+      // Lecho de carbones / fuego escalonado
+      ctx.fillStyle = lit ? '#ea580c' : '#0f172a';
+      ctx.fillRect(10, 15, 24, 5);
       if (lit) {
         ctx.fillStyle = '#f97316';
-        ctx.fillRect(14, 10, 16, 10);
+        ctx.fillRect(12, 9, 20, 9);
         ctx.fillStyle = '#fde047';
-        ctx.fillRect(18, 6, 8, 10);
+        ctx.fillRect(16, 5, 12, 10);
+        ctx.fillStyle = '#fef9c3';
+        ctx.fillRect(20, 3, 4, 6);
       }
     });
   }
@@ -2265,15 +2632,31 @@ export class CelSpriteAtlas {
    */
   static getRootTotemSprite(anchored = false) {
     return CelSpriteAtlas.getOrBake(`prop_root_totem_${anchored ? 'on' : 'off'}`, 48, 64, (ctx) => {
-      CelSpriteAtlas._inkEllipse(ctx, 24, 52, 16, 7, '#334155', INK, 1);
-      CelSpriteAtlas._inkRoundRect(ctx, 14, 14, 20, 40, 5, '#475569', INK, 1);
+      // Pedestal de roca musgosa facetado + pilar tallado
+      CelSpriteAtlas._inkRoundRect(ctx, 7, 46, 34, 12, 3, '#334155', INK, 1.5);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(9, 47, 26, 4);
+      CelSpriteAtlas._inkRoundRect(ctx, 13, 12, 22, 38, 3, '#475569', INK, 1.5);
+      // Corona escalonada e iluminación en faceta izquierda
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(15, 14, 16, 4);
+      ctx.fillRect(15, 18, 5, 28);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(29, 16, 4, 30);
+      // Runa silvestre grabada en forma de brote
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(20, 20, 8, 22);
       ctx.fillStyle = anchored ? '#4ade80' : '#64748b';
-      ctx.fillRect(21, 22, 6, 22);
+      ctx.fillRect(22, 22, 4, 18);
+      ctx.fillRect(18, 26, 12, 4);
       if (anchored) {
-        ctx.fillStyle = '#15803d';
-        ctx.fillRect(10, 44, 28, 6);
+        // Raíces vivas envolviendo la base
+        CelSpriteAtlas._inkRoundRect(ctx, 6, 44, 12, 8, 2, '#15803d', INK, 1);
+        CelSpriteAtlas._inkRoundRect(ctx, 30, 44, 12, 8, 2, '#15803d', INK, 1);
         ctx.fillStyle = '#86efac';
-        ctx.fillRect(13, 45, 22, 2);
+        ctx.fillRect(8, 45, 7, 3);
+        ctx.fillRect(32, 45, 7, 3);
+        ctx.fillRect(21, 18, 6, 3);
       }
     });
   }
@@ -2285,12 +2668,24 @@ export class CelSpriteAtlas {
    */
   static getKineticBarrierSprite(isHit = false) {
     return CelSpriteAtlas.getOrBake(`prop_kinetic_barrier_${isHit ? 'hit' : 'idle'}`, 64, 60, (ctx) => {
-      CelSpriteAtlas._inkRoundRect(ctx, 4, 12, 56, 42, 6, isHit ? '#bae6fd' : '#1e293b', INK, 1);
-      ctx.fillStyle = isHit ? '#ffffff' : '#334155';
-      ctx.fillRect(8, 16, 48, 12);
-      ctx.fillStyle = isHit ? '#facc15' : '#38bdf8';
-      ctx.fillRect(16, 26, 32, 4);
-      ctx.fillRect(28, 18, 8, 26);
+      const stone = isHit ? '#bae6fd' : '#334155';
+      const stoneDark = isHit ? '#7dd3fc' : '#1e293b';
+      const stoneHi = isHit ? '#ffffff' : '#64748b';
+      const rune = isHit ? '#facc15' : '#38bdf8';
+      // Tres bloques hexagonales de basalto trabados en 3/4
+      CelSpriteAtlas._inkRoundRect(ctx, 4, 22, 20, 32, 3, stoneDark, INK, 1.5);
+      CelSpriteAtlas._inkRoundRect(ctx, 40, 22, 20, 32, 3, stoneDark, INK, 1.5);
+      CelSpriteAtlas._inkRoundRect(ctx, 14, 10, 36, 44, 4, stone, INK, 1.5);
+      ctx.fillStyle = stoneHi;
+      ctx.fillRect(16, 12, 30, 6);
+      ctx.fillRect(6, 24, 12, 4);
+      ctx.fillRect(42, 24, 12, 4);
+      // Grietas rúnicas cinéticas iluminadas
+      ctx.fillStyle = rune;
+      ctx.fillRect(29, 17, 6, 28);
+      ctx.fillRect(20, 28, 24, 5);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(31, 20, 2, 20);
     });
   }
 
@@ -2301,12 +2696,23 @@ export class CelSpriteAtlas {
    */
   static getKineticPillarSprite(activated = false) {
     return CelSpriteAtlas.getOrBake(`prop_kinetic_pillar_${activated ? 'on' : 'off'}`, 48, 68, (ctx) => {
-      CelSpriteAtlas._inkEllipse(ctx, 24, 56, 16, 7, '#334155', INK, 1);
-      CelSpriteAtlas._inkRoundRect(ctx, 13, 12, 22, 44, 4, '#475569', INK, 1);
-      ctx.fillStyle = activated ? '#38bdf8' : '#0f172a';
-      ctx.fillRect(17, 20, 14, 22);
-      ctx.fillStyle = activated ? '#e0f2fe' : '#64748b';
-      ctx.fillRect(21, 24, 6, 14);
+      CelSpriteAtlas._inkRoundRect(ctx, 7, 50, 34, 12, 2, '#334155', INK, 1.5);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(9, 51, 26, 3);
+      CelSpriteAtlas._inkRoundRect(ctx, 12, 12, 24, 42, 3, '#475569', INK, 1.5);
+      // Bandas metálicas de amortiguación + faceta iluminada
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(14, 14, 18, 4);
+      ctx.fillRect(14, 18, 4, 32);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(12, 24, 24, 3);
+      ctx.fillRect(12, 40, 24, 3);
+      // Núcleo cinético central tipo diana de impacto
+      CelSpriteAtlas._inkRoundRect(ctx, 17, 27, 14, 12, 2, '#0f172a', INK, 1);
+      ctx.fillStyle = activated ? '#38bdf8' : '#475569';
+      ctx.fillRect(19, 29, 10, 8);
+      ctx.fillStyle = activated ? '#e0f2fe' : '#94a3b8';
+      ctx.fillRect(22, 31, 4, 4);
     });
   }
 
@@ -2317,13 +2723,23 @@ export class CelSpriteAtlas {
    */
   static getEtherPylonSprite(activated = false) {
     return CelSpriteAtlas.getOrBake(`prop_ether_pylon_${activated ? 'on' : 'off'}`, 48, 76, (ctx) => {
-      CelSpriteAtlas._inkEllipse(ctx, 24, 64, 16, 7, '#1e1b4b', INK, 1);
-      CelSpriteAtlas._inkRoundRect(ctx, 15, 16, 18, 48, 4, '#312e81', INK, 1);
-      CelSpriteAtlas._inkEllipse(ctx, 24, 12, 8, 8, activated ? '#c084fc' : '#475569', INK, 1);
-      ctx.fillStyle = activated ? '#f5d0fe' : '#64748b';
-      ctx.fillRect(21, 9, 6, 6);
+      CelSpriteAtlas._inkRoundRect(ctx, 8, 58, 32, 12, 2, '#1e1b4b', INK, 1.5);
+      ctx.fillStyle = '#4338ca';
+      ctx.fillRect(10, 59, 24, 3);
+      // Fuste prismático con bobinas de bronce/amatista
+      CelSpriteAtlas._inkRoundRect(ctx, 15, 22, 18, 40, 3, '#312e81', INK, 1.5);
+      ctx.fillStyle = '#6366f1';
+      ctx.fillRect(17, 24, 5, 34);
+      ctx.fillStyle = '#D4A349';
+      ctx.fillRect(13, 30, 22, 3);
+      ctx.fillRect(13, 44, 22, 3);
+      // Cristal flotante en la cúspide
+      const crystalCol = activated ? '#c084fc' : '#475569';
+      CelSpriteAtlas._inkRoundRect(ctx, 18, 6, 12, 16, 3, crystalCol, INK, 1.5);
+      ctx.fillStyle = activated ? '#f5d0fe' : '#94a3b8';
+      ctx.fillRect(21, 9, 5, 8);
       ctx.fillStyle = activated ? '#38bdf8' : '#1e293b';
-      ctx.fillRect(21, 26, 6, 26);
+      ctx.fillRect(21, 34, 6, 9);
     });
   }
 
@@ -2334,13 +2750,24 @@ export class CelSpriteAtlas {
    */
   static getRunicGateSprite(color = '#38bdf8') {
     return CelSpriteAtlas.getOrBake(`prop_runic_gate_${color}`, 72, 68, (ctx) => {
-      CelSpriteAtlas._inkRoundRect(ctx, 4, 8, 14, 54, 3, '#334155', INK, 1);
-      CelSpriteAtlas._inkRoundRect(ctx, 54, 8, 14, 54, 3, '#334155', INK, 1);
-      CelSpriteAtlas._inkRoundRect(ctx, 16, 14, 40, 44, 4, '#1e1b4b', INK, 1);
+      // Pilares de piedra con capiteles y basas
+      CelSpriteAtlas._inkRoundRect(ctx, 4, 8, 16, 54, 2, '#334155', INK, 1.5);
+      CelSpriteAtlas._inkRoundRect(ctx, 52, 8, 16, 54, 2, '#334155', INK, 1.5);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(6, 10, 10, 5);
+      ctx.fillRect(54, 10, 10, 5);
+      ctx.fillRect(6, 15, 4, 42);
+      ctx.fillRect(54, 15, 4, 42);
+      // Dintel superior + reja de barrera arcana
+      CelSpriteAtlas._inkRoundRect(ctx, 16, 12, 40, 10, 2, '#475569', INK, 1.5);
+      CelSpriteAtlas._inkRoundRect(ctx, 18, 20, 36, 38, 2, '#1e1b4b', INK, 1.5);
       ctx.fillStyle = color;
-      ctx.fillRect(20, 22, 32, 4);
-      ctx.fillRect(20, 42, 32, 4);
-      ctx.fillRect(34, 18, 4, 34);
+      ctx.fillRect(22, 26, 28, 3);
+      ctx.fillRect(22, 38, 28, 3);
+      ctx.fillRect(22, 49, 28, 3);
+      ctx.fillRect(34, 22, 4, 34);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(35, 36, 2, 6);
     });
   }
 
@@ -2352,16 +2779,23 @@ export class CelSpriteAtlas {
    */
   static getWeaponShrineSprite(isConsumed = false, accentColor = '#facc15') {
     return CelSpriteAtlas.getOrBake(`prop_weapon_shrine_${isConsumed ? 'empty' : 'full'}_${accentColor}`, 56, 68, (ctx) => {
-      CelSpriteAtlas._inkRoundRect(ctx, 8, 46, 40, 14, 3, '#475569', INK, 1);
-      CelSpriteAtlas._inkRoundRect(ctx, 16, 30, 24, 18, 2, '#64748b', INK, 1);
+      CelSpriteAtlas._inkRoundRect(ctx, 6, 46, 44, 15, 2, '#334155', INK, 1.5);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(8, 47, 36, 4);
+      CelSpriteAtlas._inkRoundRect(ctx, 14, 29, 28, 19, 2, '#475569', INK, 1.5);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(16, 31, 24, 4);
+      ctx.fillStyle = '#D4A349';
+      ctx.fillRect(22, 37, 12, 4);
       if (!isConsumed) {
         ctx.fillStyle = INK;
-        ctx.fillRect(25, 8, 6, 24);
-        ctx.fillRect(20, 22, 16, 5);
+        ctx.fillRect(25, 6, 6, 25);
+        ctx.fillRect(19, 20, 18, 5);
         ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(26, 9, 4, 21);
+        ctx.fillRect(26, 7, 4, 22);
         ctx.fillStyle = accentColor;
-        ctx.fillRect(21, 23, 14, 3);
+        ctx.fillRect(20, 21, 16, 3);
+        ctx.fillRect(27, 4, 2, 4);
       }
     });
   }
