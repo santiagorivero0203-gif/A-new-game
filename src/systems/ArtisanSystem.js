@@ -19,7 +19,7 @@ export const BLACKSMITH_UPGRADES = {
     badge: 'HERRERÍA · FILO',
     svgType: 'sword',
     maxRank: 4,
-    costs: [35, 65, 105, 155],
+    costs: [22, 42, 68, 98],
     description: 'Martilleo rúnico que refuerza la densidad del acero para causar mayor daño en cada tajo.',
     bonusPerRank: '+4 Daño Físico de Espada por rango.'
   },
@@ -30,7 +30,7 @@ export const BLACKSMITH_UPGRADES = {
     badge: 'HERRERÍA · ÉGIDA',
     svgType: 'shield',
     maxRank: 4,
-    costs: [30, 55, 90, 135],
+    costs: [20, 38, 62, 90],
     description: 'Templa las juntas de tu égida y brazalete para resistir impactos pesados sin ceder postura.',
     bonusPerRank: '+18 Postura Máxima y -8% drenaje al bloquear por rango.'
   },
@@ -41,7 +41,7 @@ export const BLACKSMITH_UPGRADES = {
     badge: 'HERRERÍA · POSTURA',
     svgType: 'hammer',
     maxRank: 3,
-    costs: [40, 75, 120],
+    costs: [24, 46, 76],
     description: 'Añade peso equilibrado al pomo de la espada para desestabilizar escudos y corazas.',
     bonusPerRank: '+20% Daño a la Postura enemiga por rango.'
   }
@@ -56,7 +56,7 @@ export const ALCHEMIST_BREWS = {
     badge: 'ALQUIMIA · VITALIDAD',
     svgType: 'heart',
     maxRank: 2,
-    costs: [50, 110],
+    costs: [35, 72],
     description: 'Destilado áureo de raíces antiguas que expande permanentemente tu recipiente vital.',
     bonusPerRank: '+1 ♥ Corazón Permanente + curación completa inmediata.'
   },
@@ -67,7 +67,7 @@ export const ALCHEMIST_BREWS = {
     badge: 'ALQUIMIA · AGILIDAD',
     svgType: 'wind',
     maxRank: 3,
-    costs: [35, 68, 110],
+    costs: [22, 42, 70],
     description: 'Infusión ligera que agiliza la zancada y multiplica tu resistencia en carrera.',
     bonusPerRank: '+4% Velocidad, +20 Estamina Máxima y +18% Regen por rango.'
   },
@@ -78,7 +78,7 @@ export const ALCHEMIST_BREWS = {
     badge: 'ALQUIMIA · ENERGÍA',
     svgType: 'flask',
     maxRank: 3,
-    costs: [35, 68, 110],
+    costs: [22, 42, 70],
     description: 'Amplifica la capacidad del Guantelete para canalizar poderes elementales continuos.',
     bonusPerRank: '+15 Energía Máxima y +1.2 Energía/s por rango.'
   },
@@ -91,7 +91,7 @@ export const ALCHEMIST_BREWS = {
     consumable: true,
     durationSec: 180,
     maxRank: 1,
-    costs: [20],
+    costs: [16],
     description: 'Frasco instantáneo recargable: restaura toda tu vitalidad e imbuye +22% daño durante 3 minutos.',
     bonusPerRank: 'Cura completa + +22% Daño Total (Espada y Poderes) por 180s.'
   }

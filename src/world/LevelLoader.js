@@ -145,7 +145,8 @@ export class LevelLoader {
             patrolPoints: ent.patrolPoints || null,
             wanderRadius: ent.wanderRadius,
             shopTitle: ent.shopTitle || null,
-            shopSubtitle: ent.shopSubtitle || null
+            shopSubtitle: ent.shopSubtitle || null,
+            rumorTarget: ent.rumorTarget || null
           };
           if (chunkManager) {
             chunkManager.registerBlueprint({

@@ -3086,6 +3086,177 @@ export class CelSpriteAtlas {
   }
 
   /**
+   * Pre-hornea o recupera de caché una insignia contextual (`[E] HABLAR`, `[E] FORJAR`, etc.)
+   * para dibujarla con un único `ctx.drawImage()` sin `roundRect`/`fillText` en caliente.
+   * @param {string} label
+   * @param {string} [borderColor='#facc15']
+   * @param {string} [textColor='#fef08a']
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getBadgeSprite(label, borderColor = '#facc15', textColor = '#fef08a') {
+    if (typeof document === 'undefined' || !label) return null;
+    const key = `badge_v1_${label}_${borderColor}_${textColor}`;
+    const cached = CelSpriteAtlas._cache.get(key);
+    if (cached) {
+      cached._lastUse = ++CelSpriteAtlas._useClock;
+      return cached;
+    }
+
+    if (!CelSpriteAtlas._badgeMeasureCtx) {
+      const mCanvas = document.createElement('canvas');
+      mCanvas.width = 4;
+      mCanvas.height = 4;
+      CelSpriteAtlas._badgeMeasureCtx = mCanvas.getContext('2d');
+    }
+    const mCtx = CelSpriteAtlas._badgeMeasureCtx;
+    let textW = label.length * 6;
+    if (mCtx) {
+      mCtx.font = '800 9px Outfit, sans-serif';
+      textW = mCtx.measureText(label).width;
+    }
+    const w = Math.max(48, Math.ceil(textW + 14));
+    const h = 18;
+    const canvasW = w + 2;
+
+    return CelSpriteAtlas.getOrBake(key, canvasW, h, (sctx) => {
+      sctx.font = '800 9px Outfit, sans-serif';
+      sctx.fillStyle = 'rgba(11, 16, 29, 0.92)';
+      sctx.strokeStyle = borderColor;
+      sctx.lineWidth = 1.5;
+      sctx.beginPath();
+      if (typeof sctx.roundRect === 'function') {
+        sctx.roundRect(1, 1, w, 16, 5);
+      } else {
+        sctx.rect(1, 1, w, 16);
+      }
+      sctx.fill();
+      sctx.stroke();
+
+      sctx.fillStyle = textColor;
+      sctx.textAlign = 'center';
+      sctx.textBaseline = 'middle';
+      sctx.fillText(label, canvasW * 0.5, 9.5);
+    }, true);
+  }
+
+  /**
+   * Horneado limpio Cel-Shaded de la Fogata del Tiempo (`campfire_clock`, 48x48).
+   * @param {boolean} [lit=true]
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getCampfireSprite(lit = true) {
+    if (typeof document === 'undefined') return null;
+    const key = `campfire_clock_v1_${lit ? 'lit' : 'dim'}`;
+    return CelSpriteAtlas.getOrBake(key, 48, 48, (ctx) => {
+      // Sombra base
+      ctx.fillStyle = 'rgba(13, 19, 28, 0.36)';
+      ctx.fillRect(6, 30, 36, 12);
+      // Anillo de piedras
+      const stones = [[8, 28], [16, 33], [26, 33], [34, 28], [32, 20], [10, 20]];
+      for (const [sx, sy] of stones) {
+        ctx.fillStyle = INK;
+        ctx.fillRect(sx, sy, 8, 7);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(sx + 1, sy + 1, 6, 4);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(sx + 1, sy + 1, 4, 2);
+      }
+      // Troncos cruzados
+      ctx.fillStyle = INK;
+      ctx.fillRect(14, 23, 20, 6);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(15, 24, 18, 4);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(17, 24, 14, 2);
+      // Brasas y llama estilizada
+      if (lit) {
+        ctx.fillStyle = '#c2410c';
+        ctx.fillRect(18, 16, 12, 10);
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(19, 13, 10, 12);
+        ctx.fillStyle = '#D4A349';
+        ctx.fillRect(21, 10, 6, 13);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(22, 16, 4, 7);
+      } else {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(20, 22, 8, 4);
+      }
+    }, true);
+  }
+
+  /**
+   * Horneado limpio Cel-Shaded del Sello Solar (`solar_seal`, 48x56).
+   * @param {boolean} [activated=false]
+   * @param {string} [accent='#D4A349']
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getSolarSealSprite(activated = false, accent = '#D4A349') {
+    if (typeof document === 'undefined') return null;
+    const key = `solar_seal_v1_${activated ? 'on' : 'off'}_${accent}`;
+    return CelSpriteAtlas.getOrBake(key, 48, 56, (ctx) => {
+      ctx.fillStyle = 'rgba(13, 19, 28, 0.34)';
+      ctx.fillRect(6, 44, 36, 8);
+      // Pedestal pizarra
+      ctx.fillStyle = INK;
+      ctx.fillRect(8, 36, 32, 14);
+      ctx.fillStyle = '#192330';
+      ctx.fillRect(9, 37, 30, 12);
+      ctx.fillStyle = '#2F4054';
+      ctx.fillRect(10, 37, 28, 4);
+      // Disco rúnico solar
+      ctx.fillStyle = INK;
+      ctx.fillRect(10, 8, 28, 30);
+      ctx.fillStyle = activated ? '#2F4054' : '#1e293b';
+      ctx.fillRect(12, 10, 24, 26);
+      ctx.fillStyle = activated ? accent : '#475569';
+      ctx.fillRect(18, 14, 12, 18);
+      ctx.fillStyle = activated ? '#fef3c7' : '#64748b';
+      ctx.fillRect(21, 18, 6, 10);
+      // Rayos geométricos cardinales
+      ctx.fillStyle = activated ? accent : '#334155';
+      ctx.fillRect(22, 4, 4, 5);
+      ctx.fillRect(22, 37, 4, 4);
+      ctx.fillRect(6, 21, 5, 4);
+      ctx.fillRect(37, 21, 5, 4);
+    }, true);
+  }
+
+  /**
+   * Horneado limpio Cel-Shaded del Mural Antiguo (`ancient_mural`, 56x56).
+   * @param {boolean} [examined=false]
+   * @param {string} [accent='#D4A349']
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getAncientMuralSprite(examined = false, accent = '#D4A349') {
+    if (typeof document === 'undefined') return null;
+    const key = `ancient_mural_v1_${examined ? 'read' : 'new'}_${accent}`;
+    return CelSpriteAtlas.getOrBake(key, 56, 56, (ctx) => {
+      ctx.fillStyle = 'rgba(13, 19, 28, 0.36)';
+      ctx.fillRect(4, 46, 48, 8);
+      // Estela de piedra tallada
+      ctx.fillStyle = INK;
+      ctx.fillRect(6, 6, 44, 44);
+      ctx.fillStyle = '#192330';
+      ctx.fillRect(8, 8, 40, 40);
+      ctx.fillStyle = '#2F4054';
+      ctx.fillRect(10, 10, 36, 36);
+      // Marco interior y relieve geométrico
+      ctx.fillStyle = '#0D131C';
+      ctx.fillRect(14, 14, 28, 28);
+      ctx.fillStyle = examined ? accent : '#64748b';
+      ctx.fillRect(26, 16, 4, 24);
+      ctx.fillRect(16, 26, 24, 4);
+      ctx.fillRect(22, 22, 12, 12);
+      ctx.fillStyle = examined ? '#fef3c7' : '#94a3b8';
+      ctx.fillRect(25, 25, 6, 6);
+      // Base musgosa
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(6, 44, 44, 6);
+    }, true);
+  }
+
+  /**
    * Pre-hornea los 4 fotogramas base de Santi al iniciar la aventura y encola
    * sus variantes despiertas junto con proyectiles comunes para eliminar horneados en combate.
    */
@@ -3095,7 +3266,7 @@ export class CelSpriteAtlas {
     for (const dir of dirs) {
       CelSpriteAtlas.getSantiSprite(dir, 0, '#64748b', false);
     }
-    const projKeys = ['fire_orb', 'poison_orb', 'enemy_fire_orb', 'kinetic_bolt', 'ether_orb', 'astral_orb', 'reflected_gold'];
+    const projKeys = ['fire_orb', 'poison_orb', 'enemy_fire_orb', 'kinetic_bolt', 'ether_orb', 'astral_orb', 'reflected_gold', 'blade_wave'];
     for (const pk of projKeys) {
       CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getProjectileSprite(pk), true);
     }

@@ -1,19 +1,102 @@
 /**
  * @module WorldMemoryStore
- * @description Almacén ligero desacoplado de memoria persistente entre escenarios/biomas.
- * Conserva únicamente los registros compactos de entidades mutadas (`[uid, state]`)
- * por cada `worldId` para que al viajar entre mundos y regresar se recuerde todo lo ocurrido
- * sin mantener objetos vivos ni chunks del escenario previo en RAM.
+ * @description Almacén ligero desacoplado de memoria persistente entre escenarios/biomas y sesiones.
+ * Conserva únicamente los registros compactos de entidades mutadas (`[uid, state]`) y la máscara
+ * binaria de Niebla de Guerra (`Uint32Array`, ~48-80 bytes por mundo) sincronizada con `localStorage`,
+ * permitiendo regresar entre mundos o recargar el navegador sin perder cartografía ni monumentos.
  * Cero dependencias con otras clases del motor.
  * @author Be a Legend Team
- * @version 1.0.0
+ * @version 2.0.0
  */
+
+const STORAGE_KEY = 'be_a_legend_world_memory_v1';
+
 export class WorldMemoryStore {
   constructor() {
     /** @type {Map<string, Array<[string, Object]>>} */
     this._worlds = new Map();
     /** @type {Map<string, Uint32Array>} */
     this._minimapMasks = new Map();
+    /** @type {number|null} Handle de persistencia diferida */
+    this._saveTimer = null;
+
+    this._loadFromStorage();
+  }
+
+  /**
+   * Restaura deltas compactos y máscaras de exploración desde `localStorage` si existen.
+   * @private
+   */
+  _loadFromStorage() {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return;
+
+      if (parsed.worlds && typeof parsed.worlds === 'object') {
+        for (const [worldId, entries] of Object.entries(parsed.worlds)) {
+          if (Array.isArray(entries)) {
+            this._worlds.set(worldId, entries);
+          }
+        }
+      }
+
+      if (parsed.masks && typeof parsed.masks === 'object') {
+        for (const [worldId, arr] of Object.entries(parsed.masks)) {
+          if (Array.isArray(arr) && arr.length > 0) {
+            const typed = new Uint32Array(arr.length);
+            for (let i = 0; i < arr.length; i++) {
+              typed[i] = arr[i] >>> 0;
+            }
+            this._minimapMasks.set(worldId, typed);
+          }
+        }
+      }
+    } catch (_) {
+      // Ignorar fallos de almacenamiento en entornos restringidos
+    }
+  }
+
+  /**
+   * Programa una serialización diferida (debounce 450 ms) para evitar I/O síncrono en ráfagas.
+   * @private
+   */
+  _schedulePersist() {
+    if (typeof localStorage === 'undefined' || this._saveTimer !== null) return;
+    this._saveTimer = setTimeout(() => {
+      this._saveTimer = null;
+      this.persistNow();
+    }, 450);
+  }
+
+  /**
+   * Escribe inmediatamente el estado compacto de mundos y Niebla de Guerra en `localStorage`.
+   */
+  persistNow() {
+    if (this._saveTimer !== null) {
+      clearTimeout(this._saveTimer);
+      this._saveTimer = null;
+    }
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const worldsObj = {};
+      for (const [worldId, entries] of this._worlds.entries()) {
+        worldsObj[worldId] = entries;
+      }
+      const masksObj = {};
+      for (const [worldId, mask] of this._minimapMasks.entries()) {
+        masksObj[worldId] = Array.from(mask);
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        v: 2,
+        worlds: worldsObj,
+        masks: masksObj
+      }));
+    } catch (_) {
+      // Evitar interrupciones por cuota llena o modo privado
+    }
   }
 
   /**
@@ -24,6 +107,7 @@ export class WorldMemoryStore {
   save(worldId, entries) {
     if (!worldId || !Array.isArray(entries)) return;
     this._worlds.set(worldId, entries);
+    this._schedulePersist();
   }
 
   /**
@@ -36,13 +120,14 @@ export class WorldMemoryStore {
   }
 
   /**
-   * Guarda la máscara binaria de chunks explorados del minimapa (~64 bytes).
+   * Guarda la máscara binaria de chunks explorados del minimapa (~48-80 bytes).
    * @param {string} worldId
    * @param {Uint32Array|null} mask
    */
   saveMinimapMask(worldId, mask) {
     if (!worldId || !mask) return;
-    this._minimapMasks.set(worldId, mask);
+    this._minimapMasks.set(worldId, new Uint32Array(mask));
+    this._schedulePersist();
   }
 
   /**
@@ -51,14 +136,24 @@ export class WorldMemoryStore {
    * @returns {Uint32Array|null}
    */
   restoreMinimapMask(worldId) {
-    return this._minimapMasks.get(worldId) || null;
+    const saved = this._minimapMasks.get(worldId);
+    return saved ? new Uint32Array(saved) : null;
   }
 
   /**
-   * Limpia toda la memoria entre mundos (ej. nueva partida).
+   * Limpia toda la memoria entre mundos tanto en RAM como en `localStorage` (ej. nueva campaña).
    */
   clear() {
+    if (this._saveTimer !== null) {
+      clearTimeout(this._saveTimer);
+      this._saveTimer = null;
+    }
     this._worlds.clear();
     this._minimapMasks.clear();
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (_) {}
+    }
   }
 }

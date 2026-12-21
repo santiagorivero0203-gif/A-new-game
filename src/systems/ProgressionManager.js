@@ -14,6 +14,8 @@
  * @version 1.0.0
  */
 
+import { SENTINEL_VOWS, OBELISK_TRIANGULATION } from '../data/monumentVows.js';
+
 const STORAGE_KEY = 'be_a_legend_campaign_v1';
 
 /**
@@ -58,6 +60,27 @@ export class ProgressionManager {
 
     /** @type {Set<string>} Mundos cuya secuencia de revelación inicial de poder ya se mostró */
     this.seenWorldReveals = new Set();
+
+    /** @type {Set<string>} Votos de Centinela consagrados (`vow_dawn`, etc.) */
+    this.unlockedVows = new Set();
+
+    /** @type {string|null} Voto de Centinela activo actualmente */
+    this.activeVowId = null;
+
+    /** @type {Record<string, 'bronze'|'silver'|'gold'>} Medallas obtenidas por Estela de Desafío */
+    this.trialMedals = {};
+
+    /** @type {Record<string, Array<string>>} Obeliscos Rúnicos armonizados por mundo */
+    this.harmonizedObelisks = {};
+
+    /** @type {Record<string, Array<Object>>} Candados elementales recordados para el Mapa [M] */
+    this.rememberedLocks = {};
+
+    /** @type {Record<string, Array<Object>>} Rumores cartográficos anotados por NPCs/Obeliscos */
+    this.mapRumors = {};
+
+    /** @type {Set<string>} Mundos cuya cartografía 3/3 de Atalayas fue completada */
+    this.cartographyCompletedWorlds = new Set();
 
     /** @type {number|null} Handle de guardado diferido */
     this._saveTimer = null;
@@ -121,6 +144,8 @@ export class ProgressionManager {
     st.set('completed_worlds', Array.from(this.completedWorlds));
     st.set('visited_worlds', Array.from(this.visitedWorlds));
     st.set('karma_level', this.karmaLevel);
+    st.set('active_vow_id', this.activeVowId || null);
+    st.set('unlocked_vows', Array.from(this.unlockedVows));
   }
 
   /**
@@ -472,6 +497,192 @@ export class ProgressionManager {
   }
 
   /**
+   * Desbloquea un Voto de Centinela y opcionalmente lo activa como bendición vigente.
+   * @param {string} vowId
+   * @param {boolean} [activate=true]
+   * @returns {boolean} True si es la primera vez que se consagra este voto
+   */
+  unlockVow(vowId, activate = true) {
+    if (!vowId || !SENTINEL_VOWS[vowId]) return false;
+    const isNew = !this.unlockedVows.has(vowId);
+    this.unlockedVows.add(vowId);
+    if (activate || !this.activeVowId) {
+      this.activeVowId = vowId;
+    }
+    this.syncState(this.state);
+    this._scheduleSave();
+    return isNew;
+  }
+
+  /**
+   * Selecciona cuál de los Votos desbloqueados está activo actualmente.
+   * @param {string} vowId
+   * @returns {boolean}
+   */
+  setActiveVow(vowId) {
+    if (!vowId || !this.unlockedVows.has(vowId)) return false;
+    this.activeVowId = vowId;
+    this.syncState(this.state);
+    this._scheduleSave();
+    return true;
+  }
+
+  /**
+   * Retorna el objeto completo del Voto de Centinela activo o `null`.
+   * @returns {Object|null}
+   */
+  getActiveVow() {
+    if (!this.activeVowId || !this.unlockedVows.has(this.activeVowId)) return null;
+    return SENTINEL_VOWS[this.activeVowId] || null;
+  }
+
+  /**
+   * Registra la armonización de un Obelisco Rúnico y evalúa si se completó la Triangulación 3/3.
+   * @param {string} worldId
+   * @param {string} obeliskId
+   * @returns {{ count: number, required: number, isNew: boolean, justCompletedTriangulation: boolean, bonus: Object|null }}
+   */
+  registerObelisk(worldId, obeliskId) {
+    const cfg = OBELISK_TRIANGULATION[worldId] || null;
+    const required = cfg ? cfg.requiredCount : 3;
+    if (!worldId || !obeliskId) {
+      return { count: 0, required, isNew: false, justCompletedTriangulation: false, bonus: cfg };
+    }
+    if (!Array.isArray(this.harmonizedObelisks[worldId])) {
+      this.harmonizedObelisks[worldId] = [];
+    }
+    const list = this.harmonizedObelisks[worldId];
+    const isNew = !list.includes(obeliskId);
+    const wasComplete = list.length >= required;
+    if (isNew) {
+      list.push(obeliskId);
+      this._scheduleSave();
+    }
+    const count = list.length;
+    const justCompletedTriangulation = Boolean(!wasComplete && count >= required);
+    return { count, required, isNew, justCompletedTriangulation, bonus: cfg };
+  }
+
+  /**
+   * Calcula las bonificaciones permanentes acumuladas por Triangulaciones 3/3 completadas.
+   * @returns {{ max_energy: number, max_stamina: number, max_guard: number, energy_regen_pct: number }}
+   */
+  getTriangulationBonuses() {
+    const out = { max_energy: 0, max_stamina: 0, max_guard: 0, energy_regen_pct: 0 };
+    for (const [worldId, cfg] of Object.entries(OBELISK_TRIANGULATION)) {
+      const list = this.harmonizedObelisks[worldId];
+      if (Array.isArray(list) && list.length >= (cfg.requiredCount || 3)) {
+        out[cfg.statKey] = (out[cfg.statKey] || 0) + (cfg.statDelta || 0);
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Registra la mejor medalla alcanzada en una Estela de Desafío.
+   * @param {string} worldId
+   * @param {string} propId
+   * @param {'bronze'|'silver'|'gold'} medal
+   * @returns {{ isFirstClear: boolean, isNewGold: boolean, bestMedal: string }}
+   */
+  recordTrialMedal(worldId, propId, medal) {
+    const key = `${worldId || 'global'}:${propId || 'trial'}`;
+    const rankOrder = { bronze: 1, silver: 2, gold: 3 };
+    const prev = this.trialMedals[key] || null;
+    const isFirstClear = !prev;
+    const isNewGold = medal === 'gold' && prev !== 'gold';
+    if (!prev || (rankOrder[medal] || 0) > (rankOrder[prev] || 0)) {
+      this.trialMedals[key] = medal;
+      this._scheduleSave();
+    }
+    return { isFirstClear, isNewGold, bestMedal: this.trialMedals[key] };
+  }
+
+  /**
+   * Consulta la mejor medalla registrada para una estela concreta.
+   * @param {string} worldId
+   * @param {string} propId
+   * @returns {'bronze'|'silver'|'gold'|null}
+   */
+  getTrialMedal(worldId, propId) {
+    return this.trialMedals[`${worldId || 'global'}:${propId || 'trial'}`] || null;
+  }
+
+  /**
+   * Anota en la memoria cartográfica un bloqueo elemental descubierto para facilitar backtracking.
+   * @param {string} worldId
+   * @param {{ id: string, x: number, y: number, propType: string, element: string, label: string }} lockInfo
+   */
+  rememberLock(worldId, lockInfo) {
+    if (!worldId || !lockInfo || !lockInfo.id) return false;
+    if (!Array.isArray(this.rememberedLocks[worldId])) {
+      this.rememberedLocks[worldId] = [];
+    }
+    const list = this.rememberedLocks[worldId];
+    if (list.some((l) => l.id === lockInfo.id)) return false;
+    list.push({
+      id: lockInfo.id,
+      x: Math.round(lockInfo.x),
+      y: Math.round(lockInfo.y),
+      propType: lockInfo.propType || 'runic_gate',
+      element: lockInfo.element || 'Fuego',
+      label: lockInfo.label || 'Paso Sellado'
+    });
+    this._scheduleSave();
+    return true;
+  }
+
+  /**
+   * Elimina de la memoria del Mapa un candado elemental que ya fue destruido o abierto.
+   * @param {string} worldId
+   * @param {string} propId
+   */
+  clearRememberedLock(worldId, propId) {
+    const list = worldId ? this.rememberedLocks[worldId] : null;
+    if (!Array.isArray(list)) return;
+    const idx = list.findIndex((l) => l.id === propId);
+    if (idx !== -1) {
+      list.splice(idx, 1);
+      this._scheduleSave();
+    }
+  }
+
+  /**
+   * Añade un marcador de rumor cartográfico (`?`) descubierto mediante NPCs u Obeliscos.
+   * @param {string} worldId
+   * @param {{ id: string, x: number, y: number, title: string, desc: string }} rumor
+   */
+  addMapRumor(worldId, rumor) {
+    if (!worldId || !rumor || !rumor.id) return false;
+    if (!Array.isArray(this.mapRumors[worldId])) {
+      this.mapRumors[worldId] = [];
+    }
+    const list = this.mapRumors[worldId];
+    if (list.some((r) => r.id === rumor.id)) return false;
+    list.push({
+      id: rumor.id,
+      x: Math.round(rumor.x),
+      y: Math.round(rumor.y),
+      title: rumor.title || 'Rumor Cartográfico',
+      desc: rumor.desc || 'Punto de interés señalado en la región.'
+    });
+    this._scheduleSave();
+    return true;
+  }
+
+  /**
+   * Marca como completada por primera vez la cartografía 3/3 de Atalayas en un mundo.
+   * @param {string} worldId
+   * @returns {boolean}
+   */
+  markCartographyCompleted(worldId) {
+    if (!worldId || this.cartographyCompletedWorlds.has(worldId)) return false;
+    this.cartographyCompletedWorlds.add(worldId);
+    this._scheduleSave();
+    return true;
+  }
+
+  /**
    * Programa guardado diferido para evitar I/O síncrono en ráfagas de eventos.
    * @private
    */
@@ -501,7 +712,14 @@ export class ProgressionManager {
         karmaLevel: this.karmaLevel,
         karmaEvents: Array.from(this.karmaEvents),
         resolvedLinks: Array.from(this.resolvedLinks),
-        seenWorldReveals: Array.from(this.seenWorldReveals)
+        seenWorldReveals: Array.from(this.seenWorldReveals),
+        unlockedVows: Array.from(this.unlockedVows),
+        activeVowId: this.activeVowId || null,
+        trialMedals: this.trialMedals,
+        harmonizedObelisks: this.harmonizedObelisks,
+        rememberedLocks: this.rememberedLocks,
+        mapRumors: this.mapRumors,
+        cartographyCompletedWorlds: Array.from(this.cartographyCompletedWorlds)
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch (e) {
@@ -548,6 +766,25 @@ export class ProgressionManager {
         if (Array.isArray(parsed.seenWorldReveals)) {
           this.seenWorldReveals = new Set(parsed.seenWorldReveals);
         }
+        if (Array.isArray(parsed.unlockedVows)) {
+          this.unlockedVows = new Set(parsed.unlockedVows);
+        }
+        this.activeVowId = typeof parsed.activeVowId === 'string' ? parsed.activeVowId : null;
+        if (parsed.trialMedals && typeof parsed.trialMedals === 'object') {
+          this.trialMedals = { ...parsed.trialMedals };
+        }
+        if (parsed.harmonizedObelisks && typeof parsed.harmonizedObelisks === 'object') {
+          this.harmonizedObelisks = { ...parsed.harmonizedObelisks };
+        }
+        if (parsed.rememberedLocks && typeof parsed.rememberedLocks === 'object') {
+          this.rememberedLocks = { ...parsed.rememberedLocks };
+        }
+        if (parsed.mapRumors && typeof parsed.mapRumors === 'object') {
+          this.mapRumors = { ...parsed.mapRumors };
+        }
+        if (Array.isArray(parsed.cartographyCompletedWorlds)) {
+          this.cartographyCompletedWorlds = new Set(parsed.cartographyCompletedWorlds);
+        }
         this._healPrerequisiteCores(true);
       }
     } catch (e) {
@@ -568,6 +805,13 @@ export class ProgressionManager {
     this.karmaEvents.clear();
     this.resolvedLinks.clear();
     this.seenWorldReveals.clear();
+    this.unlockedVows.clear();
+    this.activeVowId = null;
+    this.trialMedals = {};
+    this.harmonizedObelisks = {};
+    this.rememberedLocks = {};
+    this.mapRumors = {};
+    this.cartographyCompletedWorlds.clear();
     this.saveProgress();
     this.syncState(this.state);
   }

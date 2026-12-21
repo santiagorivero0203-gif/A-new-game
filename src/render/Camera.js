@@ -77,8 +77,12 @@ export class Camera {
     /** @type {Vector2} Desplazamiento reactivo del temblor */
     this.shakeOffset = new Vector2(0, 0);
 
-    /** @type {Vector2} Desplazamiento auxiliar en caché */
+    /** @type {Vector2} Desplazamiento auxiliar en caché (look-ahead direccional) */
     this.lookaheadOffset = new Vector2(0, 0);
+    /** @type {Vector2} Desplazamiento suave inducido por Camera Volumes (Vista Points) */
+    this.volumeOffset = new Vector2(0, 0);
+    /** @type {Vector2} Objetivo del desplazamiento de volumen de cámara activo */
+    this._targetVolumeOffset = new Vector2(0, 0);
     /** @type {Vector2} Desplazamiento táctico suavizado hacia foco de combate (Zero-GC) */
     this._combatLeadOffset = new Vector2(0, 0);
     /** @type {number} Reloj determinista para oscilación pseudo-Perlin del shake */
@@ -190,10 +194,26 @@ export class Camera {
     this.focusPos.set(pos.x, pos.y);
     this._camAnchorPos.set(pos.x, pos.y);
     this._combatLeadOffset.set(0, 0);
+    this.lookaheadOffset.set(0, 0);
+    this.volumeOffset.set(0, 0);
+    this._targetVolumeOffset.set(0, 0);
     this.pos.set(pos.x, pos.y);
     this._initializedFocus = true;
     this._inCinematic = false;
     this._applyRoomBounds();
+  }
+
+  /**
+   * Ajusta el desplazamiento suave de encuadre de un Camera Volume (`vista` / `arena`)
+   * sin cortar el control ni alterar la nitidez 1:1.
+   * @param {number} ox
+   * @param {number} oy
+   */
+  setVolumeOffset(ox = 0, oy = 0) {
+    this._targetVolumeOffset.set(
+      Math.max(-90, Math.min(90, Number(ox) || 0)),
+      Math.max(-64, Math.min(64, Number(oy) || 0))
+    );
   }
 
   /**
@@ -239,7 +259,7 @@ export class Camera {
    * @param {{x: number, y: number}|null} [lookDir=null] - Dirección de mira opcional
    * @param {{x: number, y: number}|null} [combatFocusPos=null] - Objetivo táctico opcional
    */
-  update(targetPos, deltaTime, lookDir = null, combatFocusPos = null) {
+  update(targetPos, deltaTime, lookDir = null, combatFocusPos = null, opts = null) {
     const dt = deltaTime || 0.016;
     this._noiseClock += dt * 42;
 
@@ -262,6 +282,28 @@ export class Camera {
       this.focusPos.y = targetPos.y + this.deadzoneHalfHeight;
     }
 
+    // 1.5 Look-ahead dinámico y asimétrico + desplazamiento por Camera Volume
+    if (!this.cinematicTarget && lookDir && (lookDir.x !== 0 || lookDir.y !== 0)) {
+      const leadDist = (opts && opts.fastMove) ? 26 : 14;
+      const targetLx = lookDir.x * leadDist;
+      const targetLy = lookDir.y * leadDist;
+      const laBlend = 1 - Math.exp(-5.0 * dt);
+      this.lookaheadOffset.x += (targetLx - this.lookaheadOffset.x) * laBlend;
+      this.lookaheadOffset.y += (targetLy - this.lookaheadOffset.y) * laBlend;
+    } else if (Math.abs(this.lookaheadOffset.x) > 0.05 || Math.abs(this.lookaheadOffset.y) > 0.05) {
+      const laDecay = 1 - Math.exp(-6.0 * dt);
+      this.lookaheadOffset.x *= (1 - laDecay);
+      this.lookaheadOffset.y *= (1 - laDecay);
+    } else {
+      this.lookaheadOffset.set(0, 0);
+    }
+
+    const volBlend = 1 - Math.exp(-3.0 * dt);
+    this.volumeOffset.x += (this._targetVolumeOffset.x - this.volumeOffset.x) * volBlend;
+    this.volumeOffset.y += (this._targetVolumeOffset.y - this.volumeOffset.y) * volBlend;
+    if (Math.abs(this.volumeOffset.x) < 0.05 && this._targetVolumeOffset.x === 0) this.volumeOffset.x = 0;
+    if (Math.abs(this.volumeOffset.y) < 0.05 && this._targetVolumeOffset.y === 0) this.volumeOffset.y = 0;
+
     // 2. Calcular desplazamiento táctico acotado hacia el centroide de combate (si aplica)
     if (!this.cinematicTarget && combatFocusPos) {
       const rawLeadX = (combatFocusPos.x - targetPos.x) * 0.18;
@@ -279,6 +321,9 @@ export class Camera {
       this._combatLeadOffset.set(0, 0);
     }
 
+    const combinedOffX = this._combatLeadOffset.x + this.lookaheadOffset.x + this.volumeOffset.x;
+    const combinedOffY = this._combatLeadOffset.y + this.lookaheadOffset.y + this.volumeOffset.y;
+
     // 3. Resolver foco cinemático vs retorno suave / seguimiento directo de zona muerta
     if (this.cinematicTarget) {
       const f = 1 - Math.exp(-this.cinematicLerpSpeed * dt);
@@ -286,8 +331,8 @@ export class Camera {
       this._camAnchorPos.y += (this.cinematicTarget.y - this._camAnchorPos.y) * f;
       this._inCinematic = true;
     } else if (this._inCinematic) {
-      const targetAnchorX = this.focusPos.x + this._combatLeadOffset.x;
-      const targetAnchorY = this.focusPos.y + this._combatLeadOffset.y;
+      const targetAnchorX = this.focusPos.x + combinedOffX;
+      const targetAnchorY = this.focusPos.y + combinedOffY;
       const dist = Math.hypot(this._camAnchorPos.x - targetAnchorX, this._camAnchorPos.y - targetAnchorY);
       if (dist > 2) {
         const retF = 1 - Math.exp(-14 * dt);
@@ -299,8 +344,8 @@ export class Camera {
       }
     } else {
       this._camAnchorPos.set(
-        this.focusPos.x + this._combatLeadOffset.x,
-        this.focusPos.y + this._combatLeadOffset.y
+        this.focusPos.x + combinedOffX,
+        this.focusPos.y + combinedOffY
       );
     }
 

@@ -76,7 +76,7 @@ export class Renderer {
    * @param {boolean} [alreadyCulled=false]
    * @param {import('./Camera.js').Camera|null} [camera=null]
    */
-  drawEntities(entities, camera = null, alreadyCulled = false) {
+  drawEntities(entities, camera = null, alreadyCulled = false, playerCenter = null) {
     const bounds = (!alreadyCulled && camera && typeof camera.getVisibleWorldBounds === 'function')
       ? camera.getVisibleWorldBounds(112)
       : null;
@@ -97,7 +97,7 @@ export class Renderer {
         }
       }
 
-      ent.draw(ctx);
+      ent.draw(ctx, playerCenter);
     }
   }
 

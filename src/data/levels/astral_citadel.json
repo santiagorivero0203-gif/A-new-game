@@ -442,6 +442,49 @@
         "astral_pylon_c"
       ],
       "sealedHint": "Pasarela Estelar sellada. Energiza el Pilón Voltaico de la Aguja Norte con Éter [Clic Der / K]."
+    },
+    {
+      "id": "m4_shrine_astral_crest",
+      "propType": "weapon_shrine",
+      "x": 1224,
+      "y": 1248,
+      "isBacktrackSecret": true,
+      "optional": true,
+      "grantsShield": "astral_crest",
+      "label": "Relicario del Blasón Astral",
+      "loreText": "Blasón supremo forjado en luz de estrella del Observatorio Sur."
+    },
+    {
+      "id": "m4_campfire",
+      "propType": "campfire_clock",
+      "x": 3328,
+      "y": 512,
+      "label": "Fuego del Eclipse",
+      "optional": true
+    },
+    {
+      "id": "m4_mural",
+      "propType": "ancient_mural",
+      "x": 1664,
+      "y": 672,
+      "label": "Mural del Cenit Astral",
+      "sketchKind": "sun_seal",
+      "loreText": "Los tres anillos celestes se alinean en el Eclipse para restaurar el Vínculo completo.",
+      "essenceReward": 15,
+      "runeColor": "#e879f9",
+      "optional": true
+    },
+    {
+      "id": "m4_solar_seal",
+      "propType": "solar_seal",
+      "x": 1120,
+      "y": 192,
+      "label": "Sello del Cenit",
+      "requiredPhase": "eclipse",
+      "requiredElement": "eter",
+      "runeColor": "#e879f9",
+      "essenceReward": 24,
+      "optional": true
     }
   ],
   "entities": [
@@ -723,7 +766,14 @@
       "dialogueLines": [
         "Cada Aguja Atalaya proyecta la constelación completa de plataformas flotantes en tu Mapa [M].",
         "Solo el Éter Magnético cierra el circuito del Pilón Norte y desbloquea la Pasarela Estelar final."
-      ]
+      ],
+      "rumorTarget": {
+        "id": "m4_shrine_astral_crest",
+        "x": 1252,
+        "y": 1282,
+        "title": "Blasón Astral",
+        "hint": "El Observatorio Sur custodia el Relicario del Blasón Astral."
+      }
     },
     {
       "id": "m4_outer_blinker_mid",
@@ -1000,6 +1050,88 @@
     {
       "x": 2370,
       "y": 614
+    }
+  ],
+  "subRegions": [
+    {
+      "id": "sr_m4_atrium",
+      "name": "Atrio Estelar",
+      "x1": 0,
+      "y1": 0,
+      "x2": 780,
+      "y2": 1080
+    },
+    {
+      "id": "sr_m4_nave",
+      "name": "Nave de Cristal",
+      "x1": 780,
+      "y1": 360,
+      "x2": 1760,
+      "y2": 1120
+    },
+    {
+      "id": "sr_m4_north_gallery",
+      "name": "Galería del Éter",
+      "x1": 780,
+      "y1": 0,
+      "x2": 2640,
+      "y2": 360
+    },
+    {
+      "id": "sr_m4_observatory",
+      "name": "Observatorio Sur",
+      "x1": 0,
+      "y1": 1080,
+      "x2": 2640,
+      "y2": 1792
+    },
+    {
+      "id": "sr_m4_zenith",
+      "name": "Cámara del Cenit",
+      "x1": 2640,
+      "y1": 0,
+      "x2": 3840,
+      "y2": 1792
+    }
+  ],
+  "cameraVolumes": [
+    {
+      "id": "astral_citadel_arrival_vista",
+      "type": "vista",
+      "x1": 152,
+      "y1": 508,
+      "x2": 572,
+      "y2": 868,
+      "offsetX": 32,
+      "offsetY": -12
+    },
+    {
+      "id": "astral_citadel_boss_arena",
+      "type": "arena",
+      "x1": 3056,
+      "y1": 472,
+      "x2": 3576,
+      "y2": 912,
+      "offsetX": 0,
+      "offsetY": -16
+    }
+  ],
+  "elevationZones": [
+    {
+      "id": "astral_citadel_tower_plateau",
+      "x1": 1696,
+      "y1": 476,
+      "x2": 1952,
+      "y2": 700,
+      "level": 2
+    },
+    {
+      "id": "astral_citadel_shrine_plateau",
+      "x1": 772,
+      "y1": 142,
+      "x2": 996,
+      "y2": 334,
+      "level": 2
     }
   ]
 }

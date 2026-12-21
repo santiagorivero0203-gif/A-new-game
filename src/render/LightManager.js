@@ -152,6 +152,19 @@ export class LightManager {
   }
 
   /**
+   * Modula el tinte ambiental y multiplicador de brillo desde `WorldClock` (solo invalida al cambiar).
+   * @param {string} rgbaString
+   * @param {number} [glowMult=1.0]
+   */
+  setDynamicAmbient(rgbaString, glowMult = 1.0) {
+    if (this.isInterior || !rgbaString) return;
+    if (this.ambientLight === rgbaString && this._glowMult === glowMult) return;
+    this.ambientLight = rgbaString;
+    this._glowMult = glowMult;
+    this._dirty = true;
+  }
+
+  /**
    * Registra una fuente de luz dinámica/estática con parpadeo orgánico opcional.
    * @param {Object} light
    */
@@ -254,8 +267,8 @@ export class LightManager {
     const camY = camera && camera.position ? camera.position.y : 0;
     const zoom = (camera && camera.zoom) ? camera.zoom : 1;
     const largeJump =
-      Math.abs(camX - this._lastCamX) >= 14 ||
-      Math.abs(camY - this._lastCamY) >= 14 ||
+      Math.abs(camX - this._lastCamX) >= 24 ||
+      Math.abs(camY - this._lastCamY) >= 24 ||
       zoom !== this._lastZoom;
 
     if (!this._dirty && !largeJump && this._renderCooldown > 0) {
@@ -300,7 +313,7 @@ export class LightManager {
 
       // 3. Halo cromático sutil (`lighter`) sobre luces elementales / magma / esporas
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = this.isInterior ? 0.24 : 0.19;
+      ctx.globalAlpha = Math.min(0.45, (this.isInterior ? 0.24 : 0.19) * (this._glowMult || 1.0));
       for (let i = 0; i < this.lights.length; i++) {
         const l = this.lights[i];
         const scr = camera ? camera.worldToScreen(l) : l;

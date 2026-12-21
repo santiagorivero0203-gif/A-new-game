@@ -47,6 +47,7 @@ export class NPC extends Entity {
       this.wanderRadius = Number(configOrName.wanderRadius) || (this.role === 'villager' ? 46 : this.role === 'guard' ? 76 : 0);
       this.shopTitle = configOrName.shopTitle || null;
       this.shopSubtitle = configOrName.shopSubtitle || null;
+      this.rumorTarget = configOrName.rumorTarget || null;
     } else {
       this.name = configOrName || 'Sabio Tarak';
       this.variant = variant || (String(this.name).toLowerCase().includes('valerio') ? 'valerio' : 'tarak');
@@ -88,6 +89,10 @@ export class NPC extends Entity {
     this._lastSparkFrame = -1;
     this._lastBadgeLabel = '';
     this._lastBadgeWidth = 52;
+    this._spookTimer = Math.random() * 0.15;
+    this._rescueTimer = Math.random() * 0.10;
+    /** @type {boolean} Farol diegético en fases nocturnas/eclipse/fragua de `WorldClock` */
+    this._carryingLantern = false;
 
     // Hitbox precisa en la base de los pies (Y-Sorting perfecto con Santi)
     this.hitbox = {
@@ -152,6 +157,12 @@ export class NPC extends Entity {
 
     if (!isCtx) return;
 
+    // Rutina visual de farol en noche/eclipse/fragua (`WorldClock`)
+    const phaseInfo = contextOrDt.worldClock && typeof contextOrDt.worldClock.getPhaseInfo === 'function'
+      ? contextOrDt.worldClock.getPhaseInfo()
+      : null;
+    this._carryingLantern = Boolean(phaseInfo && (phaseInfo.isNight || phaseInfo.isEclipse || phaseInfo.isForge));
+
     const player = contextOrDt.player;
     const cx = this.pos.x + this.width / 2;
     const cy = this.pos.y + this.height / 2;
@@ -171,33 +182,39 @@ export class NPC extends Entity {
       this.playerNearby = false;
     }
 
-    // Percepción ciudadana ante amenazas cercanas
-    this.isSpooked = false;
+    // Percepción ciudadana ante amenazas cercanas (evaluada cada 0.20s para ahorro de CPU)
     if ((this.role === 'villager' || this.role === 'guard') && contextOrDt.entityManager) {
-      const enemies = contextOrDt.entityManager.getByTag('enemy');
-      let nearestEnemy = null;
-      let minESq = 128 * 128;
-      for (let i = 0; i < enemies.length; i++) {
-        const e = enemies[i];
-        if (!e || e.isDead || e.health <= 0) continue;
-        const edx = (e.pos.x + e.width * 0.5) - cx;
-        const edy = (e.pos.y + e.height * 0.5) - cy;
-        const eSq = edx * edx + edy * edy;
-        if (eSq < minESq) {
-          minESq = eSq;
-          nearestEnemy = e;
+      this._spookTimer -= dt;
+      if (this._spookTimer <= 0) {
+        this._spookTimer = 0.20;
+        this.isSpooked = false;
+        const enemies = contextOrDt.entityManager.getByTag('enemy');
+        let nearestEnemy = null;
+        let minESq = 128 * 128;
+        for (let i = 0; i < enemies.length; i++) {
+          const e = enemies[i];
+          if (!e || e.isDead || e.health <= 0) continue;
+          const edx = (e.pos.x + e.width * 0.5) - cx;
+          const edy = (e.pos.y + e.height * 0.5) - cy;
+          const eSq = edx * edx + edy * edy;
+          if (eSq < minESq) {
+            minESq = eSq;
+            nearestEnemy = e;
+          }
+        }
+        if (nearestEnemy) {
+          this.isSpooked = true;
+          if (!this.playerNearby) {
+            const edx = (nearestEnemy.pos.x + nearestEnemy.width * 0.5) - cx;
+            const edy = (nearestEnemy.pos.y + nearestEnemy.height * 0.5) - cy;
+            this.facing = Math.abs(edx) > Math.abs(edy)
+              ? (edx >= 0 ? 'right' : 'left')
+              : (edy >= 0 ? 'down' : 'up');
+          }
         }
       }
-      if (nearestEnemy) {
-        this.isSpooked = true;
-        if (!this.playerNearby) {
-          const edx = (nearestEnemy.pos.x + nearestEnemy.width * 0.5) - cx;
-          const edy = (nearestEnemy.pos.y + nearestEnemy.height * 0.5) - cy;
-          this.facing = Math.abs(edx) > Math.abs(edy)
-            ? (edx >= 0 ? 'right' : 'left')
-            : (edy >= 0 ? 'down' : 'up');
-        }
-      }
+    } else {
+      this.isSpooked = false;
     }
 
     // Rutina viva de patrulla/paseo (Guardias & Aldeanos) evitando siempre agua/muros via PhysicsSystem
@@ -252,8 +269,11 @@ export class NPC extends Entity {
       this.animFrame = (Math.floor(this.animClock * 0.5) % 2) === 0 ? 0 : 2;
     }
 
-    // Evaluar emboscada activa sobre NPCs de rescate iterando solo la cubeta de enemigos
+    // Evaluar emboscada activa sobre NPCs de rescate (cada 0.15s) iterando solo la cubeta de enemigos
     if (this.rescueTag && contextOrDt.entityManager && !this.rescueCompleted) {
+      this._rescueTimer -= dt;
+      if (this._rescueTimer > 0) return;
+      this._rescueTimer = 0.15;
       const enemies = contextOrDt.entityManager.getByTag('enemy');
       let aliveCount = 0;
       let defeatedCount = 0;
@@ -506,6 +526,18 @@ export class NPC extends Entity {
       ctx.drawImage(npcSpr, Math.round(x - 6 + panicOffsetX), y - 14 + bobY);
     }
 
+    // Farol cálido diegético durante fases nocturnas / eclipse / fragua
+    if (this._carryingLantern && !this.isUnderThreat) {
+      const lx = x + (this.facing === 'left' ? 2 : 26) + panicOffsetX;
+      const ly = y + 14 + bobY;
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+      ctx.fillRect(lx - 5, ly - 5, 14, 14);
+      ctx.fillStyle = '#0b101d';
+      ctx.fillRect(lx, ly - 1, 4, 6);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(lx + 1, ly, 2, 4);
+    }
+
     // 3. Insignia flotante contextual por rol u oficio
     if (this.isUnderThreat) {
       this._drawBadge(ctx, x + 16, y - 14, '¡AUXILIO!', '#ef4444', '#fef2f2');
@@ -521,6 +553,12 @@ export class NPC extends Entity {
 
   /** @private */
   _drawBadge(ctx, cx, topY, label, borderColor, textColor) {
+    const by = Math.round(topY - 15 + Math.sin(this.animClock * 1.8) * 2);
+    const badgeSpr = CelSpriteAtlas.getBadgeSprite(label, borderColor, textColor);
+    if (badgeSpr) {
+      ctx.drawImage(badgeSpr, Math.round(cx - badgeSpr.width * 0.5), by);
+      return;
+    }
     ctx.save();
     ctx.font = '800 9px Outfit, sans-serif';
     if (this._lastBadgeLabel !== label) {
@@ -529,7 +567,6 @@ export class NPC extends Entity {
     }
     const w = this._lastBadgeWidth;
     const bx = Math.round(cx - w / 2);
-    const by = Math.round(topY - 14 + Math.sin(this.animClock * 1.8) * 2);
 
     ctx.fillStyle = 'rgba(11, 16, 29, 0.92)';
     ctx.strokeStyle = borderColor;
@@ -556,6 +593,15 @@ export class NPC extends Entity {
     this.interacted = true;
     const karma = stateManager ? (stateManager.get('karma_level') || 0) : 0;
 
+    // Registrar Rumor Cartográfico (?) en Mapa [M] si este explorador/habitante conoce un secreto regional
+    let rumorSuffix = '';
+    if (this.rumorTarget && context && context.progressionManager && typeof context.progressionManager.addMapRumor === 'function') {
+      const worldId = (stateManager && stateManager.get('current_world')) || this.worldId;
+      if (worldId && context.progressionManager.addMapRumor(worldId, this.rumorTarget)) {
+        rumorSuffix = ` [Ubicación anotada en tu Mapa [M]: ${this.rumorTarget.title}]`;
+      }
+    }
+
     if (this.rescueTag && this.isUnderThreat) {
       return (this.dialogues && this.dialogues.underThreat)
         || '¡Cuidado con el Esporífero! ¡Usa Guardia [Shift] justo al recibir su espora para devolvérsela!';
@@ -577,7 +623,7 @@ export class NPC extends Entity {
           : 'Bienvenido a mi botica arcana: destilo elixires permanentes y pociones de furia.');
     }
 
-    // Reacción de celebración si el Guardián Regional de este mundo ya cayó
+    // Reacción contextual viva (salud crítica, fase del día y guardián derrotado)
     const worldCompleted = Boolean(
       this.worldId &&
       context &&
@@ -585,28 +631,41 @@ export class NPC extends Entity {
       context.progressionManager.completedWorlds &&
       context.progressionManager.completedWorlds.has(this.worldId)
     );
+    const pl = (stateManager && stateManager.get ? stateManager.get('player') : null) || context?.player;
+    const phaseInfo = context && context.worldClock && typeof context.worldClock.getPhaseInfo === 'function'
+      ? context.worldClock.getPhaseInfo()
+      : null;
+    let contextPrefix = '';
+    if (pl && pl.health <= 1) {
+      contextPrefix = '¡Vienes muy herido! Descansa en un altar o fogata antes de seguir. ';
+    } else if (phaseInfo && (phaseInfo.isNight || phaseInfo.isEclipse || phaseInfo.isForge)) {
+      contextPrefix = `[${phaseInfo.label}] Con el cielo así, conviene avanzar con cautela. `;
+    } else if (worldCompleted) {
+      contextPrefix = 'El guardián cayó y el aire se siente más liviano. ';
+    }
+
     if (worldCompleted && this.dialogues && this.dialogues.liberated) {
-      return this.dialogues.liberated;
+      return `${contextPrefix}${this.dialogues.liberated}`;
     }
 
     // Diálogos declarativos definidos en el JSON del nivel con respuesta orgánica al Karma
     if (this.dialogues) {
       if (karma < 0 && this.dialogues.lowKarma) {
-        return this.dialogues.lowKarma;
+        return `${contextPrefix}${this.dialogues.lowKarma}${rumorSuffix}`;
       }
       if (karma >= 2 && this.dialogues.highKarma) {
-        return this.dialogues.highKarma;
+        return `${contextPrefix}${this.dialogues.highKarma}${rumorSuffix}`;
       }
       if (Array.isArray(this.dialogues)) {
         this._tipIndex = ((this._tipIndex ?? -1) + 1) % this.dialogues.length;
-        return this.dialogues[this._tipIndex];
+        return `${contextPrefix}${this.dialogues[this._tipIndex]}${rumorSuffix}`;
       }
       if (Array.isArray(this.dialogues.lines) && this.dialogues.lines.length > 0) {
         this._tipIndex = ((this._tipIndex ?? -1) + 1) % this.dialogues.lines.length;
-        return this.dialogues.lines[this._tipIndex];
+        return `${contextPrefix}${this.dialogues.lines[this._tipIndex]}${rumorSuffix}`;
       }
       if (typeof this.dialogues.default === 'string') {
-        return this.dialogues.default;
+        return `${contextPrefix}${this.dialogues.default}${rumorSuffix}`;
       }
     }
 

@@ -449,6 +449,71 @@
       "x": 2856,
       "y": 744,
       "label": "Estela del Valle Oriental"
+    },
+    {
+      "id": "m1_obelisk_north",
+      "propType": "runic_obelisk",
+      "x": 1544,
+      "y": 160,
+      "runeColor": "#38BDF8",
+      "label": "Obelisco de la Arboleda Norte",
+      "essenceReward": 22,
+      "loreText": "El obelisco del norte completa la tríada de resonancia del Claro."
+    },
+    {
+      "id": "m1_backtrack_kinetic",
+      "propType": "kinetic_barrier",
+      "x": 1416,
+      "y": 480,
+      "isBacktrackSecret": true,
+      "optional": true,
+      "runeColor": "#38BDF8",
+      "label": "Barrera Cinética Sellada",
+      "loreText": "Un monolito de cristal inerte vibra ante impactos cinéticos."
+    },
+    {
+      "id": "m1_backtrack_pylon",
+      "propType": "ether_pylon",
+      "x": 712,
+      "y": 864,
+      "isBacktrackSecret": true,
+      "optional": true,
+      "runeColor": "#A855F7",
+      "label": "Pilón Etéreo Dormido",
+      "essenceReward": 25,
+      "loreText": "Pilón secreto sensible al rayo de Éter de la Ciudadela."
+    },
+    {
+      "id": "m1_campfire",
+      "propType": "campfire_clock",
+      "x": 1248,
+      "y": 640,
+      "label": "Fogata del Claro",
+      "optional": true
+    },
+    {
+      "id": "m1_mural",
+      "propType": "ancient_mural",
+      "x": 1664,
+      "y": 512,
+      "label": "Mural de la Cueva Hendida",
+      "sketchKind": "relic_arch",
+      "loreText": "Representa la unión del Brazalete con los cuatro Núcleos Elementales antes de la Fractura.",
+      "essenceReward": 15,
+      "runeColor": "#D4A349",
+      "optional": true
+    },
+    {
+      "id": "m1_solar_seal",
+      "propType": "solar_seal",
+      "x": 576,
+      "y": 960,
+      "label": "Sello del Alba",
+      "requiredPhase": "night",
+      "requiredElement": "fuego",
+      "runeColor": "#D4A349",
+      "essenceReward": 24,
+      "optional": true
     }
   ],
   "entities": [
@@ -734,7 +799,14 @@
       "dialogueLines": [
         "Este valle extiende las tierras más allá del Roble Antiguo. Usa [M] tras sincronizar una atalaya para ver toda la región.",
         "El Brasero de la Cresta Vigía Norte responde al Fuego y abre el Viaducto hacia el Santuario Oriental."
-      ]
+      ],
+      "rumorTarget": {
+        "id": "m1_obelisk_north",
+        "x": 1568,
+        "y": 192,
+        "title": "Obelisco Norte",
+        "hint": "Un obelisco oculto reposa al borde norte de la Arboleda (Triangulación 3/3)."
+      }
     },
     {
       "id": "m1_valley_hound_1",
@@ -1110,6 +1182,88 @@
     {
       "x": 3202,
       "y": 774
+    }
+  ],
+  "subRegions": [
+    {
+      "id": "sr_m1_cave",
+      "name": "Cueva del Despertar",
+      "x1": 0,
+      "y1": 0,
+      "x2": 740,
+      "y2": 700
+    },
+    {
+      "id": "sr_m1_sanctuary",
+      "name": "Claro del Santuario",
+      "x1": 740,
+      "y1": 180,
+      "x2": 1560,
+      "y2": 1020
+    },
+    {
+      "id": "sr_m1_north_grove",
+      "name": "Arboleda del Alba",
+      "x1": 740,
+      "y1": 0,
+      "x2": 1960,
+      "y2": 460
+    },
+    {
+      "id": "sr_m1_frontier",
+      "name": "Atalaya de Frontera",
+      "x1": 1560,
+      "y1": 220,
+      "x2": 2480,
+      "y2": 1664
+    },
+    {
+      "id": "sr_m1_canyon",
+      "name": "Cañón del Ciervo",
+      "x1": 2480,
+      "y1": 0,
+      "x2": 3584,
+      "y2": 1664
+    }
+  ],
+  "cameraVolumes": [
+    {
+      "id": "cave_exit_intro_arrival_vista",
+      "type": "vista",
+      "x1": 88,
+      "y1": 48,
+      "x2": 508,
+      "y2": 408,
+      "offsetX": 32,
+      "offsetY": -12
+    },
+    {
+      "id": "cave_exit_intro_boss_arena",
+      "type": "arena",
+      "x1": 2800,
+      "y1": 418,
+      "x2": 3320,
+      "y2": 858,
+      "offsetX": 0,
+      "offsetY": -16
+    }
+  ],
+  "elevationZones": [
+    {
+      "id": "cave_exit_intro_tower_plateau",
+      "x1": 1664,
+      "y1": 422,
+      "x2": 1920,
+      "y2": 646,
+      "level": 2
+    },
+    {
+      "id": "cave_exit_intro_shrine_plateau",
+      "x1": 356,
+      "y1": 782,
+      "x2": 580,
+      "y2": 974,
+      "level": 2
     }
   ]
 }

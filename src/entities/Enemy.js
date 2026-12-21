@@ -1,6 +1,8 @@
 import { Entity } from './Entity.js';
 import { Vector2 } from '../utils/Vector2.js';
 import { CelSpriteAtlas } from '../render/CelSpriteAtlas.js';
+import { ECHO_CHAMPIONS } from '../data/monumentVows.js';
+import { resolveArchetypeStyle, evaluateDirective, broadcastSquadAlert } from '../ai/CombatDirectives.js';
 
 /**
  * Configuraciones data-driven de los arquetipos enemigos del Lore de 'Be a Legend'.
@@ -16,7 +18,7 @@ export const ENEMY_ARCHETYPES = {
     cooldownTime: 1.35,
     lungeSpeed: 305,
     postureDamage: 24,
-    essenceReward: 2
+    essenceReward: 7
   },
   artillery: {
     maxHealth: 70,
@@ -29,7 +31,7 @@ export const ENEMY_ARCHETYPES = {
     cooldownTime: 1.85,
     projectileSpeed: 225,
     postureDamage: 22,
-    essenceReward: 3
+    essenceReward: 9
   },
   tank: {
     maxHealth: 135,
@@ -42,7 +44,7 @@ export const ENEMY_ARCHETYPES = {
     lungeSpeed: 190,
     postureDamage: 48,
     hasWoodenShield: true,
-    essenceReward: 4
+    essenceReward: 15
   },
   duelist: {
     maxHealth: 110,
@@ -54,7 +56,7 @@ export const ENEMY_ARCHETYPES = {
     cooldownTime: 1.45,
     lungeSpeed: 365,
     postureDamage: 32,
-    essenceReward: 5
+    essenceReward: 13
   },
   slime: {
     maxHealth: 80,
@@ -66,7 +68,7 @@ export const ENEMY_ARCHETYPES = {
     cooldownTime: 1.60,
     lungeSpeed: 250,
     postureDamage: 20,
-    essenceReward: 2
+    essenceReward: 6
   },
   sentinel_ether: {
     maxHealth: 115,
@@ -80,7 +82,7 @@ export const ENEMY_ARCHETYPES = {
     projectileSpeed: 245,
     projectileAltitude: 'high',
     postureDamage: 26,
-    essenceReward: 6
+    essenceReward: 16
   },
   stalker_ambusher: {
     maxHealth: 85,
@@ -92,7 +94,7 @@ export const ENEMY_ARCHETYPES = {
     cooldownTime: 1.25,
     lungeSpeed: 345,
     postureDamage: 26,
-    essenceReward: 4
+    essenceReward: 10
   },
   spore_alchemist: {
     maxHealth: 90,
@@ -106,7 +108,7 @@ export const ENEMY_ARCHETYPES = {
     projectileSpeed: 230,
     projectileAltitude: 'high',
     postureDamage: 24,
-    essenceReward: 4
+    essenceReward: 12
   },
   pyro_smith: {
     maxHealth: 145,
@@ -119,7 +121,7 @@ export const ENEMY_ARCHETYPES = {
     lungeSpeed: 220,
     postureDamage: 46,
     hasMetalArmor: true,
-    essenceReward: 6
+    essenceReward: 14
   },
   void_blinker: {
     maxHealth: 125,
@@ -131,7 +133,7 @@ export const ENEMY_ARCHETYPES = {
     cooldownTime: 1.35,
     lungeSpeed: 380,
     postureDamage: 34,
-    essenceReward: 7
+    essenceReward: 15
   },
   rival_roots: {
     maxHealth: 155,
@@ -146,7 +148,7 @@ export const ENEMY_ARCHETYPES = {
     projectileSpeed: 235,
     projectileAltitude: 'high',
     postureDamage: 30,
-    essenceReward: 14
+    essenceReward: 28
   },
   rival_kinetic: {
     maxHealth: 190,
@@ -159,7 +161,7 @@ export const ENEMY_ARCHETYPES = {
     lungeSpeed: 405,
     postureDamage: 46,
     hasMetalArmor: true,
-    essenceReward: 18
+    essenceReward: 34
   },
   rival_ether: {
     maxHealth: 215,
@@ -174,7 +176,7 @@ export const ENEMY_ARCHETYPES = {
     projectileSpeed: 250,
     projectileAltitude: 'high',
     postureDamage: 36,
-    essenceReward: 22
+    essenceReward: 40
   },
   miniboss_stag: {
     maxHealth: 210,
@@ -187,7 +189,7 @@ export const ENEMY_ARCHETYPES = {
     lungeSpeed: 310,
     postureDamage: 42,
     isMiniBoss: true,
-    essenceReward: 16
+    essenceReward: 36
   },
   miniboss_weaver: {
     maxHealth: 255,
@@ -202,7 +204,7 @@ export const ENEMY_ARCHETYPES = {
     projectileAltitude: 'high',
     postureDamage: 36,
     isMiniBoss: true,
-    essenceReward: 20
+    essenceReward: 44
   },
   miniboss_warden: {
     maxHealth: 310,
@@ -216,7 +218,7 @@ export const ENEMY_ARCHETYPES = {
     postureDamage: 50,
     hasMetalArmor: true,
     isMiniBoss: true,
-    essenceReward: 26
+    essenceReward: 52
   },
   miniboss_reaver: {
     maxHealth: 360,
@@ -231,7 +233,7 @@ export const ENEMY_ARCHETYPES = {
     projectileAltitude: 'high',
     postureDamage: 42,
     isMiniBoss: true,
-    essenceReward: 32
+    essenceReward: 60
   },
   boss_bramble: {
     maxHealth: 340,
@@ -245,7 +247,7 @@ export const ENEMY_ARCHETYPES = {
     postureDamage: 42,
     hasWoodenShield: true,
     isBoss: true,
-    essenceReward: 25
+    essenceReward: 70
   },
   boss_spore: {
     maxHealth: 380,
@@ -260,7 +262,7 @@ export const ENEMY_ARCHETYPES = {
     projectileAltitude: 'high',
     postureDamage: 34,
     isBoss: true,
-    essenceReward: 32
+    essenceReward: 82
   },
   boss_forge: {
     maxHealth: 440,
@@ -274,7 +276,7 @@ export const ENEMY_ARCHETYPES = {
     postureDamage: 50,
     hasMetalArmor: true,
     isBoss: true,
-    essenceReward: 40
+    essenceReward: 95
   },
   boss_astral: {
     maxHealth: 520,
@@ -289,7 +291,7 @@ export const ENEMY_ARCHETYPES = {
     projectileAltitude: 'high',
     postureDamage: 40,
     isBoss: true,
-    essenceReward: 55
+    essenceReward: 110
   }
 };
 
@@ -330,6 +332,17 @@ export class Enemy extends Entity {
     this.name = name;
     this.archetype = resolvedArchetype;
     this.config = cfg;
+    /** @type {Readonly<Object>} Estilo táctico combinable de IA (`Predator|Phalanx|Skirmisher|Zealot`) */
+    this.aiStyle = resolveArchetypeStyle(resolvedArchetype);
+    this._directiveTimer = Math.random() * 0.25;
+    this._directiveCache = {
+      approachWeight: this.aiStyle.approachWeight,
+      strafeWeight: this.aiStyle.strafeWeight,
+      aggroRangeMult: this.aiStyle.aggroRangeMult,
+      speedMult: 1.0,
+      preferHighGround: Boolean(this.aiStyle.preferHighGround)
+    };
+    this._journalSeenRecorded = false;
     this.isBoss = Boolean(cfg.isBoss);
     this.isMiniBoss = Boolean(cfg.isMiniBoss);
     this.phase = 1;
@@ -342,6 +355,7 @@ export class Enemy extends Entity {
     this._bossVolleyToggle = 0;
 
     this.tags.push('enemy');
+    this._isEnemy = true;
     this.tags.push('solid');
     this.tags.push(`elem_${elementalAffinity}`);
     if (this.isBoss) {
@@ -557,7 +571,7 @@ export class Enemy extends Entity {
       };
       const bcx = this.pos.x + this.width * 0.5;
       const bcy = this.pos.y + this.height * 0.5;
-      if (context && context.engine) context.engine.hitStop(this.isBoss ? 0.06 : 0.04);
+      if (context && context.engine) context.engine.hitStop(this.isBoss ? 0.045 : 0.030);
       if (context && context.camera) context.camera.shake(this.isBoss ? 0.6 : 0.38, 0.30);
       if (context && context.audioManager) context.audioManager.playExplosion();
       if (context && context.vfxRenderer) {
@@ -648,11 +662,49 @@ export class Enemy extends Entity {
       }
     }
 
-    const baseReward = this.config.essenceReward || 2;
+    const baseReward = this._echoEssenceReward || this.config.essenceReward || 6;
     const reward = this._hasGrantedKillEssence ? 1 : baseReward;
     this._hasGrantedKillEssence = true;
+    if (context && context.journalSystem && typeof context.journalSystem.recordEnemy === 'function') {
+      context.journalSystem.recordEnemy(
+        this.archetype,
+        this.name,
+        this.elementalAffinity,
+        this.aiStyle?.id || 'Zealot',
+        true
+      );
+      this._journalSeenRecorded = true;
+    }
     if (context && context.skillTreeManager) {
       context.skillTreeManager.addEssence(reward);
+      // Otorgar Sello de Maestría único por derrota de Subjefe, Jefe Regional o Eco de Acero
+      if (!this._sealGranted && (this.isMiniBoss || this.isBoss || this.hasTag('echo_champion'))) {
+        this._sealGranted = true;
+        const sealId = this.bossId || this.linkId || this._echoId || this.name;
+        const prog = context.progressionManager;
+        const alreadyClaimed = prog && prog.resolvedLinks && prog.resolvedLinks.has(`seal:${sealId}`);
+        if (!alreadyClaimed) {
+          if (prog && prog.resolvedLinks) {
+            prog.resolvedLinks.add(`seal:${sealId}`);
+            if (typeof prog._scheduleSave === 'function') prog._scheduleSave();
+          }
+          if (typeof context.skillTreeManager.addMasterySeals === 'function') {
+            context.skillTreeManager.addMasterySeals(this._echoSealReward || 1);
+            if (context.state) {
+              context.state.set('active_dialogue', {
+                speaker: this.hasTag('echo_champion') ? 'ECO CONQUISTADO' : 'SELLO DE MAESTRÍA',
+                text: `¡Has obtenido +1 Sello de Maestría y +${reward} ✦ Esencia! Úsalo en el Árbol [U] para despertar una Keystone.`,
+                timer: 4.0
+              });
+            }
+          }
+        }
+      }
+    }
+    if (this._echoSourceProp) {
+      this._echoSourceProp.isConsumed = true;
+      this._echoSourceProp.isActivated = true;
+      this._echoSourceProp._echoActive = false;
     }
     if (context && context.uiManager && context.camera) {
       context.uiManager.spawnDamageNumber(cx, this.pos.y - 12, `+${reward} ✦`, '#facc15');
@@ -1065,7 +1117,8 @@ export class Enemy extends Entity {
     }
 
     const aggroRange = (this.config && this.config.aggroRange) ? this.config.aggroRange : 136;
-    const effectiveRange = this.hasTag('wave_enemy') ? Math.max(aggroRange * 1.45, 215) : aggroRange;
+    const dirMult = (this._directiveCache && this._directiveCache.aggroRangeMult) ? this._directiveCache.aggroRangeMult : 1.0;
+    const effectiveRange = (this.hasTag('wave_enemy') ? Math.max(aggroRange * 1.45, 215) : aggroRange) * dirMult;
     return distSq <= effectiveRange * effectiveRange;
   }
 
@@ -1334,6 +1387,17 @@ export class Enemy extends Entity {
     const homeDy = myY - this.initialY;
     const distFromHomeSq = homeDx * homeDx + homeDy * homeDy;
 
+    // Evaluar directrices dinámicas Zero-GC cada 0.25s (WorldClock, elevación 2.5D y salud baja)
+    this._directiveTimer -= dt;
+    if (this._directiveTimer <= 0) {
+      this._directiveTimer = 0.25;
+      evaluateDirective(this, context, this._directiveCache);
+    }
+    const dirSpeedMult = this._directiveCache ? this._directiveCache.speedMult : 1.0;
+    const dirAggroMult = this._directiveCache ? this._directiveCache.aggroRangeMult : 1.0;
+    const effSpeed = this.config.speed * dirSpeedMult;
+    const effAggro = this.config.aggroRange * dirAggroMult;
+
     // 4. Máquina de Estados Táctica por Arquetipo
     switch (this.aiState) {
       case 'IDLE': {
@@ -1343,6 +1407,11 @@ export class Enemy extends Entity {
           this.loseAggroTimer = 2.0;
           if (!this.isAlerted) {
             this.isAlerted = true;
+            if (!this._journalSeenRecorded && context.journalSystem && typeof context.journalSystem.recordEnemy === 'function') {
+              this._journalSeenRecorded = true;
+              context.journalSystem.recordEnemy(this.archetype, this.name, this.elementalAffinity, this.aiStyle?.id || 'Zealot', false);
+            }
+            broadcastSquadAlert(this, 200, context);
             if (context.uiManager && context.camera) {
               context.uiManager.spawnDamageNumber(this.pos.x + 16, this.pos.y - 12, '¡!', '#facc15');
             }
@@ -1365,6 +1434,11 @@ export class Enemy extends Entity {
           this.loseAggroTimer = 2.0;
           if (!this.isAlerted) {
             this.isAlerted = true;
+            if (!this._journalSeenRecorded && context.journalSystem && typeof context.journalSystem.recordEnemy === 'function') {
+              this._journalSeenRecorded = true;
+              context.journalSystem.recordEnemy(this.archetype, this.name, this.elementalAffinity, this.aiStyle?.id || 'Zealot', false);
+            }
+            broadcastSquadAlert(this, 200, context);
             if (context.uiManager && context.camera) {
               context.uiManager.spawnDamageNumber(this.pos.x + 16, this.pos.y - 12, '¡!', '#facc15');
             }
@@ -1381,7 +1455,7 @@ export class Enemy extends Entity {
         } else {
           const d = Math.sqrt(dSq);
           this._faceVector(dx, dy, 0.25);
-          this._moveSafe((dx / d) * this.config.speed * 0.45, (dy / d) * this.config.speed * 0.45, dt, physics);
+          this._moveSafe((dx / d) * effSpeed * 0.45, (dy / d) * effSpeed * 0.45, dt, physics);
         }
         break;
       }
@@ -1389,7 +1463,7 @@ export class Enemy extends Entity {
       case 'CHASE': {
         const stealthActive = Boolean(stealthSystem && stealthSystem.enabled);
         // Pérdida de agresividad si el sigilo está activo y se oculta o si se aleja demasiado
-        if ((stealthActive && player.isStealthHidden) || (!this.hasTag('wave_enemy') && distToPlayer > this.config.aggroRange * 1.4)) {
+        if ((stealthActive && player.isStealthHidden) || (!this.hasTag('wave_enemy') && distToPlayer > effAggro * 1.4)) {
           this.loseAggroTimer -= dt;
           if (this.loseAggroTimer <= 0) {
             this.aiState = 'PATROL';
@@ -1403,7 +1477,7 @@ export class Enemy extends Entity {
         }
 
         // Correa territorial (Leash) para no perseguir infinitamente fuera de su zona (> 200 px)
-        if (!this.hasTag('wave_enemy') && distToPlayer > this.config.aggroRange * 1.25 && distFromHomeSq > 40000) {
+        if (!this.hasTag('wave_enemy') && distToPlayer > effAggro * 1.25 && distFromHomeSq > 40000) {
           this.patrolTarget.set(this.initialX, this.initialY);
           this.aiState = 'PATROL';
           this.isAlerted = false;
@@ -1466,12 +1540,12 @@ export class Enemy extends Entity {
         ) {
           // Kiting: se aleja si te pegas demasiado, se acerca si estás lejos, dispara en banda óptima
           if (distToPlayer < this.config.preferredMinDist) {
-            this._moveSafe(-nx * this.config.speed + repulseX, -ny * this.config.speed + repulseY, dt, physics);
+            this._moveSafe(-nx * effSpeed + repulseX, -ny * effSpeed + repulseY, dt, physics);
           } else if (distToPlayer > this.config.attackRange * 0.88) {
-            this._moveSafe(nx * this.config.speed + repulseX, ny * this.config.speed + repulseY, dt, physics);
+            this._moveSafe(nx * effSpeed + repulseX, ny * effSpeed + repulseY, dt, physics);
           } else {
             // Orbitar levemente antes de disparar
-            this._moveSafe(-ny * this.strafeSign * this.config.speed * 0.5 + repulseX, nx * this.strafeSign * this.config.speed * 0.5 + repulseY, dt, physics);
+            this._moveSafe(-ny * this.strafeSign * effSpeed * 0.5 + repulseX, nx * this.strafeSign * effSpeed * 0.5 + repulseY, dt, physics);
           }
 
           this.aiTimer -= dt;
@@ -1509,8 +1583,8 @@ export class Enemy extends Entity {
           const perpX = -ny * this.strafeSign;
           const perpY = nx * this.strafeSign;
           const approachFactor = distToPlayer > 95 ? 0.75 : (distToPlayer < 65 ? -0.35 : 0.15);
-          const vx = (nx * approachFactor + perpX * 0.75) * this.config.speed + repulseX;
-          const vy = (ny * approachFactor + perpY * 0.75) * this.config.speed + repulseY;
+          const vx = (nx * approachFactor + perpX * 0.75) * effSpeed + repulseX;
+          const vy = (ny * approachFactor + perpY * 0.75) * effSpeed + repulseY;
           this._moveSafe(vx, vy, dt, physics);
 
           this.aiTimer -= dt;
@@ -1523,8 +1597,8 @@ export class Enemy extends Entity {
             // En espera de token de ataque: amague orbital alrededor de Santi
             this.aiTimer -= dt;
             this._moveSafe(
-              -ny * this.strafeSign * this.config.speed * 0.78 + repulseX,
-              nx * this.strafeSign * this.config.speed * 0.78 + repulseY,
+              -ny * this.strafeSign * effSpeed * 0.78 + repulseX,
+              nx * this.strafeSign * effSpeed * 0.78 + repulseY,
               dt,
               physics
             );
@@ -1532,7 +1606,7 @@ export class Enemy extends Entity {
             // Sabueso: aproximación diagonal veloz de flanqueo
             const flankX = nx * 0.85 + (-ny * this.strafeSign) * 0.42;
             const flankY = ny * 0.85 + (nx * this.strafeSign) * 0.42;
-            this._moveSafe(flankX * this.config.speed + repulseX, flankY * this.config.speed + repulseY, dt, physics);
+            this._moveSafe(flankX * effSpeed + repulseX, flankY * effSpeed + repulseY, dt, physics);
 
             if (distToPlayer <= this.config.attackRange) {
               this._enterTelegraph(nx, ny, context);
@@ -1543,14 +1617,14 @@ export class Enemy extends Entity {
             // Tanque / Slime en espera de token: rodea manteniendo presión frontal
             this.aiTimer -= dt;
             this._moveSafe(
-              -ny * this.strafeSign * this.config.speed * 0.6 + repulseX,
-              nx * this.strafeSign * this.config.speed * 0.6 + repulseY,
+              -ny * this.strafeSign * effSpeed * 0.6 + repulseX,
+              nx * this.strafeSign * effSpeed * 0.6 + repulseY,
               dt,
               physics
             );
           } else {
             // Tank / Slime: avance frontal implacable con separación en abanico
-            this._moveSafe(nx * this.config.speed + repulseX, ny * this.config.speed + repulseY, dt, physics);
+            this._moveSafe(nx * effSpeed + repulseX, ny * effSpeed + repulseY, dt, physics);
             if (distToPlayer <= this.config.attackRange) {
               this._enterTelegraph(nx, ny, context);
             }
@@ -1748,12 +1822,18 @@ export class Enemy extends Entity {
       if (!isRangedTele) {
         const reach = (this.archetype === 'duelist' || this.archetype === 'void_blinker' || this.archetype === 'boss_astral' || this.archetype === 'miniboss_reaver')
           ? 76 : (this.archetype === 'hound' || this.archetype === 'stalker_ambusher' || this.archetype === 'miniboss_stag') ? 68 : 48;
-        ctx.setLineDash([4, 3]);
+        const baseY = y + this.height - 8;
+        const dxReach = this.attackVector.x * reach;
+        const dyReach = this.attackVector.y * reach;
+        // 4 segmentos precalculados (evita rasterizar setLineDash en GPU/CPU cada fotograma)
         ctx.beginPath();
-        ctx.moveTo(cx, y + this.height - 8);
-        ctx.lineTo(Math.round(cx + this.attackVector.x * reach), Math.round((y + this.height - 8) + this.attackVector.y * reach));
+        for (let seg = 0; seg < 4; seg++) {
+          const t0 = seg * 0.25;
+          const t1 = t0 + 0.16;
+          ctx.moveTo(Math.round(cx + dxReach * t0), Math.round(baseY + dyReach * t0));
+          ctx.lineTo(Math.round(cx + dxReach * t1), Math.round(baseY + dyReach * t1));
+        }
         ctx.stroke();
-        ctx.setLineDash([]);
       } else {
         ctx.beginPath();
         ctx.arc(cx, cy, Math.round(18 * (1 - progress * 0.4)), 0, Math.PI * 2);
@@ -2101,5 +2181,79 @@ export class Enemy extends Entity {
     }
 
     return rival;
+  }
+
+  /**
+   * Invoca un **Eco del Campeón Caído** (Duelo de Acero 1v1 opcional) junto a un Mandoble
+   * Oxidado (`rusted_greatsword`). No bloquea rutas si el jugador se aleja, y premia con
+   * Esencia calibrada + 1 Sello de Maestría al derrotarlo.
+   * @param {string} worldId
+   * @param {number} originX
+   * @param {number} originY
+   * @param {Object|null} [context=null]
+   * @param {Object|null} [sourceProp=null]
+   * @returns {Enemy|null}
+   */
+  static spawnEchoChampionForWorld(worldId, originX, originY, context = null, sourceProp = null) {
+    const cfg = ECHO_CHAMPIONS[worldId] || ECHO_CHAMPIONS.cave_exit_intro;
+    if (!cfg) return null;
+
+    const tilemap = context && context.tilemap ? context.tilemap : null;
+    const physics = context && context.physics ? context.physics : null;
+    const offsets = [[0, 72], [72, 0], [-72, 0], [0, -72], [58, 58], [-58, 58]];
+    let spawnX = Math.round(originX - 16);
+    let spawnY = Math.round(originY + 58);
+
+    for (let i = 0; i < offsets.length; i++) {
+      const candX = Math.round(originX + offsets[i][0] - 16);
+      const candY = Math.round(originY + offsets[i][1] - 16);
+      if (tilemap && typeof tilemap.getTile === 'function') {
+        const col = Math.floor((candX + 16) / (tilemap.tileSize || 32));
+        const row = Math.floor((candY + 20) / (tilemap.tileSize || 32));
+        const t = tilemap.getTile(col, row);
+        if (t !== 0 && t !== 1 && t !== 4 && t !== 5) continue;
+      }
+      spawnX = candX;
+      spawnY = candY;
+      break;
+    }
+
+    const echo = new Enemy(spawnX, spawnY, cfg.element, cfg.name, cfg.archetype);
+    echo.max_health = Math.round(echo.max_health * (cfg.hpScale || 1.2));
+    echo.health = echo.max_health;
+    echo.noRespawn = true;
+    echo.tags.push('no_respawn');
+    echo.tags.push('echo_champion');
+    echo._echoId = `${worldId}:${cfg.id}`;
+    echo._echoEssenceReward = cfg.essenceReward;
+    echo._echoSealReward = cfg.sealReward || 1;
+    echo._echoSourceProp = sourceProp;
+    echo.isAlerted = true;
+    echo.aiState = 'CHASE';
+    echo.aiTimer = 0.85;
+    echo.warmSprites();
+
+    if (physics && typeof physics.moveWithCollisions === 'function') {
+      const safe = physics.moveWithCollisions(echo, spawnX, spawnY);
+      echo.pos.set(safe.x, safe.y);
+      echo.initialX = safe.x;
+      echo.initialY = safe.y;
+    }
+
+    if (context && context.entityManager && typeof context.entityManager.addEntity === 'function') {
+      context.entityManager.addEntity(echo);
+    }
+    if (context && context.vfxRenderer) {
+      context.vfxRenderer.spawnImpact('parry_spark', echo.pos.x + 16, echo.pos.y + 16, { radius: 48, duration: 0.5 });
+    }
+    if (context && context.state && typeof context.state.set === 'function') {
+      context.state.set('active_dialogue', {
+        speaker: cfg.name.toUpperCase(),
+        text: cfg.introLine,
+        timer: 3.8
+      });
+    }
+
+    return echo;
   }
 }

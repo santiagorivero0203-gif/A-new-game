@@ -2248,13 +2248,13 @@ body.dialogue-open .combo-hud {
   box-shadow: 0 0 10px rgba(74, 222, 128, 0.65);
 }
 
-/* Ramas Verticales y Nodos Octogonales con Brillo Rúnico CSS (3 Disciplinas Simétricas) */
+/* Ramas Verticales y Nodos Octogonales con Brillo Rúnico CSS (3 Disciplinas × 4 Carriles) */
 .st-trees-grid {
   flex: 1 0 auto;
-  min-width: 540px;
+  min-width: 620px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(172px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(198px, 1fr));
+  gap: 8px;
   align-items: stretch;
 }
 
@@ -2344,10 +2344,28 @@ body.dialogue-open .combo-hud {
   flex: 1;
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: start;
   justify-items: center;
-  gap: 6px;
+  gap: 4px;
+}
+
+.st-seals-pill {
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #121A24;
+  border: 1.5px solid #2F4054;
+  color: #94A3B8;
+  font-family: 'Outfit', sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.st-seals-pill.has-seals {
+  border-color: #D4A349;
+  color: #D4A349;
 }
 
 .st-vertical-lane {
@@ -2405,8 +2423,8 @@ body.dialogue-open .combo-hud {
 /* Nodo Octogonal Cel-Shaded con respuesta física < 100ms */
 .st-octa-node {
   position: relative;
-  width: 46px;
-  height: 46px;
+  width: 42px;
+  height: 42px;
   background: none;
   border: none;
   cursor: pointer;
@@ -2718,6 +2736,58 @@ body.dialogue-open .combo-hud {
   color: #8f8272;
   border-color: rgba(212, 163, 73, 0.2);
   cursor: not-allowed;
+}
+
+.st-inspector-status-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.st-refund-node-btn {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: #121A24;
+  border: 1.5px solid #2F4054;
+  color: #E6ECF2;
+  font-family: 'Outfit', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.st-refund-node-btn:hover:not(:disabled) {
+  border-color: #D4A349;
+  color: #D4A349;
+}
+
+.st-refund-node-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.st-refund-node-btn.hidden {
+  display: none;
+}
+
+.st-build-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #121A24;
+  border: 1px solid #2F4054;
+  font-family: 'Outfit', sans-serif;
+  font-size: 10px;
+  color: #94A3B8;
+}
+
+.st-build-summary-strip strong {
+  color: #D4A349;
+  font-weight: 800;
 }
 
 /* Atlas Interactivo de los 4 Mundos en Códice */
@@ -6399,7 +6469,107 @@ body.tutorial-active #hud-gameplay-layer *:not(.tutorial-spotlight-active) {
 .wm-dot.is-boss { background: #E11D48; border-radius: 50%; }
 .wm-dot.is-portal { background: transparent; border: 2px solid #38BDF8; border-radius: 50%; }
 
+.world-map-filters {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9px;
+  background: rgba(13, 19, 28, 0.9);
+  border: 1px solid var(--ui-border);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  z-index: 2;
+}
+
+.world-map-filter-btn {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ui-text-muted);
+  font-family: 'Outfit', sans-serif;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.world-map-filter-btn:hover {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+
+.world-map-filter-btn.is-active {
+  background: var(--ui-surface-elevated);
+  border-color: var(--ui-accent);
+  color: var(--ui-accent);
+}
+
+.world-map-poi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.world-map-poi-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.world-map-action-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--ui-accent);
+  background: rgba(25, 35, 48, 0.96);
+  color: var(--ui-accent);
+  font-family: 'Outfit', sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.world-map-action-btn.is-travel {
+  background: rgba(212, 163, 73, 0.16);
+  border-color: var(--ui-accent);
+  color: #FEF08A;
+}
+
+.world-map-action-btn:hover {
+  background: var(--ui-accent);
+  color: #0D131C;
+}
+
+.world-map-action-btn.hidden {
+  display: none;
+}
+
 @media (max-width: 768px), (max-height: 540px) {
+  .world-map-filters {
+    left: 8px;
+    top: 8px;
+    flex-wrap: wrap;
+    max-width: calc(100% - 16px);
+  }
+  .world-map-filter-btn {
+    min-height: 36px;
+    padding: 0 8px;
+  }
+  .world-map-action-btn {
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 11px;
+  }
   .st-codex-map-banner {
     flex-direction: column;
     align-items: stretch;
@@ -6424,6 +6594,182 @@ body.tutorial-active #hud-gameplay-layer *:not(.tutorial-spotlight-active) {
     white-space: normal;
   }
 }
+
+/* =========================================================================
+   PLAN MAESTRO DE EVOLUCIÓN: Subzone Banner, Journal Toast, Diario & Parallax
+   Paleta art-direction.md: #0D131C / #192330 / #2F4054 / #D4A349
+   ========================================================================= */
+#main-menu.menu-cover-active::before {
+  transform: translate3d(var(--menu-px, 0px), var(--menu-py, 0px), 0) scale(1.03);
+  transition: transform 0.25s ease-out;
+}
+
+.hud-subregion-banner {
+  position: absolute;
+  top: clamp(78px, 11vh, 102px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 20px;
+  background: rgba(13, 19, 28, 0.84);
+  border: 1px solid rgba(212, 163, 73, 0.48);
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 28;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.hud-subregion-banner.is-showing {
+  animation: subregionFadeIn 0.35s ease-out;
+}
+
+.hud-subregion-banner.hidden {
+  display: none;
+}
+
+.hud-subregion-eyebrow {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #D4A349;
+}
+
+.hud-subregion-name {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #f8fafc;
+}
+
+@keyframes subregionFadeIn {
+  from { opacity: 0; transform: translate(-50%, -8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.hud-journal-toast {
+  position: absolute;
+  right: 16px;
+  bottom: clamp(18px, 4vh, 32px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: rgba(25, 35, 48, 0.94);
+  border: 1px solid #D4A349;
+  border-radius: 10px;
+  color: #fef3c7;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  pointer-events: none;
+  z-index: 32;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.hud-journal-toast.hidden {
+  display: none;
+}
+
+.st-journal-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 6px;
+  background: #0D131C;
+  border: 1px solid #2F4054;
+  border-radius: 10px;
+}
+
+.st-journal-tab {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.st-journal-tab:hover {
+  background: rgba(47, 64, 84, 0.55);
+  color: #f8fafc;
+}
+
+.st-journal-tab.is-active {
+  background: #192330;
+  border-color: #D4A349;
+  color: #D4A349;
+}
+
+.st-journal-phase-pill {
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #192330;
+  border: 1px solid rgba(212, 163, 73, 0.42);
+  color: #fef3c7;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+}
+
+.st-journal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.st-journal-card {
+  background: #192330;
+  border: 1px solid #2F4054;
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.st-journal-card h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.st-journal-card p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+
+.st-journal-meta {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #D4A349;
+  text-transform: uppercase;
+}
+
+.st-journal-sketch-svg {
+  width: 56px;
+  height: 56px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #0D131C;
+  border: 1px solid #2F4054;
+  color: #D4A349;
+}
+
 
 
 

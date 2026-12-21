@@ -94,7 +94,10 @@ export class UIManager {
     this.sanctuaryTabBtns = Array.from(document.querySelectorAll('[data-sanctuary-tab]'));
     this.sanctuaryPanes = Array.from(document.querySelectorAll('[data-sanctuary-pane]'));
     this.activeSanctuaryTab = 'skills';
+    this.activeJournalSubTab = 'overview';
     this.tabOrder = ['skills', 'arsenal', 'codex', 'system'];
+    this._subRegionTimer = null;
+    this._journalToastTimer = null;
 
     this.skillModalEssence = document.getElementById('skill-modal-essence');
     this.stTopMastery = document.getElementById('st-top-mastery');
@@ -258,8 +261,28 @@ export class UIManager {
   }
 
   /**
-   * Genera un número de daño flotante reutilizando nodos DOM del pool sin forzar Reflows síncronos.
-   * Limita el máximo simultáneo a 28 indicadores para mantener 60/120 FPS estables en hordas masivas.
+   * Reinicia una clase CSS de animación sin forzar reflow síncrono (`offsetWidth`).
+   * @private
+   */
+  _restartCssAnim(el, className, rafProp) {
+    if (!el || !el.classList) return;
+    el.classList.remove(className);
+    if (typeof requestAnimationFrame === 'function') {
+      if (this[rafProp] && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(this[rafProp]);
+      }
+      this[rafProp] = requestAnimationFrame(() => {
+        this[rafProp] = null;
+        if (el && el.classList) el.classList.add(className);
+      });
+    } else {
+      el.classList.add(className);
+    }
+  }
+
+  /**
+   * Genera un número de daño o aviso flotante sobre Canvas 2D usando pool Zero-GC
+   * (cero nodos DOM ni estilos inline por golpe; tope de 28 indicadores simultáneos).
    * @param {number} worldX
    * @param {number} worldY
    * @param {number|string} amount
@@ -268,47 +291,38 @@ export class UIManager {
   spawnDamageNumber(worldX, worldY, amount, color) {
     const jitterX = worldX + (Math.random() * 10 - 5);
     const startY = worldY - 10;
+    const label = String(amount);
+    const isBig = label.length > 4 || label.includes('!');
 
-    // Si se alcanza el tope en pantalla, reciclar en O(1) el indicador más antiguo sin crear más nodos DOM
     if (this.activeDamageNumbers.length >= 28) {
       const oldest = this.activeDamageNumbers[0];
-      oldest.el.textContent = String(amount);
-      oldest.el.style.color = color;
-      oldest.el.style.opacity = '1';
-      oldest.el.style.visibility = 'visible';
+      oldest.text = label;
+      oldest.color = color;
       oldest.worldX = jitterX;
       oldest.worldY = startY;
       oldest.timer = 0.82;
       oldest.velY = -22;
+      oldest.isBig = isBig;
       return;
     }
 
-    let el;
-    if (this.damageNumbersPool.length > 0) {
-      el = this.damageNumbersPool.pop();
-    } else {
-      el = document.createElement('div');
-      el.className = 'damage-number';
-      this.damageNumbersContainer.appendChild(el);
-    }
+    const slot = this.damageNumbersPool.length > 0
+      ? this.damageNumbersPool.pop()
+      : { text: '', color: '#ffffff', worldX: 0, worldY: 0, timer: 0, velY: -22, isBig: false };
 
-    el.textContent = String(amount);
-    el.style.color = color;
-    el.style.opacity = '1';
-    el.style.visibility = 'visible';
+    slot.text = label;
+    slot.color = color;
+    slot.worldX = jitterX;
+    slot.worldY = startY;
+    slot.timer = 0.82;
+    slot.velY = -22;
+    slot.isBig = isBig;
 
-    this.activeDamageNumbers.push({
-      el,
-      worldX: jitterX,
-      worldY: startY,
-      timer: 0.82,
-      velY: -22
-    });
+    this.activeDamageNumbers.push(slot);
   }
 
   /**
-   * Actualiza los números de daño flotantes en coordenadas de pantalla usando únicamente GPU `translate3d` y `opacity`.
-   * Emplea remoción O(1) swap-and-pop libre de `Array.splice`.
+   * Actualiza tiempos y elevación de números de daño flotantes con remoción O(1) swap-and-pop.
    * @param {import('../render/Camera.js').Camera} camera
    * @param {number} deltaTime
    */
@@ -320,9 +334,7 @@ export class UIManager {
       data.timer -= deltaTime;
 
       if (data.timer <= 0) {
-        data.el.style.opacity = '0';
-        data.el.style.visibility = 'hidden';
-        this.damageNumbersPool.push(data.el);
+        this.damageNumbersPool.push(data);
         const lastIdx = this.activeDamageNumbers.length - 1;
         if (i !== lastIdx) {
           this.activeDamageNumbers[i] = this.activeDamageNumbers[lastIdx];
@@ -332,20 +344,37 @@ export class UIManager {
       }
 
       data.worldY += data.velY * deltaTime;
-      const scratch = this._dnScratch || (this._dnScratch = { x: 0, y: 0 });
-      scratch.x = data.worldX;
-      scratch.y = data.worldY;
-      const screenPos = camera.worldToScreen(scratch);
-      data.el.style.transform = `translate3d(${Math.round(screenPos.x)}px, ${Math.round(screenPos.y)}px, 0)`;
-
-      if (data.timer < 0.28) {
-        const op = Math.max(0, Math.round((data.timer / 0.28) * 100));
-        if (op !== data._lastOpacity) {
-          data._lastOpacity = op;
-          data.el.style.opacity = String(op / 100);
-        }
-      }
     }
+  }
+
+  /**
+   * Dibuja los números de daño flotantes en una sola pasada de Canvas 2D (cero reflows ni nodos DOM).
+   * @param {CanvasRenderingContext2D|null} ctx
+   */
+  drawDamageNumbers(ctx) {
+    const list = this.activeDamageNumbers;
+    if (!ctx || list.length === 0) return;
+
+    ctx.save();
+    ctx.font = '900 10px Outfit, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = '#050811';
+
+    for (let i = 0; i < list.length; i++) {
+      const d = list[i];
+      const alpha = d.timer < 0.28 ? Math.max(0, d.timer / 0.28) : 1;
+      const sx = Math.round(d.worldX);
+      const sy = Math.round(d.worldY);
+      ctx.globalAlpha = alpha;
+      ctx.strokeText(d.text, sx, sy);
+      ctx.fillStyle = d.color || '#f8fafc';
+      ctx.fillText(d.text, sx, sy);
+    }
+
+    ctx.restore();
   }
 
   /**
@@ -367,9 +396,7 @@ export class UIManager {
       this._lastPowerSignature = signature;
 
       if (hadPrevSignature && !isDormant && this.hudRelicBadge) {
-        this.hudRelicBadge.classList.remove('crest-pulse');
-        void this.hudRelicBadge.offsetWidth;
-        this.hudRelicBadge.classList.add('crest-pulse');
+        this._restartCssAnim(this.hudRelicBadge, 'crest-pulse', '_crestPulseRaf');
         clearTimeout(this._crestPulseTimeout);
         this._crestPulseTimeout = setTimeout(() => {
           if (this.hudRelicBadge) this.hudRelicBadge.classList.remove('crest-pulse');
@@ -649,9 +676,7 @@ export class UIManager {
         }
       }
       if (isDamageLoss && this.hudContainer) {
-        this.hudContainer.classList.remove('is-damaged');
-        void this.hudContainer.offsetWidth;
-        this.hudContainer.classList.add('is-damaged');
+        this._restartCssAnim(this.hudContainer, 'is-damaged', '_damageJoltRaf');
         clearTimeout(this._damageJoltTimeout);
         this._damageJoltTimeout = setTimeout(() => {
           if (this.hudContainer) this.hudContainer.classList.remove('is-damaged');
@@ -1088,9 +1113,7 @@ export class UIManager {
       if (this.hudEssenceVal) this.hudEssenceVal.textContent = String(essence);
       if (this.skillModalEssence) this.skillModalEssence.textContent = String(essence);
       if (prevEssence >= 0 && essence > prevEssence && this.btnQuickTalents) {
-        this.btnQuickTalents.classList.remove('essence-gain-pop');
-        void this.btnQuickTalents.offsetWidth;
-        this.btnQuickTalents.classList.add('essence-gain-pop');
+        this._restartCssAnim(this.btnQuickTalents, 'essence-gain-pop', '_essencePopRaf');
         clearTimeout(this._essencePopTimeout);
         this._essencePopTimeout = setTimeout(() => {
           if (this.btnQuickTalents) this.btnQuickTalents.classList.remove('essence-gain-pop');
@@ -1124,7 +1147,9 @@ export class UIManager {
       return;
     }
 
-    this.comboHud.classList.remove('hidden');
+    if (this._lastComboCount < 2) {
+      this.comboHud.classList.remove('hidden');
+    }
 
     if (count !== this._lastComboCount) {
       if (count > this._lastComboCount) {
@@ -1631,12 +1656,156 @@ export class UIManager {
   }
 
   /**
+   * Muestra un banner discreto al entrar en una nueva sub-región cartográfica.
+   * @param {string} name
+   * @param {string} [subtitle='REGIÓN']
+   */
+  showSubRegionBanner(name, subtitle = 'REGIÓN') {
+    const banner = document.getElementById('hud-subregion-banner');
+    const eyebrowEl = document.getElementById('hud-subregion-eyebrow');
+    const nameEl = document.getElementById('hud-subregion-name');
+    if (!banner || !nameEl) return;
+    if (eyebrowEl) eyebrowEl.textContent = String(subtitle || 'REGIÓN').toUpperCase();
+    nameEl.textContent = String(name || '');
+    banner.classList.remove('hidden');
+    this._restartCssAnim(banner, 'is-showing', '_subRegionRaf');
+    if (this._subRegionTimer) clearTimeout(this._subRegionTimer);
+    this._subRegionTimer = setTimeout(() => {
+      banner.classList.add('hidden');
+    }, 2800);
+  }
+
+  /**
+   * Muestra una notificación discreta cuando el Diario [O] recibe una nueva entrada.
+   * @param {string} title
+   */
+  showJournalToast(title) {
+    const toast = document.getElementById('hud-journal-toast');
+    const textEl = document.getElementById('hud-journal-toast-text');
+    if (!toast || !textEl) return;
+    textEl.textContent = `${title || 'Diario actualizado'} [O]`;
+    toast.classList.remove('hidden');
+    if (this._journalToastTimer) clearTimeout(this._journalToastTimer);
+    this._journalToastTimer = setTimeout(() => {
+      toast.classList.add('hidden');
+    }, 2600);
+  }
+
+  /**
+   * Renderiza una sub-pestaña del Diario (`chronicle | sketches | bestiary | relics`).
+   * @param {import('../systems/JournalSystem.js').JournalSystem|null} journalSystem
+   * @param {import('../systems/WorldClock.js').WorldClock|null} worldClock
+   * @param {string} [activeSubTab='chronicle']
+   */
+  renderJournalTab(journalSystem, worldClock, activeSubTab = 'chronicle') {
+    if (!this.codexContainer) return;
+    const phasePill = document.getElementById('st-journal-phase-pill');
+    if (phasePill && worldClock && typeof worldClock.getPhaseInfo === 'function') {
+      const info = worldClock.getPhaseInfo();
+      phasePill.textContent = String(info?.label || 'ALBA').toUpperCase();
+    }
+    if (journalSystem && typeof journalSystem.markAllRead === 'function') {
+      journalSystem.markAllRead();
+    }
+
+    const sketchSvg = (kind) => {
+      if (kind === 'root_spiral') {
+        return `<svg class="st-journal-sketch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20V8m0 0c-3 0-5-2-5-4m5 4c3 0 5-2 5-4m-5 8c-4 0-6 2-6 4m6-4c4 0 6 2 6 4"/></svg>`;
+      }
+      if (kind === 'forge_crown') {
+        return `<svg class="st-journal-sketch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="3 18 5 7 9 12 12 5 15 12 19 7 21 18"/></svg>`;
+      }
+      if (kind === 'relic_arch') {
+        return `<svg class="st-journal-sketch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 20V11a7 7 0 0 1 14 0v9M2 20h20M12 9v4m-2-2h4"/></svg>`;
+      }
+      return `<svg class="st-journal-sketch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10l2 2m0-14l-2 2M7 17l-2 2"/></svg>`;
+    };
+
+    let bodyHtml = '';
+    if (activeSubTab === 'chronicle') {
+      const items = journalSystem?.chronicle || [];
+      bodyHtml = items.length
+        ? items.map((c) => `
+            <article class="st-journal-card">
+              <span class="st-journal-meta">${c.worldId || 'TRAVESÍA'}</span>
+              <h4>${c.title}</h4>
+              <p>${c.text}</p>
+            </article>
+          `).join('')
+        : '<div class="st-journal-card"><h4>Sin entradas aún</h4><p>Explora y descansa en fogatas para registrar tu crónica.</p></div>';
+    } else if (activeSubTab === 'sketches') {
+      const items = journalSystem?.sketches || [];
+      bodyHtml = items.length
+        ? items.map((s) => `
+            <article class="st-journal-card">
+              ${sketchSvg(s.svgKind)}
+              <span class="st-journal-meta">BOCETO · ${s.worldId || 'CAMPO'}</span>
+              <h4>${s.title}</h4>
+              <p>${s.hint}</p>
+            </article>
+          `).join('')
+        : '<div class="st-journal-card"><h4>Sin bocetos aún</h4><p>Examina murales antiguos repartidos por los cuatro mundos para copiar sus esquemas.</p></div>';
+    } else if (activeSubTab === 'bestiary') {
+      const entries = Object.values(journalSystem?.bestiary || {});
+      bodyHtml = entries.length
+        ? entries.map((b) => `
+            <article class="st-journal-card">
+              <span class="st-journal-meta">${b.style} · ${b.element}</span>
+              <h4>${b.name}</h4>
+              <p>Avistamientos: ${b.seen} · Derrotados: ${b.defeated}</p>
+            </article>
+          `).join('')
+        : '<div class="st-journal-card"><h4>Bestiario vacío</h4><p>Enfréntate a enemigos para estudiar sus estilos tácticos.</p></div>';
+    } else if (activeSubTab === 'relics') {
+      const items = journalSystem?.relics || [];
+      bodyHtml = items.length
+        ? items.map((r) => `
+            <article class="st-journal-card" style="border-left: 3px solid ${r.color || '#D4A349'};">
+              <span class="st-journal-meta">RELIQUIA</span>
+              <h4>${r.title}</h4>
+              <p>${r.text}</p>
+            </article>
+          `).join('')
+        : '<div class="st-journal-card"><h4>Sin reliquias anotadas</h4><p>Despierta Núcleos y votos de monumentos para registrarlos aquí.</p></div>';
+    }
+
+    this.codexContainer.innerHTML = `<div class="st-journal-grid">${bodyHtml}</div>`;
+  }
+
+  /**
    * Renderiza la Pestaña 3 (CRÓNICA & CÓDICE): Hitos del Nivel Introductorio, Bestiario y Prueba de Hordas.
    * @param {Object} deps
    */
   renderCodexTab(deps = {}) {
     if (!this.codexContainer) return;
-    const { stateManager, waveManager, progressionManager, onTriggerHorde } = deps;
+    const { stateManager, waveManager, progressionManager, journalSystem, worldClock, onTriggerHorde } = deps;
+
+    const subTabRow = document.querySelector('.st-journal-subtabs');
+    if (subTabRow && !subTabRow._journalBound) {
+      subTabRow._journalBound = true;
+      subTabRow.addEventListener('click', (e) => {
+        const btn = e.target.closest('.st-journal-tab');
+        if (!btn) return;
+        const tab = btn.dataset.journalTab || 'overview';
+        this.activeJournalSubTab = tab;
+        subTabRow.querySelectorAll('.st-journal-tab').forEach((b) => b.classList.toggle('is-active', b === btn));
+        if (this._lastCodexDeps) this.renderCodexTab(this._lastCodexDeps);
+      });
+    }
+    this._lastCodexDeps = deps;
+    if (subTabRow) {
+      subTabRow.querySelectorAll('.st-journal-tab').forEach((b) => {
+        b.classList.toggle('is-active', (b.dataset.journalTab || 'overview') === (this.activeJournalSubTab || 'overview'));
+      });
+    }
+    const phasePill = document.getElementById('st-journal-phase-pill');
+    if (phasePill && worldClock && typeof worldClock.getPhaseInfo === 'function') {
+      phasePill.textContent = String(worldClock.getPhaseInfo()?.label || 'ALBA').toUpperCase();
+    }
+    if (this.activeJournalSubTab && this.activeJournalSubTab !== 'overview') {
+      this.renderJournalTab(journalSystem || null, worldClock || null, this.activeJournalSubTab);
+      return;
+    }
 
     const currentWorldId = stateManager?.get('current_world') || 'cave_exit_intro';
     const currentWorldInfo = WORLDS_LIST.find((w) => w.id === currentWorldId) || WORLDS_LIST[0];
@@ -1853,8 +2022,16 @@ export class UIManager {
         return `<svg ${o}><path d="M7 4h10v5H7zM12 9v8M5 20h14M4 16l2 2M20 16l-2 2" /></svg>`;
       case 'eternal_halo':
         return `<svg ${o}><circle cx="12" cy="12" r="9" /><path d="M12 6.5l4.5 2.2v3.3c0 2.9-1.9 5.6-4.5 6.5-2.6-.9-4.5-3.6-4.5-6.5V8.7L12 6.5z" /></svg>`;
+      case 'elemental_ward':
+        return `<svg ${o}><path d="M12 3l6.5 3.2v4.8c0 4.3-2.7 8.1-6.5 9.3-3.8-1.2-6.5-5-6.5-9.3V6.2L12 3z" /><circle cx="12" cy="11.5" r="2.6" /></svg>`;
+      case 'prism_guard':
+        return `<svg ${o}><polygon points="12,3.5 19,12 12,20.5 5,12" /><path d="M12 7.5v9M8.5 12h7" /></svg>`;
+      case 'sanctuary_seal':
+        return `<svg ${o}><circle cx="12" cy="12" r="8.5" /><polygon points="12,6.5 16.5,12 12,17.5 7.5,12" /></svg>`;
+      case 'sentinel_judgement':
+        return `<svg ${o}><path d="M12 3l6 3v4.5c0 4-2.5 7.5-6 8.8-3.5-1.3-6-4.8-6-8.8V6l6-3z" /><path d="M12 7l2.2 4.5H9.8L12 7zM12 13.5v3.5" /></svg>`;
 
-      // --- DISCIPLINA 2: IRA DEL ACERO Y CINÉTICA (12 iconos únicos) ---
+      // --- DISCIPLINA 2: IRA DEL ACERO Y CINÉTICA (16 iconos únicos) ---
       case 'metronome_blade':
         return `<svg ${o}><path d="M19 4L8 15M15 4h4v4" /><path d="M5 13l6 6M4 19l3-3M11 6l-5 5" /></svg>`;
       case 'twin_swords':
@@ -1879,8 +2056,16 @@ export class UIManager {
         return `<svg ${o}><path d="M4 18L13 5M9 19l9-13M14 19l6-9" /></svg>`;
       case 'celestial_wave':
         return `<svg ${o}><path d="M5 19L19 5" /><path d="M14 4c4 1 6 3 6 7" /><path d="M9 2c7 1.5 11 5.5 12.5 12.5" /><path d="M4 15l5 5" /></svg>`;
+      case 'spellblade_rune':
+        return `<svg ${o}><path d="M5 19L17 7M14 4l6 6-3 3-6-6z" /><circle cx="7" cy="7" r="2.2" /></svg>`;
+      case 'sunder_fang':
+        return `<svg ${o}><path d="M4 17l6-11 2 6 4-8 4 13z" /><path d="M4 20h16" /></svg>`;
+      case 'resonance_arc':
+        return `<svg ${o}><path d="M5 19L15 9" /><path d="M12 4a8 8 0 0 1 8 8" /><path d="M15 2a11 11 0 0 1 7 7" /><circle cx="7" cy="17" r="2" /></svg>`;
+      case 'dawnbreaker_crest':
+        return `<svg ${o}><path d="M4 15a8 8 0 0 1 16 0" /><path d="M12 4v9M8 15l4-4 4 4M4 19h16" /></svg>`;
 
-      // --- DISCIPLINA 3: DOMINIO DE LA RELIQUIA (12 iconos únicos) ---
+      // --- DISCIPLINA 3: DOMINIO DE LA RELIQUIA (16 iconos únicos) ---
       case 'triple_flame':
         return `<svg ${o}><path d="M12 3c-2.5 3-4 5.5-4 8.5a4 4 0 0 0 8 0C16 8.5 14.5 6 12 3z" /><path d="M5.5 9C4 11 3 12.8 3 14.8a3 3 0 0 0 5.2 2" /><path d="M18.5 9c1.5 2 2.5 3.8 2.5 5.8a3 3 0 0 1-5.2 2" /></svg>`;
       case 'fusion_rings':
@@ -1905,6 +2090,14 @@ export class UIManager {
         return `<svg ${o}><polygon points="12,2 16,12 12,22 8,12" /><path d="M4 12h2M18 12h2M6 6l2 2M16 6l2 2" /></svg>`;
       case 'omega_gauntlet':
         return `<svg ${o}><path d="M6 19h4v-2a6 6 0 1 1 4 0v2h4" /><circle cx="12" cy="11" r="2" /></svg>`;
+      case 'polarity_prism':
+        return `<svg ${o}><polygon points="12,3 20,12 12,21 4,12" /><circle cx="12" cy="12" r="3" /></svg>`;
+      case 'voltaic_chain':
+        return `<svg ${o}><path d="M5 6l5 6H6l5 6M14 5l4 5h-3.5l4.5 7" /></svg>`;
+      case 'event_horizon':
+        return `<svg ${o}><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3.5" /><path d="M4 12a8 8 0 0 0 8 8M20 12a8 8 0 0 0-8-8" /></svg>`;
+      case 'eclipse_convergence':
+        return `<svg ${o}><circle cx="10.5" cy="12" r="6" /><path d="M13.5 6.5a6 6 0 0 1 0 11" /><path d="M18 5l2 2M19 12h3M18 19l2-2" /></svg>`;
 
       default:
         return `<svg ${o}><polygon points="12,2 15,9 22,12 15,15 12,22 9,15 2,12 9,9" /></svg>`;
@@ -1912,8 +2105,8 @@ export class UIManager {
   }
 
   /**
-   * Construye o refresca interactivamente el Árbol de Habilidades simétrico de 18 nodos
-   * (3 Disciplinas × 2 Carriles × 3 Rangos: Égida & Esgrima, Furia Elemental y Reliquia & Agilidad).
+   * Construye o refresca interactivamente el Árbol de Habilidades simétrico v5.0 de 48 nodos
+   * (3 Disciplinas × 4 Carriles × 4 Tiers), Sellos de Maestría y Reembolso individual.
    * @param {import('../systems/SkillTreeManager.js').SkillTreeManager} skillTreeManager
    * @param {import('../core/AudioManager.js').AudioManager} [audioManager=null]
    */
@@ -1922,6 +2115,10 @@ export class UIManager {
 
     const essence = skillTreeManager.getEssence();
     const totalAllocated = skillTreeManager.getTotalAllocatedRanks();
+    const availSeals = typeof skillTreeManager.getAvailableMasterySeals === 'function'
+      ? skillTreeManager.getAvailableMasterySeals() : 0;
+    const totalSeals = typeof skillTreeManager.getMasterySeals === 'function'
+      ? skillTreeManager.getMasterySeals() : 0;
     if (this.skillModalEssence) this.skillModalEssence.textContent = String(essence);
     if (this.hudEssenceVal) this.hudEssenceVal.textContent = String(essence);
     if (this.stTopMastery) this.stTopMastery.textContent = `NV. ${1 + totalAllocated}`;
@@ -1956,9 +2153,9 @@ export class UIManager {
     this.skillTreeList.innerHTML = '';
 
     const treeConfigs = [
-      { key: 'aegis', title: 'ÉGIDA Y PARRY', headerTitle: 'DISCIPLINA · ÉGIDA Y PARRY', rootId: 'parry_window', lanesCount: 3 },
-      { key: 'wrath', title: 'IRA DEL ACERO', headerTitle: 'DISCIPLINA · IRA DEL ACERO Y CINÉTICA', rootId: 'blade_tempo', lanesCount: 3 },
-      { key: 'relic', title: 'DOMINIO DE RELIQUIA', headerTitle: 'DISCIPLINA · DOMINIO DE LA RELIQUIA', rootId: 'ember_fan', lanesCount: 3 }
+      { key: 'aegis', title: 'ÉGIDA Y PARRY', headerTitle: 'DISCIPLINA · ÉGIDA Y PARRY', rootId: 'parry_window', lanesCount: 4 },
+      { key: 'wrath', title: 'IRA DEL ACERO', headerTitle: 'DISCIPLINA · IRA DEL ACERO Y CINÉTICA', rootId: 'blade_tempo', lanesCount: 4 },
+      { key: 'relic', title: 'DOMINIO DE RELIQUIA', headerTitle: 'DISCIPLINA · DOMINIO DE LA RELIQUIA', rootId: 'ember_fan', lanesCount: 4 }
     ];
 
     // Vincular diamantes superiores para enfocar rápidamente cualquiera de las 3 disciplinas (Clic + Touch)
@@ -1987,11 +2184,22 @@ export class UIManager {
       };
     });
 
-    // Botón táctico de Reembolso / Respec en cabecera del árbol para redistribuir Esencia libremente
+    // Botón táctico de Reembolso / Respec + Pill de Sellos de Maestría en cabecera del árbol
     const boardHeader = this.skillTreeList.parentElement
       ? this.skillTreeList.parentElement.querySelector('.st-board-header')
       : null;
     if (boardHeader && typeof boardHeader.querySelector === 'function') {
+      let sealsPill = boardHeader.querySelector('.st-seals-pill');
+      if (!sealsPill && typeof document !== 'undefined' && typeof document.createElement === 'function') {
+        sealsPill = document.createElement('span');
+        sealsPill.className = 'st-seals-pill';
+        sealsPill.title = 'Sellos de Maestría obtenidos en Duelos de Eco, Jefes y Pruebas de Oro (necesarios para Keystones Tier 3)';
+        boardHeader.appendChild(sealsPill);
+      }
+      if (sealsPill) {
+        sealsPill.textContent = `SELLOS ${availSeals}/${totalSeals}`;
+        sealsPill.classList.toggle('has-seals', availSeals > 0);
+      }
       let respecBtn = boardHeader.querySelector('.st-respec-btn');
       if (!respecBtn && typeof document !== 'undefined' && typeof document.createElement === 'function') {
         respecBtn = document.createElement('button');
@@ -2189,7 +2397,11 @@ export class UIManager {
     const isMax = skillTreeManager.isMaxRank(skill.id);
     const nextCost = skillTreeManager.getSkillCost(skill.id);
     const depsMet = skillTreeManager.areDependenciesMet(skill.id);
+    const hasSeal = typeof skillTreeManager.hasRequiredMasterySeals === 'function'
+      ? skillTreeManager.hasRequiredMasterySeals(skill.id) : true;
     const canBuy = skillTreeManager.canUnlock(skill.id);
+    const canRefund = typeof skillTreeManager.canRefundSkill === 'function'
+      ? skillTreeManager.canRefundSkill(skill.id) : false;
     const essence = skillTreeManager.getEssence();
     const treePts = skillTreeManager.getTreePoints(skill.tree);
     const reqPts = skill.reqTreePoints || 0;
@@ -2254,11 +2466,17 @@ export class UIManager {
           this.stInspectorReqVal.textContent = `${treePts} / ${reqPts} PTS`;
         }
         this.stInspectorReqVal.className = 'st-req-val req-unmet';
+      } else if (!hasSeal) {
+        const avail = typeof skillTreeManager.getAvailableMasterySeals === 'function'
+          ? skillTreeManager.getAvailableMasterySeals() : 0;
+        this.stInspectorReqLabel.textContent = 'REQUIERE SELLO DE MAESTRÍA';
+        this.stInspectorReqVal.textContent = `${avail} / ${skill.reqMasterySeal || 1} SELLO`;
+        this.stInspectorReqVal.className = 'st-req-val req-unmet';
       } else {
         const missing = Math.max(0, nextCost - essence);
         this.stInspectorReqLabel.textContent = rank > 0
           ? `SIGUIENTE RANGO (${rank + 1}/${maxRank})`
-          : 'COSTE DE ESENCIA ANCESTRAL';
+          : (skill.reqMasterySeal ? 'ESENCIA + 1 SELLO DISPONIBLE' : 'COSTE DE ESENCIA ANCESTRAL');
         this.stInspectorReqVal.textContent = missing > 0
           ? `${essence} / ${nextCost} (FALTAN ${missing})`
           : `${essence} / ${nextCost} · LISTO`;
@@ -2304,10 +2522,64 @@ export class UIManager {
         this.stInspectorBuyBtn.textContent = missingParent ? 'REQUIERE NODO ANTERIOR' : `REQUIERE ${reqPts} PTS EN RAMA`;
         this.stInspectorBuyBtn.className = 'st-buy-action-btn is-locked';
         this.stInspectorBuyBtn.disabled = true;
+      } else if (!hasSeal) {
+        this.stInspectorBuyBtn.textContent = 'FALTA SELLO (ECOS / JEFES / ORO)';
+        this.stInspectorBuyBtn.className = 'st-buy-action-btn is-locked';
+        this.stInspectorBuyBtn.disabled = true;
       } else {
         this.stInspectorBuyBtn.textContent = `ESENCIA INSUFICIENTE (${nextCost})`;
         this.stInspectorBuyBtn.className = 'st-buy-action-btn is-locked';
         this.stInspectorBuyBtn.disabled = true;
+      }
+
+      // Botón secundario de Reembolso Individual (-1 rango) junto al botón de despertar
+      const statusRow = this.stInspectorBuyBtn.parentElement;
+      if (statusRow && typeof statusRow.querySelector === 'function') {
+        let refundBtn = statusRow.querySelector('.st-refund-node-btn');
+        if (!refundBtn && typeof document !== 'undefined' && typeof document.createElement === 'function') {
+          refundBtn = document.createElement('button');
+          refundBtn.type = 'button';
+          refundBtn.className = 'st-refund-node-btn';
+          statusRow.appendChild(refundBtn);
+        }
+        if (refundBtn) {
+          const refVal = typeof skillTreeManager.getRefundValue === 'function' ? skillTreeManager.getRefundValue(skill.id) : 0;
+          refundBtn.classList.toggle('hidden', rank <= 0);
+          refundBtn.disabled = !canRefund;
+          refundBtn.textContent = canRefund ? `DEVOLVER -1 (+${refVal}✦)` : 'BLOQUEADO POR HIJO';
+          refundBtn.title = canRefund
+            ? `Reembolsa 1 rango de este nodo (+${refVal} Esencia)`
+            : 'Reembolsa primero los nodos hijos que dependen de este talento';
+          refundBtn.onclick = (e) => {
+            if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+            if (skillTreeManager.refundSkill && skillTreeManager.refundSkill(skill.id) > 0) {
+              if (audioManager) audioManager.playRunicResonance();
+              this.renderSkillTree(skillTreeManager, audioManager);
+            }
+          };
+        }
+      }
+    }
+
+    // Tira compacta de Resumen de Build en tiempo real dentro del Inspector
+    if (this.stInspectorPanel && typeof this.stInspectorPanel.querySelector === 'function') {
+      let buildStrip = this.stInspectorPanel.querySelector('.st-build-summary-strip');
+      if (!buildStrip && typeof document !== 'undefined' && typeof document.createElement === 'function') {
+        buildStrip = document.createElement('div');
+        buildStrip.className = 'st-build-summary-strip';
+        this.stInspectorPanel.appendChild(buildStrip);
+      }
+      if (buildStrip) {
+        const parryMs = Math.round(Math.min(0.30, 0.16 + skillTreeManager.getSkillRank('parry_window') * 0.04) * 1000);
+        const regenVal = (6 + skillTreeManager.getSkillRank('energy_regen') * 2.4).toFixed(1);
+        const effPct = Math.min(35, skillTreeManager.getSkillRank('relic_efficiency') >= 2 ? 22 : skillTreeManager.getSkillRank('relic_efficiency') * 12);
+        const sealsTxt = typeof skillTreeManager.getAvailableMasterySeals === 'function' ? skillTreeManager.getAvailableMasterySeals() : 0;
+        buildStrip.innerHTML = `
+          <span>PARRY <strong>${parryMs}ms</strong></span>
+          <span>REGEN <strong>+${regenVal}/s</strong></span>
+          <span>AHORRO <strong>-${effPct}%</strong></span>
+          <span>SELLOS <strong>${sealsTxt}</strong></span>
+        `;
       }
     }
   }

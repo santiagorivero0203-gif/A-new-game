@@ -85,6 +85,7 @@ export class LevelEditor {
     this.selectedPaletteItem = null;
     this.snapMode = 32; // 32 | 16 | 0
     this.showGrid = true;
+    this.previewTimeOfDay = 0.1;
 
     // Selección, arrastre y redimensionado de zonas
     this.selectedObject = null; // { category, item }
@@ -192,6 +193,8 @@ export class LevelEditor {
             <option value="16">Snap 16px</option>
             <option value="0">Snap Libre</option>
           </select>
+
+          <input type="range" id="editor-time-slider" min="0" max="100" value="10" title="Vista previa de hora del día" style="width:74px;accent-color:#D4A349;cursor:pointer;" />
 
           <div class="editor-divider"></div>
 
@@ -322,6 +325,14 @@ export class LevelEditor {
     this.overlayEl.querySelector('#editor-snap-select').addEventListener('change', (e) => {
       this.snapMode = parseInt(e.target.value, 10);
     });
+
+    const timeSlider = this.overlayEl.querySelector('#editor-time-slider');
+    if (timeSlider) {
+      timeSlider.addEventListener('input', (e) => {
+        this.previewTimeOfDay = Math.max(0, Math.min(1, parseInt(e.target.value, 10) / 100));
+        this.markDirty();
+      });
+    }
 
     this.overlayEl.querySelector('#btn-editor-zoom-in').addEventListener('click', () => this.viewport.adjustZoomAt(1.25));
     this.overlayEl.querySelector('#btn-editor-zoom-out').addEventListener('click', () => this.viewport.adjustZoomAt(0.8));
@@ -1204,6 +1215,7 @@ export class LevelEditor {
       tilemap: this.tilemap,
       draft: this.draft,
       showGrid: this.showGrid,
+      previewTimeOfDay: this.previewTimeOfDay,
       selectedObject: this.selectedObject,
       currentCategory: this.currentCategory,
       currentTool: this.currentTool,

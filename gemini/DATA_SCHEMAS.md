@@ -133,34 +133,35 @@ Los niveles se agrupan en `src/data/worlds.js` (`WORLDS_CATALOG`, `WORLDS_LIST`)
 
 ---
 
-## 5. Esquema de Habilidades Multi-Rango v4 (`SkillTreeManager.js`)
+## 5. Esquema de Habilidades Multi-Rango v5.0 (`skillTreeData.js` y `SkillTreeManager.js`)
 
-El Santuario organiza el árbol simétrico en **36 nodos multi-rango**: **3 Disciplinas × 3 Carriles (`lane: 0..2`) × 4 Tiers (`tier: 0..3`)** con economía calibrada (`essence: 0` al iniciar campaña nueva y curva de coste base `30 → 55 → 90 → 145` con `costScale: 1.5` en Tiers 0–2 y `1.0` en Maestría Tier 3):
-1. `aegis`: Égida y Parry (`parry_window`, `vital_surge`, `guardian_stride` y sus derivaciones verticales).
-2. `wrath`: Ira del Acero y Cinética (`blade_tempo`, `dash_cooldown`, `stamina_mastery` —con alias compatible `swift_recovery`— y derivaciones verticales).
-3. `relic`: Dominio de la Reliquia (`ember_fan`, `thorn_leech`, `energy_regen` y derivaciones verticales).
+El Santuario organiza el árbol simétrico en **48 nodos multi-rango**: **3 Disciplinas × 4 Carriles (`lane: 0..3`) × 4 Tiers (`tier: 0..3`)** con economía calibrada (`essence: 0` al iniciar campaña nueva, curva unificada `18 → 32 → 52 → 85` con `SKILL_RANK_SCALE = 1.32`), reembolso individual por nodo hoja (`refundSkill`) y **Sellos de Maestría** requeridos para los nodos ápice Tier 3 (`reqMasterySeal: 1`):
+1. `aegis`: Égida y Parry (`parry_window`, `vital_surge`, `guardian_stride`, `aegis_ward` + derivaciones).
+2. `wrath`: Ira del Acero (`blade_tempo`, `dash_cooldown`, `stamina_mastery`/`swift_recovery`, `spellblade_charge` + derivaciones).
+3. `relic`: Dominio de la Reliquia (`ember_fan`, `thorn_leech`, `energy_regen`, `polarity_prism` + derivaciones — paridad elemental en Fuego, Raíces, Cinética y Éter).
 
-Cada disciplina exige acumular inversión en su rama (`TIER_POINT_REQUIREMENTS = { 0: 0, 1: 1, 2: 3, 3: 6 }`) además del rango 1 del nodo padre (`dependsOn`), manteniendo los 9 nodos iniciales (`tier: 0`) abiertos a libre elección desde el comienzo.
+Cada disciplina exige acumular inversión en su rama (`TIER_POINT_REQUIREMENTS = { 0: 0, 1: 1, 2: 3, 3: 5 }`) además del rango 1 del nodo padre (`dependsOn`), manteniendo los 12 nodos iniciales (`tier: 0`) abiertos a libre elección desde el comienzo.
 
 ```js
-// Estructura canónica de un nodo en SkillTreeManager.skills (v4):
+// Estructura canónica de un nodo en SKILL_TREE_DEFINITIONS (v5.0):
 {
-  id: 'parry_window',         // ID único (36 nodos simétricos)
+  id: 'parry_window',         // ID único (48 nodos simétricos)
   name: 'Reflejos del Guardián',
   tree: 'aegis',              // 'aegis' | 'wrath' | 'relic'
-  lane: 0,                    // 0 | 1 | 2 (3 carriles por disciplina)
+  lane: 0,                    // 0 | 1 | 2 | 3 (4 carriles por disciplina)
   laneTitle: 'GUARDIA',       // Etiqueta superior del carril en el Árbol
   tier: 0,                    // 0..3 (nivel vertical)
   maxRank: 3,                 // Rangos invertibles (1..3); getSkillRank(id) y isMaxRank(id)
-  reqTreePoints: 0,           // Puntos totales requeridos en su disciplina (0, 1, 3, 6)
+  reqTreePoints: 0,           // Puntos totales requeridos en su disciplina (0, 1, 3, 5)
+  reqMasterySeal: 0,          // 1 para nodos Maestría Tier 3
   isMastery: false,           // true en nodos Tier 3 de maestría
-  svgType: 'shield_parry',    // 36 claves únicas renderizadas por UIManager._getSkillSvgIcon
+  svgType: 'shield_parry',    // 48 claves únicas renderizadas por UIManager._getSkillSvgIcon
   badge: 'PARRY',
   inputHint: 'Pulsa [Shift] justo antes del impacto',
   description: 'Descripción narrativa para el inspector.',
   mechanicsText: 'Ventana base 0.16s ➔ hasta 0.28s según rango.',
-  cost: 30,                   // Coste base + escalado dinámico costScale / Karma
-  costScale: 1.5,
+  cost: 18,                   // Coste base (18 / 32 / 52 / 85) + escalado 1.32^rank / Karma
+  costScale: 1.32,
   dependsOn: []               // IDs de nodos previos con rango >= 1 requerido
 }
 ```
@@ -169,12 +170,14 @@ Cada disciplina exige acumular inversión en su rama (`TIER_POINT_REQUIREMENTS =
 
 ## 6. Llaves de Persistencia Local (`localStorage`)
 
-Para evitar migraciones rotas o balances inflados de versiones antiguas, el motor utiliza llaves versionadas limpias en `v4`:
+Para evitar migraciones rotas o balances inflados de versiones antiguas, el motor utiliza llaves versionadas limpias en `v5`:
 
 | Llave en `localStorage` | Contenido | Gestor Encargado |
 | :--- | :--- | :--- |
-| `'be_a_legend_campaign_v1'` | Núcleos despertados, mundos visitados/completados, `karmaLevel`, `karmaEvents` idempotentes y `resolvedLinks` (`sealedBy`). | `ProgressionManager.js` (debounce 400ms). |
-| `'be_a_legend_skill_ranks_v4'` | Mapa de rangos por ID (`Record<string, number>`). | `SkillTreeManager.js` (debounce 450ms). |
+| `'be_a_legend_campaign_v1'` | Núcleos, mundos visitados/completados, `karmaLevel`, `resolvedLinks`, Votos (`unlockedVows`/`activeVowId`), medallas, obeliscos, cerraduras y rumores. | `ProgressionManager.js` (debounce 400ms). |
+| `'be_a_legend_world_memory_v1'` | Deltas compactos por mundo (`_worlds`) y máscaras `Uint32Array` de Niebla de Guerra (`_minimapMasks`). | `WorldMemoryStore.js` (debounce 1200ms). |
+| `'be_a_legend_skill_ranks_v5'` | Mapa de rangos por ID (`Record<string, number>`). | `SkillTreeManager.js` (debounce 450ms). |
+| `'be_a_legend_mastery_seals_v5'` | Total de Sellos de Maestría obtenidos (`number`). | `SkillTreeManager.js` |
 | `'be_a_legend_essence_v3'` | Saldo entero de Esencia Ancestral (`0` al iniciar campaña nueva). | `SkillTreeManager.js` |
 | `'be_a_legend_audio_config'` | Preferencias de volumen y mute (`{ muted: boolean }`). | `AudioManager.js` |
 | `'be_a_legend_equipment'` | Armas/escudos desbloqueados y equipo activo (`{ unlockedWeapons, unlockedShields, weaponId, shieldId }`). | `EquipmentManager.js` |
@@ -195,5 +198,18 @@ Para evitar migraciones rotas o balances inflados de versiones antiguas, el moto
   2. `marsh_of_spores` (`58×40`) — Núcleo: `Raíces` | Jefe: `boss_spore` (`boss_m2`)
   3. `ash_caldera` (`58×40`) — Núcleo: `Embestida` | Jefe: `boss_forge` (`boss_m3`)
   4. `astral_citadel` (`60×40`) — Núcleo: `Éter` | Jefe: `boss_astral` (`boss_m4`)
+
+---
+
+## 8. Esquemas de Evolución (`elevationZones`, `cameraVolumes`, Props de Diario y Tiempo)
+
+* **Persistencia adicional:** `'be_a_legend_journal_v1'` (`{ chronicle, sketches, bestiary, relics, unreadCount }`) gestionada por [`JournalSystem.js`](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/src/systems/JournalSystem.js).
+* **`elevationZones[]`:** `{ id, x1, y1, x2, y2, level }` (normalizado en `LevelSchema.js`; horneado en `Tilemap._buildElevationGrid()`, que también tolera `x/y/width/height`).
+* **`cameraVolumes[]`:** `{ id, type: 'vista'|'arena'|'corridor', x1, y1, x2, y2, offsetX, offsetY }`.
+* **Nuevos props interactivos (`InteractableProp.js`):**
+  * `campfire_clock` (`48×48`): descansa (`+1 ♥`), avanza la fase de `WorldClock` y añade entrada de Crónica.
+  * `ancient_mural` (`56×56`): desbloquea boceto SVG (`sketchKind`) en el Diario `[O]` (`+15 ✦`).
+  * `solar_seal` (`48×56`): se activa en su `requiredPhase` (`night`/`forge`/`eclipse`) o con `requiredElement`, otorga `+24 ✦` y dispara `triggerSeamlessBeat`.
+* **Etiquetas químicas en props:** `flammable`, `metallic`, `breakable`, `rootable`, `light_reflective`.
 
 

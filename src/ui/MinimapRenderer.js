@@ -432,6 +432,8 @@ export class MinimapRenderer {
     const playerY = Number(opts.playerY) || 0;
     const playerFacing = opts.playerFacing || 'down';
     const markers = Array.isArray(opts.markers) ? opts.markers : [];
+    const subRegions = Array.isArray(opts.subRegions) ? opts.subRegions : [];
+    const filterCategory = typeof opts.filterCategory === 'string' ? opts.filterCategory : 'all';
     const selectedIndex = typeof opts.selectedIndex === 'number' ? opts.selectedIndex : -1;
 
     ctx.imageSmoothingEnabled = false;
@@ -499,23 +501,47 @@ export class MinimapRenderer {
     const px = originX + playerX * invTile * fitScale;
     const py = originY + playerY * invTile * fitScale;
 
-    // 4. Línea de rumbo punteada hacia el objetivo principal
+    // 3.5 Etiquetas cartográficas sutiles para sub-regiones exploradas
+    if (subRegions.length > 0) {
+      ctx.save();
+      ctx.font = '800 10px Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < subRegions.length; i++) {
+        const sr = subRegions[i];
+        if (!sr || !sr.name) continue;
+        const cxWorld = ((Number(sr.x1) || 0) + (Number(sr.x2) || 0)) * 0.5;
+        const cyWorld = ((Number(sr.y1) || 0) + (Number(sr.y2) || 0)) * 0.5;
+        const cCol = Math.floor((cxWorld * invTile) / this.chunkSize);
+        const cRow = Math.floor((cyWorld * invTile) / this.chunkSize);
+        if (!this.isChunkExplored(cCol, cRow)) continue;
+        const sx = Math.round(originX + cxWorld * invTile * fitScale);
+        const sy = Math.round(originY + cyWorld * invTile * fitScale);
+        ctx.globalAlpha = 0.72;
+        ctx.fillStyle = '#0D131C';
+        ctx.fillText(sr.name.toUpperCase(), sx + 1, sy + 1);
+        ctx.fillStyle = '#94A3B8';
+        ctx.fillText(sr.name.toUpperCase(), sx, sy);
+      }
+      ctx.restore();
+    }
+
+    // 4. Línea de rumbo punteada hacia el objetivo principal y baliza personalizada
     for (let i = 0; i < markers.length; i++) {
       const m = markers[i];
-      if (!m || m.kind !== 'objective') continue;
+      if (!m || (m.kind !== 'objective' && m.kind !== 'custom_pin')) continue;
       const ox = originX + m.x * invTile * fitScale;
       const oy = originY + m.y * invTile * fitScale;
       ctx.save();
-      ctx.strokeStyle = m.color || '#D4A349';
-      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = m.kind === 'custom_pin' ? '#EAB308' : (m.color || '#D4A349');
+      ctx.globalAlpha = m.kind === 'custom_pin' ? 0.65 : 0.55;
       ctx.lineWidth = 1.5;
-      ctx.setLineDash([5, 5]);
+      ctx.setLineDash(m.kind === 'custom_pin' ? [3, 4] : [5, 5]);
       ctx.beginPath();
       ctx.moveTo(px, py);
       ctx.lineTo(ox, oy);
       ctx.stroke();
       ctx.restore();
-      break;
     }
 
     // 5. Iconos tácticos de Puntos de Interés (guarda posición en pantalla para clic/inspección)
@@ -528,11 +554,29 @@ export class MinimapRenderer {
       m.sy = my;
       m.hitRadius = 14;
 
+      if (
+        filterCategory !== 'all' &&
+        m.category &&
+        m.category !== filterCategory &&
+        m.kind !== 'objective' &&
+        m.kind !== 'custom_pin'
+      ) {
+        m.hitRadius = 0;
+        continue;
+      }
+
       const tCol = Math.floor((m.x * invTile) / this.chunkSize);
       const tRow = Math.floor((m.y * invTile) / this.chunkSize);
       const explored = this.isChunkExplored(tCol, tRow);
-      // Ocultar enemigos menores y cofres menores en sectores cubiertos por niebla; mantener atalayas/portales/objetivo/jefes legibles
-      if (!explored && (m.kind === 'enemy' || m.kind === 'alerted' || m.kind === 'npc' || m.kind === 'artisan')) {
+      // Ocultar entidades menores, artesanos y monumentos sin descubrir en sectores cubiertos por niebla
+      if (
+        !explored &&
+        (m.kind === 'enemy' ||
+          m.kind === 'alerted' ||
+          m.kind === 'npc' ||
+          m.kind === 'artisan' ||
+          m.kind === 'monument_pending')
+      ) {
         m.hitRadius = 0;
         continue;
       }
@@ -568,11 +612,14 @@ export class MinimapRenderer {
       } else if (m.kind === 'watchtower' || m.kind === 'watchtower_active') {
         const act = m.kind === 'watchtower_active';
         if (act) {
-          ctx.strokeStyle = 'rgba(212, 163, 73, 0.45)';
-          ctx.lineWidth = 1;
+          ctx.save();
+          ctx.strokeStyle = m.canFastTravel ? 'rgba(212, 163, 73, 0.65)' : 'rgba(212, 163, 73, 0.45)';
+          ctx.lineWidth = m.canFastTravel ? 1.4 : 1;
+          if (m.canFastTravel) ctx.setLineDash([2, 2]);
           ctx.beginPath();
-          ctx.arc(rx, ry, 10, 0, Math.PI * 2);
+          ctx.arc(rx, ry, m.canFastTravel ? 11 : 10, 0, Math.PI * 2);
           ctx.stroke();
+          ctx.restore();
         }
         ctx.fillStyle = '#0D131C';
         ctx.fillRect(rx - 5, ry - 7, 10, 14);
@@ -598,10 +645,111 @@ export class MinimapRenderer {
         ctx.closePath();
         ctx.fill();
       } else if (m.kind === 'altar') {
+        if (m.canFastTravel) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(212, 163, 73, 0.6)';
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([2, 2]);
+          ctx.beginPath();
+          ctx.arc(rx, ry, 10, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
         ctx.fillStyle = '#0D131C';
         ctx.fillRect(rx - 5, ry - 5, 10, 10);
         ctx.fillStyle = '#D4A349';
         ctx.fillRect(rx - 3.5, ry - 3.5, 7, 7);
+      } else if (m.kind === 'monument_pending' || m.kind === 'monument_done') {
+        const done = m.kind === 'monument_done';
+        ctx.fillStyle = '#0D131C';
+        ctx.beginPath();
+        ctx.moveTo(rx, ry - 7.5);
+        ctx.lineTo(rx + 6, ry + 5.5);
+        ctx.lineTo(rx - 6, ry + 5.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = done ? '#34D399' : (m.color || '#D4A349');
+        ctx.beginPath();
+        ctx.moveTo(rx, ry - 5.5);
+        ctx.lineTo(rx + 4, ry + 4);
+        ctx.lineTo(rx - 4, ry + 4);
+        ctx.closePath();
+        ctx.fill();
+      } else if (m.kind === 'trial_pending' || m.kind === 'trial_done') {
+        const done = m.kind === 'trial_done';
+        ctx.fillStyle = '#0D131C';
+        ctx.beginPath();
+        ctx.arc(rx, ry, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = done ? '#34D399' : '#FB923C';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(rx - 4, ry - 4);
+        ctx.lineTo(rx + 4, ry + 4);
+        ctx.moveTo(rx + 4, ry - 4);
+        ctx.lineTo(rx - 4, ry + 4);
+        ctx.stroke();
+      } else if (
+        m.kind === 'lock_fuego' ||
+        m.kind === 'lock_raices' ||
+        m.kind === 'lock_kinetic' ||
+        m.kind === 'lock_eter'
+      ) {
+        const lockCol = m.kind === 'lock_fuego'
+          ? '#F97316'
+          : m.kind === 'lock_raices'
+            ? '#22C55E'
+            : m.kind === 'lock_kinetic'
+              ? '#38BDF8'
+              : '#A855F7';
+        ctx.fillStyle = '#0D131C';
+        ctx.fillRect(rx - 5.5, ry - 5.5, 11, 11);
+        ctx.strokeStyle = lockCol;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(rx - 4, ry - 4, 8, 8);
+        ctx.fillStyle = lockCol;
+        ctx.fillRect(rx - 1.5, ry - 1.5, 3, 3);
+      } else if (m.kind === 'rumor') {
+        ctx.fillStyle = '#0D131C';
+        ctx.beginPath();
+        ctx.moveTo(rx, ry - 8);
+        ctx.lineTo(rx + 7, ry);
+        ctx.lineTo(rx, ry + 8);
+        ctx.lineTo(rx - 7, ry);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#D4A349';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#FEF08A';
+        ctx.font = '900 9px Outfit, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('?', rx, ry + 0.5);
+      } else if (m.kind === 'custom_pin') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(234, 179, 8, 0.72)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 10, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#0D131C';
+        ctx.beginPath();
+        ctx.moveTo(rx, ry - 8);
+        ctx.lineTo(rx + 6.5, ry);
+        ctx.lineTo(rx, ry + 8);
+        ctx.lineTo(rx - 6.5, ry);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#EAB308';
+        ctx.beginPath();
+        ctx.moveTo(rx, ry - 5.5);
+        ctx.lineTo(rx + 4, ry);
+        ctx.lineTo(rx, ry + 5.5);
+        ctx.lineTo(rx - 4, ry);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
       } else if (m.kind === 'gate_locked') {
         ctx.fillStyle = '#0D131C';
         ctx.fillRect(rx - 5, ry - 5, 10, 10);

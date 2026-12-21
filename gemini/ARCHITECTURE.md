@@ -257,9 +257,14 @@ sequenceDiagram
 - [`StealthSystem`](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/src/systems/StealthSystem.js) soporta activación global o por zonas AABB (`setZones` / `evaluateZoneAt`) sin bloquear `player.isProne` / `lowProfile` fuera de zona.
 - Acumula `enemy.suspicion` (`0..100`) reciclando `enemy._lastPlayerDistSq`, el perfil bajo (`player.lowProfile`) y el escalar lumínico (`samplePlayerLightFactor` en `main.js`), responde a pulsos puntuales (`emitNoise` sin polling ocioso) y dibuja conos Flyweight (`cone_patrol` / `cone_alert`) vía callback.
 
-### 10.5. Audio WebAudio Resiliente y Optimización de Entidades
-- `SpatialGrid.updateEntity()` descarta en O(1) entidades inmóviles comparando coordenadas previas (`_sgLx` / `_sgLy`) y `CelSpriteAtlas.MAX_CACHED_SPRITES = 160` evita desalojos y lecturas `getImageData` GPU->CPU durante combates intensos; `LightManager` limita re-horneados a ~30 Hz salvo saltos de cámara `>= 14 px`.
-- [`AudioManager`](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/src/core/AudioManager.js) bloquea la inicialización prematura fuera de gesto de usuario, escucha `statechange` + promesas `.resume().then()` en `pointerdown`/`mousedown`/`click`/`touchend`/`keydown` para activar automáticamente la ambientación del bioma y SFX en Firefox/Chrome sin descartarlos por estado `'suspended'`, y acota el filtro paso-bajo al Nyquist real del hardware (`sampleRate * 0.45`).
+### 10.5. Audio WebAudio Resiliente y Optimización de Combate y Entidades
+- `SpatialGrid.updateEntity()` descarta en O(1) entidades inmóviles comparando coordenadas previas (`_sgLx` / `_sgLy`) y `CelSpriteAtlas.MAX_CACHED_SPRITES = 640` evita desalojos y lecturas `getImageData` GPU->CPU durante combates intensos; `LightManager` limita re-horneados a ~30 Hz salvo saltos de cámara `>= 24 px`.
+- **Combate Fluido Zero-Reflow (`Engine.js`, `UIManager.js`, `PhysicsSystem.js`, `CelSpriteAtlas.js`)**:
+  - `Engine.hitStop(duration)` aplica enfriamiento mínimo real (`0.34 s` salvo golpes pesados `>= 0.06 s`) y evita re-renderizar cuadros congelados idénticos.
+  - `UIManager` reinicia animaciones HUD mediante `requestAnimationFrame` (`_restartCssAnim`, cero `offsetWidth` síncronos) y dibuja los números de daño flotantes en una sola pasada de Canvas 2D (`drawDamageNumbers`, 0 nodos DOM en combate).
+  - `PhysicsSystem._isBoxBlocked` omite colisión rígida entre dos enemigos (`entity._isEnemy && solid._isEnemy`) delegando en la separación suave de `Enemy.js` para evitar tormentas de depenetración en grupos.
+  - `CelSpriteAtlas.getBadgeSprite()` pre-hornea insignias `[E]` (`NPC`/`InteractableProp`) en un único `drawImage` y `NPC` limita escaneos de amenaza cada `0.15–0.20 s`.
+- [`AudioManager`](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/src/core/AudioManager.js) bloquea la inicialización prematura fuera de gesto de usuario, escucha `statechange` + promesas `.resume().then()` para activar ambientación y SFX, acota voces simultáneas a `14` y aplica micro-throttling (`40–55 ms`) en ráfagas de impactos y telegrafías.
 
 ---
 
@@ -310,9 +315,19 @@ sequenceDiagram
 - **Karma Invisible Idempotente:** Los rescates (`valerio_m1`, `marsh_survivor_m2`, `forge_keeper_m3`) adaptan diálogos en `NPC.js`, otorgan arsenal dedicado (`iron_pavise`, `thorn_saber`, `obsidian_aegis`) y ajustan costos en `SkillTreeManager.getSkillCost()` (`0.85x` positivo, `1.15x` negativo) sin mostrar barras morales en la UI.
 - **Escalado Híbrido (`getWorldScalingMultiplier`):** Enemigos marcados con `scaleWithRelicTier` reciben un ajuste acotado (`1.0x–1.36x`) según el número de núcleos despertados.
 
-### 12.2. Minimapa Táctico Zero-GC en DOM Overlay (`MinimapRenderer.js`, `WorldMemoryStore.js`, `main.js`)
-- [`MinimapRenderer`](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/src/ui/MinimapRenderer.js) renderiza en `#hud-minimap-canvas` dentro del dock periférico `top-right` (`#hud-minimap-wrap`, `92×92 px` en 16:9 y `72×72 px` en 9:16), con Niebla de Guerra comprimida en `Uint32Array` persistida por bioma en `WorldMemoryStore`, preferencia de visibilidad en `be_a_legend_ui_prefs_v1`, pool reciclado de marcadores (`portal`, `altar`, `rel_sanctuary`, `npc`, `boss`, `alerted`, `enemy`) y plegado por clic o atajo **`[N]`**.
+### 12.2. Minimapa Táctico y Cartografía Regional 2.0 (`MinimapRenderer.js`, `WorldMemoryStore.js`, `main.js`)
+- [`MinimapRenderer`](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/src/ui/MinimapRenderer.js) renderiza tanto el minimapa HUD (`#hud-minimap-canvas`) como el Mapa Regional Completo 2.0 (`#world-map-modal`) con Niebla de Guerra comprimida en `Uint32Array` persistida por bioma en `localStorage` (`be_a_legend_world_memory_v1` vía [`WorldMemoryStore`](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/src/world/WorldMemoryStore.js)).
+- **Mapa 2.0 (`renderFullMap`)**: Soporta filtros por categoría (`TODO`, `VIAJE`, `MONUMENTOS`, `COMBATE`), **Viaje Rápido** desde Atalayas sincronizadas y Altares del Santuario (bloqueado durante combates activos), **Balizas personalizadas** conectadas a la brújula superior (clic derecho o inspector), **sub-regiones** cartográficas (`subRegions`), recordatorios automáticos de cerraduras elementales (`rememberedLocks`) y rumores de exploradores (`mapRumors`).
 - `computePerimeterTrees(levelData, terrainGrid)` en [`LevelSchema.js`](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/src/data/LevelSchema.js) descarta automáticamente cualquier árbol perimetral cuyo tronco caiga sobre acantilados (`tile === 2`), fluidos (`tile === 3`) o la `caveSafeZone`.
+
+---
+
+## 13. Plan Maestro de Evolución: Ciclo Dinámico, Cámara Inteligente y Diario `[O]`
+
+- **Reloj del Mundo ([`WorldClock.js`](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/src/systems/WorldClock.js)):** Ciclo Zero-GC por bioma definido en `worlds.js` (`dayCycleProfile.phases`). Modula la luz ambiente dinámica (`LightManager.setDynamicAmbient`) y permite avanzar fase desde fogatas (`campfire_clock`) o con `[T]` junto a altares/fogatas.
+- **Elevación 2.5D y Volúmenes de Cámara (`Tilemap.js`, `Camera.js`, `CinematicDirector.js`):** `elevationZones` hornean terrazas en `Uint8Array` (bordes visuales + `+15%` de ventaja táctica en `CombatManager.handleHit()`). `cameraVolumes` aplican offsets suaves (`vista`/`arena`) junto con *look-ahead* asimétrico y `triggerSeamlessBeat()` sin pantalla negra.
+- **Diario de Campo `[O]` ([`JournalSystem.js`](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/src/systems/JournalSystem.js)):** Persiste Crónica, Bocetos SVG, Bestiario Vivo y Reliquias en `be_a_legend_journal_v1`, integrado en la pestaña *Códice* del Santuario junto a `#hud-subregion-banner` y `#hud-journal-toast`. (Se asigna `[O]` para no colisionar con `[J]` Ataque.)
+- **Menú Principal Vivo & Oclusión de Árboles:** Paralaje sutil en `#main-menu` (`--menu-px`/`--menu-py` vía `rAF`, solo en `STATE_MENU`) y desvanecimiento suave de copa en `Tree.js` (`_occludeAlpha` = `0.42`) cuando Santi pasa por detrás del tronco.
 
 
 

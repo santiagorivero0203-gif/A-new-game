@@ -157,7 +157,14 @@ export const WORLDS_CATALOG = {
     biome: 'cave_exit_intro',
     weather: 'pollen',
     accentColor: '#4ade80',
-    description: 'Praderas musgosas, la Cueva Hendida y la Aldea del Alba con herrero, botica, desfiladeros y el Guardián Zarza.'
+    description: 'Praderas musgosas, la Cueva Hendida y la Aldea del Alba con herrero, botica, desfiladeros y el Guardián Zarza.',
+    dayCycleProfile: {
+      phases: [
+        { id: 'day', name: 'Amanecer del Claro', weight: 0.48, tint: 'rgba(14, 22, 52, 0.14)', glowMult: 0.9, modifiers: {} },
+        { id: 'dusk', name: 'Ocaso Ámbar', weight: 0.24, tint: 'rgba(42, 24, 48, 0.28)', glowMult: 1.15, modifiers: {} },
+        { id: 'night', name: 'Noche Estrellada', weight: 0.28, tint: 'rgba(10, 16, 42, 0.40)', glowMult: 1.35, modifiers: { enemyVisionMult: 0.85 } }
+      ]
+    }
   },
   marsh_of_spores: {
     id: 'marsh_of_spores',
@@ -168,7 +175,14 @@ export const WORLDS_CATALOG = {
     biome: 'marsh_of_spores',
     weather: 'spores',
     accentColor: '#2dd4bf',
-    description: 'Poblado sobre palafitos entre canales cenagosos, tótems druídicos, la Tejedora del Cieno y la Matriarca.'
+    description: 'Poblado sobre palafitos entre canales cenagosos, tótems druídicos, la Tejedora del Cieno y la Matriarca.',
+    dayCycleProfile: {
+      phases: [
+        { id: 'day', name: 'Bruma Breve', weight: 0.25, tint: 'rgba(13, 38, 52, 0.22)', glowMult: 0.95, modifiers: {} },
+        { id: 'dusk', name: 'Atardecer Esmeralda', weight: 0.25, tint: 'rgba(12, 44, 48, 0.32)', glowMult: 1.15, modifiers: {} },
+        { id: 'night', name: 'Noche Bioluminiscente', weight: 0.50, tint: 'rgba(8, 26, 44, 0.44)', glowMult: 1.45, modifiers: { enemyVisionMult: 0.75, biolumBoost: 1.35 } }
+      ]
+    }
   },
   ash_caldera: {
     id: 'ash_caldera',
@@ -179,7 +193,14 @@ export const WORLDS_CATALOG = {
     biome: 'ash_caldera',
     weather: 'embers',
     accentColor: '#fb923c',
-    description: 'Fortaleza volcánica de artesanos del magma, puentes sobre lava, el Alcaide Acorazado y el Coloso de la Fragua.'
+    description: 'Fortaleza volcánica de artesanos del magma, puentes sobre lava, el Alcaide Acorazado y el Coloso de la Fragua.',
+    dayCycleProfile: {
+      phases: [
+        { id: 'day', name: 'Calma Cenicienta', weight: 0.38, tint: 'rgba(38, 18, 28, 0.26)', glowMult: 1.0, modifiers: {} },
+        { id: 'forge', name: 'Hora de la Fragua', weight: 0.34, tint: 'rgba(52, 18, 20, 0.38)', glowMult: 1.4, modifiers: { enemyAggroMult: 1.18, thermalBoost: true } },
+        { id: 'night', name: 'Noche de Brasas', weight: 0.28, tint: 'rgba(26, 12, 24, 0.42)', glowMult: 1.25, modifiers: { enemyVisionMult: 0.9 } }
+      ]
+    }
   },
   astral_citadel: {
     id: 'astral_citadel',
@@ -190,7 +211,14 @@ export const WORLDS_CATALOG = {
     biome: 'astral_citadel',
     weather: 'stardust',
     accentColor: '#c084fc',
-    description: 'Ciudadela celeste suspendida sobre el vacío estelar donde el Segador Astral y el Arconte custodian el Cenit.'
+    description: 'Ciudadela celeste suspendida sobre el vacío estelar donde el Segador Astral y el Arconte custodian el Cenit.',
+    dayCycleProfile: {
+      phases: [
+        { id: 'day', name: 'Fase Solar Pálida', weight: 0.36, tint: 'rgba(19, 14, 48, 0.24)', glowMult: 0.95, modifiers: {} },
+        { id: 'dusk', name: 'Crepúsculo Violeta', weight: 0.30, tint: 'rgba(28, 14, 60, 0.34)', glowMult: 1.2, modifiers: {} },
+        { id: 'eclipse', name: 'Eclipse Total', weight: 0.34, tint: 'rgba(14, 8, 38, 0.46)', glowMult: 1.5, modifiers: { energyRegenMult: 1.20, astralReveal: true } }
+      ]
+    }
   }
 };
 

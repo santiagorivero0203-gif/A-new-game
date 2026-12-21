@@ -44,6 +44,8 @@ import { MinimapRenderer } from './ui/MinimapRenderer.js';
 import { ProjectileSystem } from './systems/ProjectileSystem.js';
 import { ArtisanSystem } from './systems/ArtisanSystem.js';
 import { CinematicDirector } from './systems/CinematicDirector.js';
+import { WorldClock } from './systems/WorldClock.js';
+import { JournalSystem } from './systems/JournalSystem.js';
 import { CelSpriteAtlas } from './render/CelSpriteAtlas.js';
 import { PerfOverlay } from './render/PerfOverlay.js';
 import { WORLDS_CATALOG, loadWorldData, releaseWorldData, getCustomWorld, pinWorldData } from './data/worlds.js';
@@ -124,9 +126,14 @@ const worldMapTitleEl = document.getElementById('world-map-title');
 const worldMapSubtitleEl = document.getElementById('world-map-subtitle');
 const worldMapExploredPctEl = document.getElementById('world-map-explored-pct');
 const worldMapTowersCountEl = document.getElementById('world-map-towers-count');
+const worldMapMonumentsCountEl = document.getElementById('world-map-monuments-count');
+const worldMapTrialsCountEl = document.getElementById('world-map-trials-count');
 const worldMapViewportEl = document.getElementById('world-map-viewport');
 const worldMapCanvasEl = document.getElementById('world-map-canvas');
+const worldMapFiltersEl = document.getElementById('world-map-filters');
 const worldMapPoiInfoEl = document.getElementById('world-map-poi-info');
+const btnWorldMapTravel = document.getElementById('btn-world-map-travel');
+const btnWorldMapPin = document.getElementById('btn-world-map-pin');
 const btnCloseWorldMap = document.getElementById('btn-close-world-map');
 const btnCloseWorldMapX = document.getElementById('btn-close-world-map-x');
 const btnWorldMapZoomOut = document.getElementById('btn-world-map-zoom-out');
@@ -148,6 +155,14 @@ const equipmentManager = new EquipmentManager();
 const progressionManager = new ProgressionManager(stateManager);
 const artisanSystem = new ArtisanSystem(progressionManager);
 const cinematicDirector = new CinematicDirector();
+const worldClock = new WorldClock(240);
+const journalSystem = new JournalSystem({
+  onEntryAdded: (title) => {
+    if (typeof uiManager !== 'undefined' && uiManager && typeof uiManager.showJournalToast === 'function') {
+      uiManager.showJournalToast(title);
+    }
+  }
+});
 const combatManager = new CombatManager(equipmentManager);
 const skillTreeManager = new SkillTreeManager(stateManager, progressionManager);
 const waveManager = new WaveManager(entityManager, stateManager);
@@ -213,6 +228,8 @@ function resetFreshCampaignSession() {
   artisanSystem.resetCampaign();
   equipmentManager.reset();
   worldMemoryStore.clear();
+  journalSystem.reset();
+  worldClock.setTimeOfDay(0.25);
   _resetTutorialProgress();
   inputManager.currentPower = 'Dormido';
   hasShownCaveOpeningLine = false;
@@ -442,8 +459,23 @@ function _updateCompassBearing(px, py) {
 
   const liveProps = entityManager.getByTag('prop');
 
+  // 0. Baliza personalizada fijada por el jugador en el Mapa Regional
+  if (worldMapViewState.customPin && worldMapViewState.customPin.worldKey === currentWorldKey) {
+    const pin = worldMapViewState.customPin;
+    if (Math.hypot(pin.x - px, pin.y - py) < 48) {
+      worldMapViewState.customPin = null;
+      if (audioManager && typeof audioManager.playRunicResonance === 'function') {
+        audioManager.playRunicResonance();
+      }
+    } else {
+      tx = pin.x;
+      ty = pin.y;
+      targetKind = 'pin';
+    }
+  }
+
   // 1. Espada del Alba si aún no se ha empuñado
-  if (!player.hasSword) {
+  if (tx === null && !player.hasSword) {
     for (let i = 0; i < liveProps.length; i++) {
       const p = liveProps[i];
       if (p && p.propType === 'starter_sword' && !p.isConsumed) {
@@ -480,12 +512,12 @@ function _updateCompassBearing(px, py) {
     targetKind = 'core';
   }
 
-  // 4. Mecanismos de sello o barreras activas en el mundo actual (vivos o en chunks no montados)
+  // 4. Mecanismos de sello o barreras activas en el mundo actual (excluye secretos opcionales de backtracking)
   if (tx === null) {
     let bestDistSq = Infinity;
     for (let i = 0; i < liveProps.length; i++) {
       const p = liveProps[i];
-      if (!p || p.isDead || p.isConsumed) continue;
+      if (!p || p.isDead || p.isConsumed || p.isBacktrackSecret || p.optional) continue;
       const isSealTarget =
         p.propType === 'burnable_vines' ||
         p.propType === 'kinetic_barrier' ||
@@ -505,7 +537,7 @@ function _updateCompassBearing(px, py) {
     if (tx === null && Array.isArray(currentLevelData.props)) {
       for (let i = 0; i < currentLevelData.props.length; i++) {
         const bp = currentLevelData.props[i];
-        if (!bp) continue;
+        if (!bp || bp.isBacktrackSecret || bp.optional) continue;
         const normType = bp.propType;
         const isBarrier = normType === 'burnable_vines' || normType === 'kinetic_barrier';
         const isSealObj =
@@ -591,11 +623,13 @@ function _updateCompassBearing(px, py) {
     }
   }
 
-  const accentColor = targetKind === 'core'
-    ? (currentWorldMeta?.accentColor || '#fb923c')
-    : targetKind === 'boss'
-      ? '#fb7185'
-      : '#fde047';
+  const accentColor = targetKind === 'pin'
+    ? '#EAB308'
+    : targetKind === 'core'
+      ? (currentWorldMeta?.accentColor || '#fb923c')
+      : targetKind === 'boss'
+        ? '#fb7185'
+        : '#fde047';
 
   _compassObjectiveX = tx;
   _compassObjectiveY = ty;
@@ -1060,6 +1094,7 @@ async function loadWorld(worldKey, options = {}) {
     if (prevWorldKey && !isPlaytestSession) {
       worldMemoryStore.save(prevWorldKey, chunkManager.exportMemory());
       worldMemoryStore.saveMinimapMask(prevWorldKey, minimapRenderer.exportExploredMask());
+      worldMemoryStore.persistNow();
     }
 
     const nextLevelData = await loadWorldData(worldKey, true);
@@ -1068,6 +1103,8 @@ async function loadWorld(worldKey, options = {}) {
     currentWorldKey = worldKey;
     currentWorldMeta = worldMeta;
     currentLevelData = nextLevelData;
+    worldMapViewState.lastSubRegionId = null;
+    worldClock.setWorld(worldKey);
     _refreshCachedLevelWaypoints(nextLevelData);
 
     combatManager.clearAllCombatState();
@@ -1377,12 +1414,15 @@ const _gameContext = {
   skillTreeManager,
   artisanSystem,
   cinematicDirector,
+  worldClock,
+  journalSystem,
   waveManager,
   stealthSystem,
   audioManager,
   vfxRenderer,
   uiManager,
   minimapRenderer,
+  worldMemoryStore,
   openWorldMap: () => openWorldMapModal(),
   openArtisanShop: (npc) => openArtisanShop(npc),
   engine: null,
@@ -1442,6 +1482,7 @@ let _relicGuideSparkAccum = 0;
 let _lastSkillCheckEssence = -1;
 let _lastSkillCheckTotalRanks = -1;
 let _lastSwordTintCheck = null;
+let _subRegionCheckAccum = 0;
 
 // 6. Ciclo de Actualización (Update)
 function update(deltaTime, rawDeltaTime = deltaTime) {
@@ -1481,6 +1522,11 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
   _playerCenterCache.y = Math.round(player.pos.y) + player.height * 0.5;
   const gameContext = buildGameContext(deltaTime);
   cinematicDirector.update(rawDeltaTime, gameContext);
+  worldClock.update(deltaTime);
+  const phaseInfo = worldClock.getPhaseInfo();
+  if (phaseInfo && lightManager && typeof lightManager.setDynamicAmbient === 'function') {
+    lightManager.setDynamicAmbient(phaseInfo.tint, phaseInfo.glowMult);
+  }
   if (tilemap) {
     const ts = tilemap.tileSize || 32;
     const pTileId = tilemap.getTile(
@@ -1495,6 +1541,35 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
   stealthSystem.evaluateZoneAt(_playerCenterCache.x, _playerCenterCache.y, stateManager, player, deltaTime);
   if (stealthSystem.enabled) {
     stealthSystem.setPlayerLightLevel(samplePlayerLightFactor(_playerCenterCache.x, _playerCenterCache.y));
+  }
+
+  // Detección ligera de sub-región cartográfica al caminar por el mundo
+  _subRegionCheckAccum += deltaTime;
+  if (_subRegionCheckAccum >= 0.35) {
+    _subRegionCheckAccum = 0;
+    const regions = currentLevelData && Array.isArray(currentLevelData.subRegions) ? currentLevelData.subRegions : null;
+    if (regions) {
+      for (let i = 0; i < regions.length; i++) {
+        const sr = regions[i];
+        if (!sr) continue;
+        if (
+          _playerCenterCache.x >= sr.x1 &&
+          _playerCenterCache.x <= sr.x2 &&
+          _playerCenterCache.y >= sr.y1 &&
+          _playerCenterCache.y <= sr.y2
+        ) {
+          if (worldMapViewState.lastSubRegionId !== sr.id) {
+            const hadPrev = worldMapViewState.lastSubRegionId !== null;
+            worldMapViewState.lastSubRegionId = sr.id;
+            stateManager.set('active_subregion', sr.name);
+            if (hadPrev && uiManager && typeof uiManager.showSubRegionBanner === 'function') {
+              uiManager.showSubRegionBanner(sr.name, currentWorldMeta?.name || 'REGIÓN');
+            }
+          }
+          break;
+        }
+      }
+    }
   }
 
   // Sincronización reactiva de Vitalidad máxima con rangos de 'max_health_up' + Tónico Artesano sin emitir si no cambió
@@ -1534,6 +1609,7 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
     !teleportState.active
   ) {
     cinematicDirector.updateCorridorZones(player, currentLevelData?.corridorZones, camera, rawDeltaTime);
+    cinematicDirector.updateCameraVolumes(player, currentLevelData?.cameraVolumes, camera, rawDeltaTime);
   }
 
   updateTeleportTransition(rawDeltaTime);
@@ -1671,7 +1747,9 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
     stateManager.set('threat_level', currentThreat);
   }
 
-  camera.update(_playerCenterCache, deltaTime, player.aimDir, combatFocus);
+  camera.update(_playerCenterCache, deltaTime, player.aimDir, combatFocus, {
+    fastMove: Boolean(player.isSprinting || player.isDashing)
+  });
 
   const isCriticalAudio = Boolean(stateManager.get('health_critical'))
     || player.health <= 1
@@ -1704,9 +1782,10 @@ function render(deltaTime) {
 
   renderer.drawEnemyGroundDecals(visibleEntities, stealthSystem, CelSpriteAtlas.getProjectileSprite);
   renderer.drawCanopyShadows(entityManager.getByTag('tree'), camera, simClockSec);
-  renderer.drawEntities(visibleEntities, camera, true);
+  renderer.drawEntities(visibleEntities, camera, true, _playerCenterCache);
   vfxRenderer.render(renderer.ctx, combatManager.activeAttacks, player);
   projectileSystem.render(renderer.ctx, visibleBounds, CelSpriteAtlas.getProjectileSprite);
+  uiManager.drawDamageNumbers(renderer.ctx);
   renderer.end(camera);
 
   lightManager.update(deltaTime);
@@ -2237,6 +2316,8 @@ function getSanctuaryDeps() {
     skillTreeManager,
     equipmentManager,
     progressionManager,
+    journalSystem,
+    worldClock,
     stateManager,
     inputManager,
     waveManager,
@@ -2282,6 +2363,11 @@ function openSanctuary(initialTab = 'skills') {
   if (current === 'STATE_CINEMATIC') return;
 
   if (!isSanctuaryOpen()) {
+    if (currentWorldKey && !_isPlaytestingLevel && currentWorldKey !== '__editor_playtest__') {
+      worldMemoryStore.save(currentWorldKey, chunkManager.exportMemory());
+      worldMemoryStore.saveMinimapMask(currentWorldKey, minimapRenderer.exportExploredMask());
+      worldMemoryStore.persistNow();
+    }
     sanctuaryOriginState = current === 'STATE_MENU' ? 'STATE_MENU' : 'STATE_PLAYING';
     if (current === 'STATE_PLAYING') {
       stateManager.set('game_state', 'STATE_PAUSED');
@@ -2423,6 +2509,10 @@ const worldMapViewState = {
   panX: 0,
   panY: 0,
   selectedIndex: -1,
+  filterCategory: 'all',
+  customPin: null,
+  lastSubRegionId: null,
+  lastRenderMeta: null,
   isPanning: false,
   dragMoved: false,
   startX: 0,
@@ -2446,13 +2536,17 @@ function _collectWorldMapMarkers() {
   _worldMapMarkers.length = 0;
   let activeTowers = 0;
   let totalTowers = 0;
+  let completedMonuments = 0;
+  let totalMonuments = 0;
+  let completedTrials = 0;
+  let totalTrials = 0;
   const isTouch = _isMapTouchSession();
 
-  const pushMarker = (x, y, kind, color, title, desc) => {
+  const pushMarker = (x, y, kind, color, title, desc, category = '', canFastTravel = false) => {
     const idx = _worldMapMarkers.length;
     let slot = _worldMapMarkerPool[idx];
     if (!slot) {
-      slot = { x: 0, y: 0, kind: '', color: '', title: '', desc: '', sx: 0, sy: 0, hitRadius: 0 };
+      slot = { x: 0, y: 0, kind: '', color: '', title: '', desc: '', category: '', canFastTravel: false, sx: 0, sy: 0, hitRadius: 0 };
       _worldMapMarkerPool[idx] = slot;
     }
     slot.x = x;
@@ -2461,6 +2555,8 @@ function _collectWorldMapMarkers() {
     slot.color = color || '';
     slot.title = title || '';
     slot.desc = formatControlPrompts(desc || '', isTouch);
+    slot.category = category || '';
+    slot.canFastTravel = Boolean(canFastTravel);
     slot.sx = 0;
     slot.sy = 0;
     slot.hitRadius = 0;
@@ -2518,32 +2614,97 @@ function _collectWorldMapMarkers() {
         isActivated ? 'watchtower_active' : 'watchtower',
         p.runeColor || '#D4A349',
         p.label || 'Atalaya Vigía',
-        isActivated ? 'Atalaya sincronizada · sector cartografiado.' : 'Atalaya sin sincronizar · acércate y pulsa [E] para cartografiar el sector.'
+        isActivated ? 'Atalaya sincronizada · haz clic en VIAJE RÁPIDO para trasladarte aquí.' : 'Atalaya sin sincronizar · acércate y pulsa [E] para cartografiar el sector.',
+        'travel',
+        isActivated
       );
     } else if (p.propType === 'world_portal') {
       const sealed = Array.isArray(p.sealedBy) && p.sealedBy.length > 0 && !progressionManager.areRequirementsMet(currentWorldKey, p.sealedBy);
       pushMarker(
         cx, cy, 'portal', p.portalColor || '#38BDF8',
         `Portal: ${p.worldLabel || 'Región Vecina'}`,
-        sealed ? (p.sealedHint || 'Sellado hasta derrotar al Guardián de esta región.') : 'Portal dimensional abierto [E].'
+        sealed ? (p.sealedHint || 'Sellado hasta derrotar al Guardián de esta región.') : 'Portal dimensional abierto [E].',
+        'travel',
+        false
       );
     } else if (p.propType === 'relic_pedestal' && !isConsumed) {
       pushMarker(
         cx, cy, 'rel_sanctuary', '#38BDF8',
         `Núcleo de ${p.grantsElement || 'Reliquia'}`,
-        'Pedestal elemental del Guantelete Ancestral.'
+        'Pedestal elemental del Guantelete Ancestral.',
+        'monuments',
+        false
       );
     } else if (p.propType === 'sanctuary_altar') {
+      const altarFast = Boolean(isActivated || currentWorldKey === 'cave_exit_intro');
       pushMarker(
         cx, cy, 'altar', '#D4A349',
         p.label || 'Altar del Santuario',
-        'Restaura vitalidad y abre el Árbol de Habilidades [E].'
+        altarFast ? 'Altar sintonizado · restaura vitalidad, abre Santuario [E] y permite Viaje Rápido.' : 'Restaura vitalidad y abre el Árbol de Habilidades [E].',
+        'travel',
+        altarFast
       );
     } else if (p.propType === 'weapon_shrine' && !isConsumed) {
       pushMarker(
         cx, cy, 'rel_sanctuary', '#EAB308',
         p.label || 'Relicario de Temple',
-        'Consagra un encantamiento o escudo permanente.'
+        'Consagra un encantamiento o escudo permanente.',
+        'monuments',
+        false
+      );
+    } else if (p.propType === 'broken_statue') {
+      totalMonuments++;
+      if (isActivated) completedMonuments++;
+      pushMarker(
+        cx, cy,
+        isActivated ? 'monument_done' : 'monument_pending',
+        '#D4A349',
+        p.label || 'Estatua de Voto Antiguo',
+        isActivated ? 'Voto regional consagrado · acércate [E] para alternar pactos.' : 'Monumento caído · examina [E] para despertar su Voto de Centinela.',
+        'monuments',
+        false
+      );
+    } else if (p.propType === 'rusted_greatsword') {
+      totalMonuments++;
+      const done = Boolean(isActivated || isConsumed || linkedDone);
+      if (done) completedMonuments++;
+      pushMarker(
+        cx, cy,
+        done ? 'monument_done' : 'monument_pending',
+        '#D4A349',
+        p.label || 'Espadón de Eco Antiguo',
+        done ? 'Campeón de Eco superado · sello reclamado.' : 'Desafía al Campeón de Eco [E] para ganar un Sello de Maestría.',
+        'monuments',
+        false
+      );
+    } else if (p.propType === 'runic_obelisk') {
+      totalMonuments++;
+      const worldObs = progressionManager.harmonizedObelisks?.[currentWorldKey];
+      const done = Boolean(isActivated || linkedDone || (pid && Array.isArray(worldObs) && worldObs.includes(pid)));
+      if (done) completedMonuments++;
+      pushMarker(
+        cx, cy,
+        done ? 'monument_done' : 'monument_pending',
+        '#38BDF8',
+        p.label || 'Obelisco de Triangulación',
+        done ? 'Obelisco armonizado (contabilizado para Triangulación 3/3).' : 'Obelisco latente · armoniza [E] para despertar bonos de Triangulación 3/3.',
+        'monuments',
+        false
+      );
+    } else if (p.propType === 'horde_totem') {
+      totalTrials++;
+      const medal = pid && progressionManager.getTrialMedal ? progressionManager.getTrialMedal(currentWorldKey, pid) : null;
+      const done = Boolean(isActivated || isConsumed || medal || linkedDone);
+      if (done) completedTrials++;
+      const medalTag = medal ? ` · Medalla ${medal.toUpperCase()}` : '';
+      pushMarker(
+        cx, cy,
+        done ? 'trial_done' : 'trial_pending',
+        done ? '#34D399' : '#FB923C',
+        p.label || 'Tótem de Prueba Regional',
+        done ? `Prueba superada${medalTag}. Puedes reintentar para mejorar tiempo o marca.` : 'Inicia 3 oleadas tácticas [E] para obtener Esencia y Sello de Maestría.',
+        'combat',
+        false
       );
     } else if (p.propType === 'runic_gate') {
       const sealed = Array.isArray(p.sealedBy) && p.sealedBy.length > 0 && !progressionManager.areRequirementsMet(currentWorldKey, p.sealedBy);
@@ -2551,7 +2712,9 @@ function _collectWorldMapMarkers() {
         pushMarker(
           cx, cy, 'gate_locked', '#E11D48',
           'Compuerta Rúnica Sellada',
-          p.sealedHint || 'Activa los mecanismos enlazados de la zona para abrirla.'
+          p.sealedHint || 'Activa los mecanismos enlazados de la zona para abrirla.',
+          'monuments',
+          false
         );
       }
     }
@@ -2579,7 +2742,9 @@ function _collectWorldMapMarkers() {
           : e.role === 'alchemist' ? 'Mago Alquimista · Pociones y Esencia [E]'
             : (e.role === 'rescue' || e.rescueTag)
               ? (isRescued ? 'Aliado rescatado · agradece tu ayuda [E]' : isUnderThreat ? '¡Aliado bajo amenaza! Derrota o haz parry al atacante' : 'Aliado en la región · acércate [E]')
-              : 'Habitante / Sabio de la región'
+              : 'Habitante / Sabio de la región',
+        'travel',
+        false
       );
     } else if (e.type === 'enemy') {
       const uid = e.id || null;
@@ -2590,12 +2755,12 @@ function _collectWorldMapMarkers() {
       const ex = liveEn ? (liveEn.pos.x + liveEn.width * 0.5) : (e.x + (e.worldSeal ? 22 : e.isMiniBoss ? 20 : 16));
       const ey = liveEn ? (liveEn.pos.y + liveEn.height * 0.5) : (e.y + (e.worldSeal ? 22 : e.isMiniBoss ? 20 : 16));
       if (e.worldSeal) {
-        pushMarker(ex, ey, 'boss', '#E11D48', e.name || 'Guardián Regional', 'Guardián principal de la región (custodia el Portal).');
+        pushMarker(ex, ey, 'boss', '#E11D48', e.name || 'Guardián Regional', 'Guardián principal de la región (custodia el Portal).', 'combat', false);
       } else if (e.isMiniBoss) {
-        pushMarker(ex, ey, 'miniboss', '#FB923C', e.name || 'Subjefe', 'Subjefe regional (custodia sellos y alas laterales).');
+        pushMarker(ex, ey, 'miniboss', '#FB923C', e.name || 'Subjefe', 'Subjefe regional (custodia sellos y alas laterales).', 'combat', false);
       } else {
         const isAlerted = Boolean(liveEn && (liveEn.aiState === 'CHASE' || liveEn.aiState === 'ATTACK' || liveEn.aiState === 'TELEGRAPH'));
-        pushMarker(ex, ey, isAlerted ? 'alerted' : 'enemy', isAlerted ? '#FACC15' : '#EF4444', e.name || 'Enemigo', 'Patrulla enemiga activa.');
+        pushMarker(ex, ey, isAlerted ? 'alerted' : 'enemy', isAlerted ? '#FACC15' : '#EF4444', e.name || 'Enemigo', 'Patrulla enemiga activa.', 'combat', false);
       }
     }
   }
@@ -2610,7 +2775,67 @@ function _collectWorldMapMarkers() {
       'miniboss',
       '#38BDF8',
       en.name || 'Retador Espejo',
-      'Portador elemental que pone a prueba el poder recién despertado.'
+      'Portador elemental que pone a prueba el poder recién despertado.',
+      'combat',
+      false
+    );
+  }
+
+  // Cerraduras elementales recordadas automáticamente al inspeccionarlas sin poder
+  const worldLocks = progressionManager.rememberedLocks?.[currentWorldKey];
+  if (Array.isArray(worldLocks)) {
+    for (let i = 0; i < worldLocks.length; i++) {
+      const lk = worldLocks[i];
+      if (!lk) continue;
+      const el = String(lk.requiredElement || lk.element || 'Fuego');
+      const lockKind = el === 'Raíces' || el === 'Plantas'
+        ? 'lock_raices'
+        : el === 'Cinética' || el === 'Embestida'
+          ? 'lock_kinetic'
+          : el === 'Éter'
+            ? 'lock_eter'
+            : 'lock_fuego';
+      pushMarker(
+        lk.x, lk.y,
+        lockKind,
+        '#D4A349',
+        `Sello de ${el}`,
+        lk.hint || `Requiere poder elemental de ${el} para abrirse.`,
+        'monuments',
+        false
+      );
+    }
+  }
+
+  // Rumores de exploradores locales registrados al hablar con NPCs
+  const worldRumors = progressionManager.mapRumors?.[currentWorldKey];
+  if (Array.isArray(worldRumors)) {
+    for (let i = 0; i < worldRumors.length; i++) {
+      const rm = worldRumors[i];
+      if (!rm) continue;
+      pushMarker(
+        rm.x, rm.y,
+        'rumor',
+        '#D4A349',
+        `Rumor: ${rm.title || 'Secreto Regional'}`,
+        rm.hint || 'Pista revelada por un explorador de la región.',
+        'monuments',
+        false
+      );
+    }
+  }
+
+  // Baliza personalizada del jugador
+  if (worldMapViewState.customPin && worldMapViewState.customPin.worldKey === currentWorldKey) {
+    const pin = worldMapViewState.customPin;
+    pushMarker(
+      pin.x, pin.y,
+      'custom_pin',
+      '#EAB308',
+      pin.label || 'Baliza de Santi',
+      'Marcador manual activo en tu brújula superior.',
+      'travel',
+      false
     );
   }
 
@@ -2619,11 +2844,86 @@ function _collectWorldMapMarkers() {
       _compassObjectiveX, _compassObjectiveY,
       'objective', _compassObjectiveColor || '#EAB308',
       'Objetivo Activo',
-      stateManager.get('level_objective') || 'Objetivo actual de la misión.'
+      stateManager.get('level_objective') || 'Objetivo actual de la misión.',
+      'travel',
+      false
     );
   }
 
-  return { activeTowers, totalTowers };
+  return { activeTowers, totalTowers, completedMonuments, totalMonuments, completedTrials, totalTrials };
+}
+
+function _updateWorldMapPoiActions(selectedMarker) {
+  if (btnWorldMapTravel) {
+    btnWorldMapTravel.classList.toggle('hidden', !(selectedMarker && selectedMarker.canFastTravel));
+  }
+  if (btnWorldMapPin) {
+    const hasSel = Boolean(selectedMarker);
+    btnWorldMapPin.classList.toggle('hidden', !hasSel);
+    if (hasSel) {
+      const curPin = worldMapViewState.customPin;
+      const isPinMatch = Boolean(
+        curPin &&
+        curPin.worldKey === currentWorldKey &&
+        (selectedMarker.kind === 'custom_pin' || Math.hypot(curPin.x - selectedMarker.x, curPin.y - selectedMarker.y) < 24)
+      );
+      btnWorldMapPin.textContent = isPinMatch ? 'QUITAR BALIZA' : 'FIJAR BALIZA';
+    }
+  }
+}
+
+function _fastTravelToMarker(marker) {
+  if (!marker || !marker.canFastTravel || !player) return false;
+  const activeBossClose = entityManager.getByTag('enemy').some((en) => (
+    en && !en.isDead && en.isBoss &&
+    (en.aiState === 'CHASE' || en.aiState === 'ATTACK' || en.aiState === 'TELEGRAPH') &&
+    Math.hypot(en.pos.x - player.pos.x, en.pos.y - player.pos.y) < 260
+  ));
+  if ((waveManager.isStarted && waveManager.state !== 'IDLE' && waveManager.state !== 'VICTORY') || activeBossClose) {
+    if (worldMapPoiInfoEl) {
+      worldMapPoiInfoEl.textContent = 'No puedes usar Viaje Rápido en pleno combate de Jefe o Prueba.';
+    }
+    return false;
+  }
+  closeWorldMapModal();
+  let destX = marker.x - player.width * 0.5;
+  let destY = marker.y + 32;
+  if (physicsSystem && typeof physicsSystem.isSolidAt === 'function' && tilemap) {
+    if (physicsSystem.isSolidAt(destX + player.width * 0.5, destY + player.height * 0.5)) {
+      destY = marker.y - 44;
+    }
+  }
+  if (physicsSystem && typeof physicsSystem.moveWithCollisions === 'function') {
+    const safe = physicsSystem.moveWithCollisions(player, destX, destY);
+    destX = safe.x;
+    destY = safe.y;
+  }
+  player.pos.set(destX, destY);
+  player.velocity.set(0, 0);
+  _playerCenterCache.x = Math.round(player.pos.x) + player.width * 0.5;
+  _playerCenterCache.y = Math.round(player.pos.y) + player.height * 0.5;
+  playerLight.x = _playerCenterCache.x;
+  playerLight.y = _playerCenterCache.y;
+  camera.snapTo(_playerCenterCache);
+  chunkManager.update(camera.getVisibleWorldBounds(64), 0, true);
+  minimapRenderer.revealAroundWorldPos(_playerCenterCache.x, _playerCenterCache.y, 7);
+  if (currentWorldKey && !_isPlaytestingLevel && currentWorldKey !== '__editor_playtest__') {
+    worldMemoryStore.save(currentWorldKey, chunkManager.exportMemory());
+    worldMemoryStore.saveMinimapMask(currentWorldKey, minimapRenderer.exportExploredMask());
+    worldMemoryStore.persistNow();
+  }
+  if (vfxRenderer && typeof vfxRenderer.spawnImpact === 'function') {
+    vfxRenderer.spawnImpact('parry_spark', _playerCenterCache.x, _playerCenterCache.y, { radius: 34, duration: 0.42 });
+  }
+  if (audioManager && typeof audioManager.playRunicResonance === 'function') {
+    audioManager.playRunicResonance();
+  }
+  stateManager.set('active_dialogue', {
+    speaker: 'VIAJE RÚNICO',
+    text: `Traslado completado hacia ${marker.title || 'punto sintonizado'}.`,
+    timer: 2.5
+  });
+  return true;
 }
 
 function renderWorldMapModal() {
@@ -2636,25 +2936,28 @@ function renderWorldMapModal() {
   }
 
   const isTouch = _isMapTouchSession();
-  const { activeTowers, totalTowers } = _collectWorldMapMarkers();
+  const { activeTowers, totalTowers, completedMonuments, totalMonuments, completedTrials, totalTrials } = _collectWorldMapMarkers();
   const res = minimapRenderer.renderFullMap(worldMapCanvasEl, {
     playerX: player.pos.x + player.width * 0.5,
     playerY: player.pos.y + player.height * 0.5,
     playerFacing: player.facing || 'down',
     markers: _worldMapMarkers,
+    subRegions: currentLevelData?.subRegions || [],
+    filterCategory: worldMapViewState.filterCategory || 'all',
     zoom: worldMapViewState.zoom,
     panX: worldMapViewState.panX,
     panY: worldMapViewState.panY,
     selectedIndex: worldMapViewState.selectedIndex
   });
+  worldMapViewState.lastRenderMeta = res;
 
   if (worldMapTitleEl) {
     worldMapTitleEl.textContent = (currentWorldMeta?.name || currentLevelData?.name || 'MAPA REGIONAL').toUpperCase();
   }
   if (worldMapSubtitleEl) {
     const rawSub = isTouch
-      ? `${currentLevelData?.cols || tilemap.cols}×${currentLevelData?.rows || tilemap.rows} losetas · Arrastra o pellizca para acercar; toca un icono para inspeccionarlo.`
-      : `${currentLevelData?.cols || tilemap.cols}×${currentLevelData?.rows || tilemap.rows} losetas · Arrastra para mover, rueda o [+/-] para zoom, clic en iconos para inspeccionar.`;
+      ? `${currentLevelData?.cols || tilemap.cols}×${currentLevelData?.rows || tilemap.rows} losetas · Arrastra o pellizca; toca un símbolo para Viaje Rápido o Baliza.`
+      : `${currentLevelData?.cols || tilemap.cols}×${currentLevelData?.rows || tilemap.rows} losetas · Arrastra para mover, clic en POI para Viaje Rápido, clic derecho fija Baliza.`;
     worldMapSubtitleEl.textContent = rawSub;
   }
   if (worldMapExploredPctEl) {
@@ -2663,6 +2966,23 @@ function renderWorldMapModal() {
   if (worldMapTowersCountEl) {
     worldMapTowersCountEl.textContent = `${activeTowers} / ${totalTowers}`;
   }
+  if (worldMapMonumentsCountEl) {
+    worldMapMonumentsCountEl.textContent = `${completedMonuments} / ${totalMonuments}`;
+  }
+  if (worldMapTrialsCountEl) {
+    worldMapTrialsCountEl.textContent = `${completedTrials} / ${totalTrials}`;
+  }
+  if (worldMapFiltersEl) {
+    const btns = worldMapFiltersEl.querySelectorAll('.world-map-filter-btn');
+    for (let i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('is-active', btns[i].dataset.mapFilter === worldMapViewState.filterCategory);
+    }
+  }
+  const selMarker =
+    worldMapViewState.selectedIndex >= 0 && worldMapViewState.selectedIndex < _worldMapMarkers.length
+      ? _worldMapMarkers[worldMapViewState.selectedIndex]
+      : null;
+  _updateWorldMapPoiActions(selMarker);
   if (btnWorldMapReset) {
     btnWorldMapReset.textContent = `${worldMapViewState.zoom.toFixed(1)}x`;
   }
@@ -2697,7 +3017,7 @@ function openWorldMapModal() {
   worldMapViewState.selectedIndex = -1;
   if (worldMapPoiInfoEl) {
     worldMapPoiInfoEl.textContent = formatControlPrompts(
-      'Explora la región o sincroniza Atalayas [E] para revelar sectores lejanos.',
+      'Explora la región, sintoniza Atalayas [E] para Viaje Rápido o clic derecho para fijar una Baliza.',
       _isMapTouchSession()
     );
   }
@@ -2710,6 +3030,10 @@ function openWorldMapModal() {
 
 function closeWorldMapModal() {
   if (!isWorldMapOpen()) return;
+  if (currentWorldKey && !_isPlaytestingLevel && currentWorldKey !== '__editor_playtest__') {
+    worldMemoryStore.saveMinimapMask(currentWorldKey, minimapRenderer.exportExploredMask());
+    worldMemoryStore.persistNow();
+  }
   worldMapModalEl.classList.add('hidden');
   stateManager.set('game_state', 'STATE_PLAYING');
   uiManager.setGameState('STATE_PLAYING');
@@ -2833,6 +3157,48 @@ addTouchClick(btnWorldMapCenter, () => {
   _centerWorldMapOnPlayer();
 });
 
+if (btnWorldMapTravel) {
+  addTouchClick(btnWorldMapTravel, () => {
+    const sel =
+      worldMapViewState.selectedIndex >= 0 && worldMapViewState.selectedIndex < _worldMapMarkers.length
+        ? _worldMapMarkers[worldMapViewState.selectedIndex]
+        : null;
+    if (sel) _fastTravelToMarker(sel);
+  });
+}
+
+if (btnWorldMapPin) {
+  addTouchClick(btnWorldMapPin, () => {
+    const sel =
+      worldMapViewState.selectedIndex >= 0 && worldMapViewState.selectedIndex < _worldMapMarkers.length
+        ? _worldMapMarkers[worldMapViewState.selectedIndex]
+        : null;
+    if (!sel) return;
+    const curPin = worldMapViewState.customPin;
+    const isMatch = Boolean(
+      curPin &&
+      curPin.worldKey === currentWorldKey &&
+      (sel.kind === 'custom_pin' || Math.hypot(curPin.x - sel.x, curPin.y - sel.y) < 24)
+    );
+    worldMapViewState.customPin = isMatch
+      ? null
+      : { worldKey: currentWorldKey, x: sel.x, y: sel.y, label: sel.title || 'Baliza' };
+    renderWorldMapModal();
+  });
+}
+
+if (worldMapFiltersEl) {
+  worldMapFiltersEl.addEventListener('click', (e) => {
+    const btn = e.target && typeof e.target.closest === 'function' ? e.target.closest('.world-map-filter-btn') : null;
+    if (!btn) return;
+    const cat = btn.dataset.mapFilter || 'all';
+    if (worldMapViewState.filterCategory === cat) return;
+    worldMapViewState.filterCategory = cat;
+    worldMapViewState.selectedIndex = -1;
+    renderWorldMapModal();
+  });
+}
+
 if (worldMapModalEl) {
   worldMapModalEl.addEventListener('click', (e) => {
     if (e.target === worldMapModalEl) closeWorldMapModal();
@@ -2840,6 +3206,29 @@ if (worldMapModalEl) {
 }
 
 if (worldMapViewportEl) {
+  worldMapViewportEl.addEventListener('contextmenu', (e) => {
+    if (!isWorldMapOpen() || !worldMapCanvasEl || !tilemap) return;
+    if (e.target && typeof e.target.closest === 'function' && (e.target.closest('.world-map-toolbar') || e.target.closest('.world-map-filters'))) return;
+    e.preventDefault();
+    const meta = worldMapViewState.lastRenderMeta;
+    if (!meta || !meta.scale) return;
+    const rect = worldMapCanvasEl.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const sx = ((e.clientX - rect.left) / rect.width) * worldMapCanvasEl.width;
+    const sy = ((e.clientY - rect.top) / rect.height) * worldMapCanvasEl.height;
+    const wx = ((sx - meta.originX) / meta.scale) * (tilemap.tileSize || 32);
+    const wy = ((sy - meta.originY) / meta.scale) * (tilemap.tileSize || 32);
+    if (wx < 0 || wy < 0 || wx > tilemap.width || wy > tilemap.height) return;
+    const curPin = worldMapViewState.customPin;
+    if (curPin && curPin.worldKey === currentWorldKey && Math.hypot(curPin.x - wx, curPin.y - wy) < 42) {
+      worldMapViewState.customPin = null;
+    } else {
+      worldMapViewState.customPin = { worldKey: currentWorldKey, x: Math.round(wx), y: Math.round(wy), label: 'Baliza de Santi' };
+    }
+    worldMapViewState.selectedIndex = -1;
+    renderWorldMapModal();
+  });
+
   worldMapViewportEl.addEventListener('wheel', (e) => {
     if (!isWorldMapOpen()) return;
     e.preventDefault();
@@ -2848,7 +3237,8 @@ if (worldMapViewportEl) {
   }, { passive: false });
 
   worldMapViewportEl.addEventListener('mousedown', (e) => {
-    if (!isWorldMapOpen() || (e.target && typeof e.target.closest === 'function' && e.target.closest('.world-map-toolbar'))) return;
+    if (e.button !== 0) return;
+    if (!isWorldMapOpen() || (e.target && typeof e.target.closest === 'function' && (e.target.closest('.world-map-toolbar') || e.target.closest('.world-map-filters')))) return;
     worldMapViewState.isPanning = true;
     worldMapViewState.dragMoved = false;
     worldMapViewState.startX = e.clientX;
@@ -2879,7 +3269,7 @@ if (worldMapViewportEl) {
   });
 
   worldMapViewportEl.addEventListener('touchstart', (e) => {
-    if (!isWorldMapOpen() || (e.target && typeof e.target.closest === 'function' && e.target.closest('.world-map-toolbar'))) return;
+    if (!isWorldMapOpen() || (e.target && typeof e.target.closest === 'function' && (e.target.closest('.world-map-toolbar') || e.target.closest('.world-map-filters')))) return;
     if (e.touches && e.touches.length >= 2) {
       const t0 = e.touches[0];
       const t1 = e.touches[1];
@@ -3455,6 +3845,44 @@ window.addEventListener('keydown', (e) => {
       toggleSanctuaryTab('arsenal');
       return;
     }
+    if (e.code === 'KeyO' && !isWorldMapOpen()) {
+      e.preventDefault();
+      if (isSanctuaryOpen() && uiManager.activeSanctuaryTab === 'codex') {
+        closeSanctuary();
+      } else {
+        uiManager.activeJournalSubTab = 'chronicle';
+        if (audioManager && typeof audioManager.playPageTurn === 'function') audioManager.playPageTurn();
+        openSanctuary('codex');
+      }
+      return;
+    }
+    if (e.code === 'KeyT' && currentState === 'STATE_PLAYING' && player && !window.DEBUG_MODE) {
+      const nearby = entityManager.getByTag('interactable');
+      const px = player.pos.x + player.width * 0.5;
+      const py = player.pos.y + player.height * 0.5;
+      let canAdvance = false;
+      for (let i = 0; i < nearby.length; i++) {
+        const p = nearby[i];
+        if (!p || (p.propType !== 'sanctuary_altar' && p.propType !== 'campfire_clock')) continue;
+        const dx = (p.pos.x + p.width * 0.5) - px;
+        const dy = (p.pos.y + p.height * 0.5) - py;
+        if (dx * dx + dy * dy <= 112 * 112) {
+          canAdvance = true;
+          break;
+        }
+      }
+      if (canAdvance) {
+        e.preventDefault();
+        const nextP = worldClock.advanceToNextPhase();
+        if (audioManager && typeof audioManager.playHeal === 'function') audioManager.playHeal();
+        stateManager.set('active_dialogue', {
+          speaker: 'RELOJ DEL MUNDO',
+          text: `El tiempo avanza hacia: ${nextP?.label || 'Nueva Fase'}.`,
+          timer: 2.6
+        });
+        return;
+      }
+    }
     if (e.code === 'KeyM') {
       e.preventDefault();
       if (isWorldMapOpen()) closeWorldMapModal();
@@ -3502,3 +3930,24 @@ window.addEventListener('keydown', (e) => {
     }
   }
 });
+
+// Paralaje sutil del Menú Principal Vivo (solo activo en STATE_MENU, rAF-throttled)
+if (mainMenuEl) {
+  let _menuParallaxRaf = 0;
+  let _menuTargetX = 0;
+  let _menuTargetY = 0;
+  window.addEventListener('mousemove', (e) => {
+    if (stateManager.get('game_state') !== 'STATE_MENU' || mainMenuEl.classList.contains('hidden')) return;
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 720;
+    _menuTargetX = ((e.clientX / vw) - 0.5) * 20;
+    _menuTargetY = ((e.clientY / vh) - 0.5) * 12;
+    if (!_menuParallaxRaf) {
+      _menuParallaxRaf = window.requestAnimationFrame(() => {
+        _menuParallaxRaf = 0;
+        mainMenuEl.style.setProperty('--menu-px', `${Math.max(-10, Math.min(10, _menuTargetX)).toFixed(2)}px`);
+        mainMenuEl.style.setProperty('--menu-py', `${Math.max(-6, Math.min(6, _menuTargetY)).toFixed(2)}px`);
+      });
+    }
+  }, { passive: true });
+}

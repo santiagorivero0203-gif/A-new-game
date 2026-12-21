@@ -397,6 +397,71 @@
         "marsh_root_totem_c"
       ],
       "sealedHint": "Compuerta Exterior sellada. Ancla el Tótem de Frontera Norte con Raíces [Clic Der / K]."
+    },
+    {
+      "id": "m2_obelisk_north",
+      "propType": "runic_obelisk",
+      "x": 328,
+      "y": 160,
+      "runeColor": "#34D399",
+      "label": "Obelisco del Micelio Norte",
+      "essenceReward": 24,
+      "loreText": "Sus raíces rúnicas se entrelazan con los otros dos obeliscos del pantano."
+    },
+    {
+      "id": "m2_vault_pylon",
+      "propType": "ether_pylon",
+      "x": 1096,
+      "y": 480,
+      "isBacktrackSecret": true,
+      "optional": true,
+      "runeColor": "#A855F7",
+      "label": "Pilón de la Bóveda Lacustre",
+      "essenceReward": 25,
+      "loreText": "Sintonizador de Éter que resuena sobre las aguas del pantano."
+    },
+    {
+      "id": "m2_shrine_thorn_saber",
+      "propType": "weapon_shrine",
+      "x": 1608,
+      "y": 544,
+      "isBacktrackSecret": true,
+      "optional": true,
+      "grantsWeapon": "thorn_saber",
+      "label": "Relicario del Sable Espina",
+      "loreText": "Hoja curva forjada con savia cristalizada de la ciénaga."
+    },
+    {
+      "id": "m2_campfire",
+      "propType": "campfire_clock",
+      "x": 3200,
+      "y": 576,
+      "label": "Fogata del Vado Micelar",
+      "optional": true
+    },
+    {
+      "id": "m2_mural",
+      "propType": "ancient_mural",
+      "x": 1504,
+      "y": 512,
+      "label": "Mural de las Raíces Antiguas",
+      "sketchKind": "root_spiral",
+      "loreText": "Las raíces obedecen al pulso de la tierra cuando el cielo se tiñe de espora y penumbra.",
+      "essenceReward": 15,
+      "runeColor": "#2dd4bf",
+      "optional": true
+    },
+    {
+      "id": "m2_solar_seal",
+      "propType": "solar_seal",
+      "x": 992,
+      "y": 320,
+      "label": "Sello del Micelio",
+      "requiredPhase": "night",
+      "requiredElement": "plantas",
+      "runeColor": "#2dd4bf",
+      "essenceReward": 24,
+      "optional": true
     }
   ],
   "entities": [
@@ -675,7 +740,14 @@
       "dialogueLines": [
         "Cada atalaya ilumina los canales sumergidos en tu Mapa Completo [M].",
         "Ten cuidado con las pozas bioluminiscentes antes de cruzar al Santuario de la Matriarca."
-      ]
+      ],
+      "rumorTarget": {
+        "id": "m2_shrine_thorn_saber",
+        "x": 1636,
+        "y": 576,
+        "title": "Relicario del Sable Espina",
+        "hint": "Un antiguo relicario yace en la orilla oeste antes del puente."
+      }
     },
     {
       "id": "m2_outer_slime_1",
@@ -1051,6 +1123,88 @@
     {
       "x": 2018,
       "y": 774
+    }
+  ],
+  "subRegions": [
+    {
+      "id": "sr_m2_threshold",
+      "name": "Umbral del Pantano",
+      "x1": 0,
+      "y1": 0,
+      "x2": 760,
+      "y2": 1120
+    },
+    {
+      "id": "sr_m2_lagoon",
+      "name": "Lago de Esporas",
+      "x1": 760,
+      "y1": 420,
+      "x2": 1680,
+      "y2": 1220
+    },
+    {
+      "id": "sr_m2_north_trail",
+      "name": "Senda de Micelio",
+      "x1": 180,
+      "y1": 0,
+      "x2": 2040,
+      "y2": 420
+    },
+    {
+      "id": "sr_m2_bastion",
+      "name": "Bastión de Vigía",
+      "x1": 1680,
+      "y1": 180,
+      "x2": 2620,
+      "y2": 1728
+    },
+    {
+      "id": "sr_m2_hydra",
+      "name": "Altar de la Hidra",
+      "x1": 2620,
+      "y1": 0,
+      "x2": 3648,
+      "y2": 1728
+    }
+  ],
+  "cameraVolumes": [
+    {
+      "id": "marsh_of_spores_arrival_vista",
+      "type": "vista",
+      "x1": 152,
+      "y1": 448,
+      "x2": 572,
+      "y2": 808,
+      "offsetX": 32,
+      "offsetY": -12
+    },
+    {
+      "id": "marsh_of_spores_boss_arena",
+      "type": "arena",
+      "x1": 2864,
+      "y1": 408,
+      "x2": 3384,
+      "y2": 848,
+      "offsetX": 0,
+      "offsetY": -16
+    }
+  ],
+  "elevationZones": [
+    {
+      "id": "marsh_of_spores_tower_plateau",
+      "x1": 1648,
+      "y1": 422,
+      "x2": 1904,
+      "y2": 646,
+      "level": 2
+    },
+    {
+      "id": "marsh_of_spores_shrine_plateau",
+      "x1": 740,
+      "y1": 142,
+      "x2": 964,
+      "y2": 334,
+      "level": 2
     }
   ]
 }

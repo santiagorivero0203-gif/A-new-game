@@ -245,6 +245,19 @@ export class EditorRenderer {
     ctx.lineWidth = 2.5 / zoom;
     ctx.strokeRect(0, 0, mapW, mapH);
 
+    // 11.5 Vista previa ligera de fase horaria (slider del editor)
+    const tod = Number(state.previewTimeOfDay) || 0;
+    if (tod > 0.25) {
+      const alpha = Math.min(0.38, (tod - 0.25) * 0.50);
+      const isWarmForge = draft.biome === 'ash_caldera';
+      ctx.fillStyle = isWarmForge
+        ? `rgba(52, 18, 20, ${alpha.toFixed(3)})`
+        : draft.biome === 'marsh_of_spores'
+          ? `rgba(8, 26, 44, ${alpha.toFixed(3)})`
+          : `rgba(14, 16, 46, ${alpha.toFixed(3)})`;
+      ctx.fillRect(0, 0, mapW, mapH);
+    }
+
     // 12. Cuadro de Selección unificado + Asa de redimensionado para zonas AABB
     if (selectedObject) {
       const bounds = getObjectBounds(selectedObject.category, selectedObject.item);

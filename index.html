@@ -279,6 +279,21 @@
           </div>
         </div>
 
+        <!-- Banner minimalista de sub-región cartográfica (sin bloquear el combate) -->
+        <div id="hud-subregion-banner" class="hud-subregion-banner hidden" aria-live="polite">
+          <span id="hud-subregion-eyebrow" class="hud-subregion-eyebrow">REGIÓN</span>
+          <strong id="hud-subregion-name" class="hud-subregion-name">Claro del Santuario</strong>
+        </div>
+
+        <!-- Aviso discreto de nueva entrada en el Diario [O] -->
+        <div id="hud-journal-toast" class="hud-journal-toast hidden" aria-live="polite">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+          </svg>
+          <span id="hud-journal-toast-text">Diario actualizado [O]</span>
+        </div>
+
         <!-- ANCLA SEPARADA (STRETCH) TOP-CENTER: Barra Dinámica de Amenaza / Jefe -->
         <div id="boss-threat-bar" class="boss-threat-bar hidden" aria-live="polite">
           <div class="boss-threat-header">
@@ -647,6 +662,14 @@
                 </svg>
                 <span>MAPA COMPLETO [M]</span>
               </button>
+            </div>
+            <div class="st-journal-subtabs" role="tablist" aria-label="Secciones del Diario">
+              <button type="button" class="st-journal-tab is-active" data-journal-tab="overview">ATLAS &amp; HITOS</button>
+              <button type="button" class="st-journal-tab" data-journal-tab="chronicle">CRÓNICA</button>
+              <button type="button" class="st-journal-tab" data-journal-tab="sketches">BOCETOS</button>
+              <button type="button" class="st-journal-tab" data-journal-tab="bestiary">BESTIARIO</button>
+              <button type="button" class="st-journal-tab" data-journal-tab="relics">RELIQUIAS</button>
+              <span id="st-journal-phase-pill" class="st-journal-phase-pill">ALBA</span>
             </div>
             <div id="sanctuary-codex-content" class="st-codex-layout">
               <!-- Renderizado dinámicamente por UIManager.renderCodexTab -->
@@ -1028,6 +1051,14 @@
                 <span>ATALAYAS</span>
                 <strong id="world-map-towers-count">0 / 3</strong>
               </div>
+              <div class="world-map-stat-pill">
+                <span>MONUMENTOS</span>
+                <strong id="world-map-monuments-count">0 / 0</strong>
+              </div>
+              <div class="world-map-stat-pill">
+                <span>PRUEBAS</span>
+                <strong id="world-map-trials-count">0 / 0</strong>
+              </div>
               <button type="button" id="btn-close-world-map-x" class="st-close-icon-btn" title="Cerrar Mapa [M / Esc]" aria-label="Cerrar Mapa Regional">
                 <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                   <line x1="18" y1="6" x2="6" y2="18" />
@@ -1039,6 +1070,12 @@
 
           <div class="world-map-viewport" id="world-map-viewport">
             <canvas id="world-map-canvas" width="960" height="500"></canvas>
+            <div class="world-map-filters" id="world-map-filters" role="group" aria-label="Filtros del Mapa Regional">
+              <button type="button" class="world-map-filter-btn is-active" data-map-filter="all">TODO</button>
+              <button type="button" class="world-map-filter-btn" data-map-filter="travel">VIAJE</button>
+              <button type="button" class="world-map-filter-btn" data-map-filter="monuments">MONUMENTOS</button>
+              <button type="button" class="world-map-filter-btn" data-map-filter="combat">COMBATE</button>
+            </div>
             <div class="world-map-toolbar" aria-label="Controles de Zoom y Paneo">
               <button type="button" id="btn-world-map-zoom-out" class="world-map-tool-btn" title="Alejar" aria-label="Alejar mapa">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /></svg>
@@ -1055,7 +1092,13 @@
 
           <footer class="world-map-footer">
             <div class="world-map-poi-inspector">
-              <span class="world-map-poi-label">PUNTO DE INTERÉS</span>
+              <div class="world-map-poi-head">
+                <span class="world-map-poi-label">PUNTO DE INTERÉS</span>
+                <div id="world-map-poi-actions" class="world-map-poi-actions">
+                  <button type="button" id="btn-world-map-travel" class="world-map-action-btn is-travel hidden">VIAJE RÁPIDO</button>
+                  <button type="button" id="btn-world-map-pin" class="world-map-action-btn is-pin hidden">FIJAR BALIZA</button>
+                </div>
+              </div>
               <span id="world-map-poi-info" class="world-map-poi-text">Explora la región o sincroniza Atalayas [E] para revelar sectores lejanos.</span>
             </div>
             <div class="world-map-legend-and-exit">

@@ -54,6 +54,17 @@ export class CinematicDirector {
     /** Cache reutilizable Zero-GC para target cinemático de cámara */
     this._camTargetCache = { x: 0, y: 0 };
 
+    /** Micro-cinemática sin corte (`triggerSeamlessBeat`) para atajos y puzles lejanos */
+    this.seamlessBeat = {
+      active: false,
+      elapsed: 0,
+      duration: 1.4,
+      targetX: 0,
+      targetY: 0,
+      label: ''
+    };
+    this.activeVolumeType = null;
+
     /** Estado reservado (deshabilitado para evitar intros por cercanía) */
     this.introState = {
       active: false,
@@ -78,6 +89,9 @@ export class CinematicDirector {
     this.parryState.elapsed = 0;
     this.introState.active = false;
     this.introState.elapsed = 0;
+    this.seamlessBeat.active = false;
+    this.seamlessBeat.elapsed = 0;
+    this.activeVolumeType = null;
     this.narrowCorridorActive = false;
     this.corridorLabel = '';
     this._corridorVignetteAlpha = 0;
@@ -253,6 +267,73 @@ export class CinematicDirector {
   }
 
   /**
+   * Ejecuta un paneo suave sin corte ni barras negras hacia un mecanismo/compuerta recién activada.
+   * @param {number} targetX
+   * @param {number} targetY
+   * @param {number} [duration=1.35]
+   * @param {string} [label='']
+   * @param {Object|null} [context=null]
+   */
+  triggerSeamlessBeat(targetX, targetY, duration = 1.35, label = '', context = null) {
+    if (this.koState.active || this.parryState.active) return;
+    this.seamlessBeat.active = true;
+    this.seamlessBeat.elapsed = 0;
+    this.seamlessBeat.duration = Math.max(0.6, Math.min(2.6, duration));
+    this.seamlessBeat.targetX = targetX;
+    this.seamlessBeat.targetY = targetY;
+    this.seamlessBeat.label = label || '';
+    if (context && context.camera) {
+      this._camTargetCache.x = targetX;
+      this._camTargetCache.y = targetY;
+      context.camera.cinematicTarget = this._camTargetCache;
+    }
+  }
+
+  /**
+   * Evalúa los `cameraVolumes` (`vista` / `corridor` / `arena`) sin quitar el control al jugador.
+   * @param {Object} player
+   * @param {Array<Object>|null} cameraVolumes
+   * @param {Object} camera
+   * @param {number} [rawDt=0.016]
+   */
+  updateCameraVolumes(player, cameraVolumes, camera, rawDt = 0.016) {
+    if (!camera || typeof camera.setVolumeOffset !== 'function') return;
+    let volType = null;
+    let ox = 0;
+    let oy = 0;
+    let insideCorridor = false;
+
+    if (player && Array.isArray(cameraVolumes) && cameraVolumes.length > 0) {
+      const cx = player.pos.x + player.width * 0.5;
+      const cy = player.pos.y + player.height * 0.5;
+      for (let i = 0; i < cameraVolumes.length; i++) {
+        const v = cameraVolumes[i];
+        if (!v) continue;
+        const x1 = v.x1 ?? v.x ?? 0;
+        const y1 = v.y1 ?? v.y ?? 0;
+        const x2 = v.x2 ?? (x1 + (v.width || 0));
+        const y2 = v.y2 ?? (y1 + (v.height || 0));
+        if (cx >= x1 && cx <= x2 && cy >= y1 && cy <= y2) {
+          volType = v.type || v.kind || 'vista';
+          if (volType === 'vista') {
+            ox = v.offsetX || 0;
+            oy = v.offsetY || 0;
+          } else if (volType === 'corridor') {
+            insideCorridor = true;
+          }
+          break;
+        }
+      }
+    }
+
+    this.activeVolumeType = volType;
+    camera.setVolumeOffset(ox, oy);
+    if (insideCorridor && !this.narrowCorridorActive) {
+      this._corridorVignetteAlpha += (1 - this._corridorVignetteAlpha) * Math.min(1, rawDt * 6);
+    }
+  }
+
+  /**
    * Avanza el estado de las secuencias cinemáticas in-engine usando tiempo real sin escalar.
    * @param {number} rawDt
    * @param {Object} context
@@ -313,6 +394,19 @@ export class CinematicDirector {
           camera.cinematicTarget = null;
           camera.targetZoomBoost = 0;
         }
+      }
+      return;
+    }
+
+    if (this.seamlessBeat.active) {
+      this.seamlessBeat.elapsed += dt;
+      if (this.seamlessBeat.elapsed >= this.seamlessBeat.duration) {
+        this.seamlessBeat.active = false;
+        if (camera) camera.cinematicTarget = null;
+      } else if (camera) {
+        this._camTargetCache.x = this.seamlessBeat.targetX;
+        this._camTargetCache.y = this.seamlessBeat.targetY;
+        camera.cinematicTarget = this._camTargetCache;
       }
     }
   }

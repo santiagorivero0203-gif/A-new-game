@@ -33,6 +33,9 @@ export class Engine {
     /** @type {number} Cooldown mínimo entre HitStops para impedir tirones encadenados al golpear grupos */
     this.hitStopCooldown = 0;
 
+    /** @type {boolean} Evita re-renderizar cuadros congelados idénticos durante un hitStop */
+    this._hitStopRendered = false;
+
     /** @type {number|null} Identificador del rAF programado para evitar bucles duplicados o en reposo */
     this._rafId = null;
 
@@ -148,11 +151,12 @@ export class Engine {
    * @param {number} duration - Segundos de pausa lógica
    */
   hitStop(duration) {
-    if (this.hitStopCooldown > 0 && duration <= this.hitStopTimer + 0.02) {
+    if (this.hitStopCooldown > 0 && duration < 0.06) {
       return;
     }
-    this.hitStopTimer = Math.max(this.hitStopTimer, Math.min(0.075, duration));
-    this.hitStopCooldown = 0.22;
+    this.hitStopTimer = Math.max(this.hitStopTimer, Math.min(0.045, duration));
+    this.hitStopCooldown = 0.34;
+    this._hitStopRendered = false;
   }
 
   /**
@@ -204,13 +208,17 @@ export class Engine {
       }
 
       if (this.hitStopTimer > 0) {
-        // HitStop activo: resta tiempo usando el reloj monotónico de rAF sin desincronizar lastTime
+        // HitStop activo: resta tiempo usando el reloj monotónico de rAF sin re-renderizar cuadros idénticos
         this.hitStopTimer -= dt;
         if (this.hitStopTimer <= 0) {
           this.hitStopTimer = 0;
+          this._hitStopRendered = false;
+        } else if (!this._hitStopRendered) {
+          this._hitStopRendered = true;
+          this.renderFn(0);
         }
-        this.renderFn(0);
       } else {
+        this._hitStopRendered = false;
         // Orquestar: lógica escalada por timeScale + dt real como 2do argumento para directores cinemáticos
         const scaledDt = this.deltaTime * Math.max(0.02, this.timeScale || 1.0);
         this.updateFn(scaledDt, this.deltaTime);

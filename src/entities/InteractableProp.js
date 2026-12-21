@@ -2,6 +2,7 @@ import { Entity } from './Entity.js';
 import { Enemy } from './Enemy.js';
 import { CelSpriteAtlas } from '../render/CelSpriteAtlas.js';
 import { formatControlPrompts } from '../utils/textFormatter.js';
+import { SENTINEL_VOWS, getVowForWorld } from '../data/monumentVows.js';
 
 /**
  * @module InteractableProp
@@ -67,8 +68,23 @@ export class InteractableProp extends Entity {
     this._hazardTimer = Number(config.phaseOffset) || 0;
     this._hazardPhase = 'idle';
     this._hazardHitThisCycle = false;
+    this._hazardDisableTimer = 0;
+    this._hazardEnemyHitSet = new Set();
     this._addedLight = false;
     this._isPortalSealed = this.sealedBy.length > 0;
+    this._echoActive = false;
+
+    // Mecánicas de puzles de 2ª generación (elementos requeridos, temporizador, secuencia y fusión)
+    this.requiredElement = config.requiredElement || null;
+    this.requiredPhase = config.requiredPhase || null;
+    this.sketchKind = config.sketchKind || 'sun_seal';
+    this.linkTarget = config.linkTarget || null;
+    this.timedGroup = config.timedGroup || null;
+    this.decaySec = Math.max(4, Number(config.decaySec) || 12);
+    this._decayTimer = 0;
+    this.sequenceGroup = config.sequenceGroup || null;
+    this.sequenceOrder = Number(config.sequenceOrder) || 0;
+    this.requiredSynergy = Boolean(config.requiredSynergy);
 
     // Metadatos para objetos de ambiente personalizados (Forja de Zonas)
     this.customKey = config.customKey || 'objeto_personalizado';
@@ -190,6 +206,9 @@ export class InteractableProp extends Entity {
       case 'runic_gate': return { w: 72, h: 68 };
       case 'weapon_shrine': return { w: 56, h: 68 };
       case 'hazard_vent': return { w: 56, h: 44 };
+      case 'campfire_clock': return { w: 48, h: 48 };
+      case 'solar_seal': return { w: 48, h: 56 };
+      case 'ancient_mural': return { w: 56, h: 56 };
       case 'custom_env_prop':
         return {
           w: Math.max(16, Math.min(384, Number(config?.width) || 64)),
@@ -235,6 +254,7 @@ export class InteractableProp extends Entity {
         this.tags.push('solid');
         this.tags.push('destructible_prop');
         this.tags.push('debil_fuego');
+        this.tags.push('flammable');
         this.health = 25;
         this.max_health = 25;
         this.hitbox = { offsetX: 8, offsetY: 10, width: 56, height: 78 };
@@ -275,6 +295,7 @@ export class InteractableProp extends Entity {
       case 'runic_obelisk':
         this.tags.push('solid');
         this.tags.push('interactable');
+        this.tags.push('destructible_prop');
         this.tags.push('runic_resonator');
         this.hitbox = { offsetX: 12, offsetY: 60, width: 32, height: 22 };
         break;
@@ -295,6 +316,7 @@ export class InteractableProp extends Entity {
       case 'elemental_brazier':
         this.tags.push('solid');
         this.tags.push('destructible_prop');
+        this.tags.push('flammable');
         this.hitbox = { offsetX: 8, offsetY: 22, width: 28, height: 24 };
         break;
 
@@ -302,6 +324,7 @@ export class InteractableProp extends Entity {
         this.tags.push('solid');
         this.tags.push('destructible_prop');
         this.tags.push('interactable');
+        this.tags.push('rootable');
         this.hitbox = { offsetX: 10, offsetY: 36, width: 28, height: 22 };
         break;
 
@@ -309,6 +332,7 @@ export class InteractableProp extends Entity {
         this.tags.push('solid');
         this.tags.push('destructible_prop');
         this.tags.push('pared_falsa');
+        this.tags.push('breakable');
         this.health = 40;
         this.max_health = 40;
         this.hitbox = { offsetX: 4, offsetY: 8, width: 56, height: 50 };
@@ -318,6 +342,8 @@ export class InteractableProp extends Entity {
         this.tags.push('solid');
         this.tags.push('destructible_prop');
         this.tags.push('interactable');
+        this.tags.push('breakable');
+        this.tags.push('metallic');
         this.hitbox = { offsetX: 10, offsetY: 38, width: 28, height: 24 };
         break;
 
@@ -325,6 +351,8 @@ export class InteractableProp extends Entity {
         this.tags.push('solid');
         this.tags.push('destructible_prop');
         this.tags.push('interactable');
+        this.tags.push('metallic');
+        this.tags.push('light_reflective');
         this.hitbox = { offsetX: 10, offsetY: 46, width: 28, height: 24 };
         break;
 
@@ -343,7 +371,31 @@ export class InteractableProp extends Entity {
 
       case 'hazard_vent':
         this.tags.push('hazard_vent');
+        this.tags.push('destructible_prop');
         this.hitbox = { offsetX: 8, offsetY: 12, width: 40, height: 26 };
+        break;
+
+      case 'campfire_clock':
+        this.tags.push('solid');
+        this.tags.push('interactable');
+        this.tags.push('campfire_clock');
+        this.tags.push('flammable');
+        this.hitbox = { offsetX: 8, offsetY: 22, width: 32, height: 20 };
+        break;
+
+      case 'solar_seal':
+        this.tags.push('solid');
+        this.tags.push('interactable');
+        this.tags.push('destructible_prop');
+        this.tags.push('light_reflective');
+        this.hitbox = { offsetX: 8, offsetY: 32, width: 32, height: 20 };
+        break;
+
+      case 'ancient_mural':
+        this.tags.push('solid');
+        this.tags.push('interactable');
+        this.tags.push('lore_prop');
+        this.hitbox = { offsetX: 8, offsetY: 36, width: 40, height: 18 };
         break;
 
       case 'custom_env_prop':
@@ -398,22 +450,62 @@ export class InteractableProp extends Entity {
       }
     }
 
-    // Respiraderos ambientales peligrosos (Esporas, Géiser de Magma, Bobina de Tormenta)
+    // Temporizador de puzles de 2ª generación (`timedGroup`): se apaga si expira antes de resolver todo el grupo
+    if (this.timedGroup && this.isActivated && this._decayTimer > 0) {
+      const worldId = context && context.state ? context.state.get('current_world') : null;
+      const isSolved = worldId && context?.progressionManager?.resolvedLinks?.has(`${worldId}:${this.timedGroup}_solved`);
+      if (!isSolved) {
+        this._decayTimer -= dt;
+        if (this._decayTimer <= 0) {
+          this._decayTimer = 0;
+          this.isActivated = false;
+          if (worldId && context?.progressionManager?.resolvedLinks) {
+            context.progressionManager.resolvedLinks.delete(`${worldId}:${this.propId}`);
+          }
+          if (context && context.audioManager) context.audioManager.playHitImpact('resisted');
+        }
+      }
+    }
+
+    // Respiraderos ambientales peligrosos 2.0 (Bidireccionales: afectan enemigos y reaccionan a elementos)
     if (this.propType === 'hazard_vent') {
+      if (this._hazardDisableTimer > 0) {
+        this._hazardDisableTimer = Math.max(0, this._hazardDisableTimer - dt);
+        this._hazardPhase = 'idle';
+        this._hazardHitThisCycle = false;
+        this._hazardEnemyHitSet.clear();
+        return;
+      }
       const player = context && context.player;
+      const activeVow = context?.progressionManager?.getActiveVow ? context.progressionManager.getActiveVow() : null;
       const cx = this.pos.x + this.width * 0.5;
       const cy = this.pos.y + this.height * 0.5;
+      const radiusSq = this.hazardRadius * this.hazardRadius;
+
       if (this.hazardKind === 'spore_pool') {
-        if (player && !player.isDead && !player.isDashing && !player.lowProfile) {
+        if (player && !player.isDead && !player.isDashing && !player.lowProfile && !activeVow?.effects?.sporeImmune) {
           const px = player.pos.x + player.width * 0.5;
           const py = player.pos.y + player.height * 0.5;
-          if ((px - cx) * (px - cx) + (py - cy) * (py - cy) <= this.hazardRadius * this.hazardRadius) {
+          if ((px - cx) * (px - cx) + (py - cy) * (py - cy) <= radiusSq) {
             player.applyEffect('enredado_espinas', 0.45);
             player.stamina = Math.max(0, (player.stamina || 0) - 14 * dt);
             if (context.vfxRenderer && Math.random() < 0.22) {
               context.vfxRenderer.addParticle({
                 x: px, y: py + 6, vx: (Math.random() - 0.5) * 16, vy: -18, color: '#2dd4bf', size: 3, life: 0.35
               });
+            }
+          }
+        }
+        // También ralentiza ligeramente enemigos que caminan sobre el charco cuando Santi está cerca
+        if (player && context.entityManager && ((player.pos.x - cx) ** 2 + (player.pos.y - cy) ** 2) <= 360 * 360) {
+          const enemies = context.entityManager.getByTag('enemy');
+          for (let i = 0; i < enemies.length; i++) {
+            const en = enemies[i];
+            if (!en || en.isDead || en.isBoss) continue;
+            const ex = en.pos.x + en.width * 0.5;
+            const ey = en.pos.y + en.height * 0.5;
+            if ((ex - cx) * (ex - cx) + (ey - cy) * (ey - cy) <= radiusSq) {
+              en.applyEffect('enredado_espinas', 0.35);
             }
           }
         }
@@ -426,6 +518,7 @@ export class InteractableProp extends Entity {
           this._hazardPhase = 'active';
           if (prevPhase !== 'active') {
             this._hazardHitThisCycle = false;
+            this._hazardEnemyHitSet.clear();
             if (context && context.audioManager && typeof context.audioManager.playHazardErupt === 'function') {
               context.audioManager.playHazardErupt(this.hazardKind);
             }
@@ -443,10 +536,32 @@ export class InteractableProp extends Entity {
             if (!canLowEvade) {
               const px = player.pos.x + player.width * 0.5;
               const py = player.pos.y + player.height * 0.5;
-              if ((px - cx) * (px - cx) + (py - cy) * (py - cy) <= this.hazardRadius * this.hazardRadius) {
+              if ((px - cx) * (px - cx) + (py - cy) * (py - cy) <= radiusSq) {
                 this._hazardHitThisCycle = true;
-                if (typeof player.takeDamage === 'function') {
+                // Voto del Crisol mitiga el daño térmico dejando un escudo protector en 40% de los casos
+                const resistThermal = this.hazardKind === 'magma_geyser' && activeVow?.effects?.hazardDamageMult && (Math.random() < 0.4);
+                if (!resistThermal && typeof player.takeDamage === 'function') {
                   player.takeDamage(1, { heartDamage: 1, hitbox: { x: cx - 16, y: cy - 16, width: 32, height: 32 } }, context);
+                } else if (resistThermal && context?.uiManager) {
+                  context.uiManager.spawnDamageNumber(px, py - 10, 'VOTO CRISOL', '#E06D3B');
+                }
+              }
+            }
+          }
+          // Peligro bidireccional: daña enemigos empujados dentro de la erupción cuando Santi está cerca
+          if (player && context && context.entityManager && ((player.pos.x - cx) ** 2 + (player.pos.y - cy) ** 2) <= 440 * 440) {
+            const enemies = context.entityManager.getByTag('enemy');
+            const isCoil = this.hazardKind === 'storm_coil';
+            for (let i = 0; i < enemies.length; i++) {
+              const en = enemies[i];
+              if (!en || en.isDead || this._hazardEnemyHitSet.has(en)) continue;
+              const ex = en.pos.x + en.width * 0.5;
+              const ey = en.pos.y + en.height * 0.5;
+              if ((ex - cx) * (ex - cx) + (ey - cy) * (ey - cy) <= radiusSq) {
+                this._hazardEnemyHitSet.add(en);
+                en.applyEffect(isCoil ? 'sobrecarga_eter' : 'quemadura_ignea', 2.8);
+                if (typeof en.takeDamage === 'function') {
+                  en.takeDamage(18, { element: isCoil ? 'eter' : 'fuego', isFriendlySynergy: true }, context, false);
                 }
               }
             }
@@ -456,6 +571,7 @@ export class InteractableProp extends Entity {
         } else {
           this._hazardPhase = 'idle';
           this._hazardHitThisCycle = false;
+          this._hazardEnemyHitSet.clear();
         }
       }
       return;
@@ -496,31 +612,6 @@ export class InteractableProp extends Entity {
       const distSq = Math.min(distCenterSq, distBaseSq);
       this.playerNearby = distSq <= 68 * 68;
 
-      // Resonancia reactiva automática de obeliscos rúnicos al acercarse con el Guantelete
-      if (this.propType === 'runic_obelisk') {
-        const resonateNearby = distSq <= 104 * 104;
-        if (resonateNearby && !this.isActivated) {
-          this.isActivated = true;
-          if (context.audioManager && typeof context.audioManager.playRunicResonance === 'function') {
-            context.audioManager.playRunicResonance();
-          }
-          if (context.vfxRenderer) {
-            for (let i = 0; i < 8; i++) {
-              const ang = (i / 8) * Math.PI * 2;
-              context.vfxRenderer.addParticle({
-                x: cx,
-                y: cy - 10,
-                vx: Math.cos(ang) * 44,
-                vy: Math.sin(ang) * 32 - 20,
-                color: this.runeColor,
-                size: 3.5,
-                life: 0.55
-              });
-            }
-          }
-        }
-      }
-
       // Auto-despertar inmediato cuando el jugador se acerca o toca la Espada del Alba o cualquier Pedestal Elemental
       if (this.propType === 'starter_sword' && !this.isConsumed && distSq <= 38 * 38) {
         const msg = this.interact(context.state, context);
@@ -558,6 +649,94 @@ export class InteractableProp extends Entity {
 
     const attackElem = (attack && attack.element) ? attack.element : 'physical';
 
+    // Caso 0: Peligros Ambientales Interactivos (`hazard_vent` 2.0) — reacciones elementales del jugador
+    if (this.propType === 'hazard_vent') {
+      const hcx = this.pos.x + this.width * 0.5;
+      const hcy = this.pos.y + this.height * 0.5;
+      if (this._hazardDisableTimer <= 0 && !attack?.isFriendlySynergy) {
+        if (this.hazardKind === 'spore_pool' && attackElem === 'fuego') {
+          this._hazardDisableTimer = 8.0;
+          if (context?.audioManager) context.audioManager.playExplosion();
+          if (context?.vfxRenderer) context.vfxRenderer.spawnImpact('fire_burst', hcx, hcy, { radius: 64, duration: 0.42 });
+          if (context?.combatManager) {
+            context.combatManager.addAttack({
+              owner: attack.owner || context.player,
+              isFriendlySynergy: true,
+              type: 'synergy',
+              element: 'fuego',
+              damage: 34,
+              duration: 0.16,
+              isSweep: true,
+              originX: hcx,
+              originY: hcy,
+              hitEntities: new Set(),
+              hitbox: { x: hcx - 64, y: hcy - 64, width: 128, height: 128 }
+            });
+          }
+        } else if (this.hazardKind === 'magma_geyser' && (attackElem === 'plantas' || attackElem === 'kinetic')) {
+          this._hazardDisableTimer = 6.0;
+          if (context?.audioManager) context.audioManager.playHitImpact('resisted', 'stone');
+          if (context?.vfxRenderer) context.vfxRenderer.spawnImpact('dash_dust', hcx, hcy, { radius: 36, duration: 0.35 });
+        } else if (this.hazardKind === 'storm_coil' && (attackElem === 'eter' || attackElem === 'astral')) {
+          this._hazardDisableTimer = 6.0;
+          if (context?.audioManager) context.audioManager.playAbility('eter', false);
+          if (context?.vfxRenderer) context.vfxRenderer.spawnImpact('ether_arc', hcx, hcy, { radius: 74, duration: 0.38 });
+          if (context?.combatManager) {
+            context.combatManager.addAttack({
+              owner: attack.owner || context.player,
+              isFriendlySynergy: true,
+              type: 'synergy',
+              element: 'eter',
+              damage: 30,
+              duration: 0.16,
+              isSweep: true,
+              originX: hcx,
+              originY: hcy,
+              applyEffect: { tag: 'sobrecarga_eter', duration: 3.5 },
+              hitEntities: new Set(),
+              hitbox: { x: hcx - 72, y: hcy - 72, width: 144, height: 144 }
+            });
+          }
+        }
+      }
+      return;
+    }
+
+    // Caso 0.6: Sello Solar (`solar_seal`) — se activa por fase del día o golpe elemental afín
+    if (this.propType === 'solar_seal') {
+      if (this.isActivated || attack?.isFriendlySynergy || attackElem === 'physical') return;
+      const req = String(this.requiredElement || '').toLowerCase();
+      const matches = !req || attackElem === req ||
+        (req.includes('fuego') && attackElem === 'fuego') ||
+        (req.includes('raí') && attackElem === 'plantas') ||
+        (req.includes('embest') && attackElem === 'kinetic') ||
+        (req.includes('éter') && attackElem === 'eter');
+      if (matches) {
+        const msg = this._activateSolarSeal(context?.state || null, context);
+        if (msg && context?.state) {
+          context.state.set('active_dialogue', { speaker: (this.label || 'SELLO SOLAR').toUpperCase(), text: msg, timer: 4.0 });
+        }
+      }
+      return;
+    }
+
+    // Caso 0.5: Obelisco Rúnico (`runic_obelisk`) — puede armonizarse golpeándolo con su elemento
+    if (this.propType === 'runic_obelisk') {
+      if (attack?.isFriendlySynergy || attackElem === 'physical') return;
+      const req = (this.requiredElement || '').toLowerCase();
+      const matches = !req || attackElem === req ||
+        (req.includes('raí') && attackElem === 'plantas') ||
+        (req.includes('embest') && attackElem === 'kinetic') ||
+        (req.includes('éter') && attackElem === 'eter');
+      if (matches && !this.isConsumed) {
+        const msg = this._harmonizeObelisk(context?.state, context);
+        if (msg && context?.state) {
+          context.state.set('active_dialogue', { speaker: (this.label || 'OBELISCO RÚNICO').toUpperCase(), text: msg, timer: 4.2 });
+        }
+      }
+      return;
+    }
+
     // Caso 1: Zarzas Gigantes ('debil_fuego') — exigen usar el Núcleo de Fuego recién adquirido
     if (this.propType === 'burnable_vines') {
       if (attackElem === 'fuego') {
@@ -568,6 +747,19 @@ export class InteractableProp extends Entity {
       } else {
         this.flashTimer = 0.14;
         if (context && context.audioManager) context.audioManager.playHitImpact('shield_bounce');
+        if (context && context.progressionManager && context.state) {
+          const wId = context.state.get('current_world');
+          if (wId) {
+            context.progressionManager.rememberLock(wId, {
+              id: this.propId,
+              x: this.pos.x + this.width * 0.5,
+              y: this.pos.y + this.height * 0.5,
+              propType: this.propType,
+              element: 'Fuego',
+              label: this.label || 'Zarzas Selladas'
+            });
+          }
+        }
         if (context && context.state) {
           const hasFire = (context.state.get('gauntlet_tier') || 0) >= 1;
           context.state.set('active_dialogue', {
@@ -608,12 +800,11 @@ export class InteractableProp extends Entity {
     const cy = this.pos.y + this.height * 0.5;
     const worldId = context && context.state ? context.state.get('current_world') : null;
 
-    // Caso 3: Brasero Elemental (`elemental_brazier`) — requiere Fuego
+    // Caso 3: Brasero Elemental (`elemental_brazier`) — requiere Fuego (soporta timedGroup / sequenceGroup / requiredSynergy)
     if (this.propType === 'elemental_brazier') {
-      if (attackElem === 'fuego') {
-        if (!this.isActivated) {
-          this.isActivated = true;
-          this.flashTimer = 0.2;
+      const okSynergy = !this.requiredSynergy || (attack && attack.type === 'synergy');
+      if (attackElem === 'fuego' && okSynergy) {
+        this._activateMechanismWithPuzzleRules(context, worldId, cx, cy, () => {
           if (context && context.audioManager) context.audioManager.playAbility('fuego', false);
           if (context && context.vfxRenderer) {
             context.vfxRenderer.spawnImpact('fire_burst', cx, cy, { radius: 34, duration: 0.35 });
@@ -622,17 +813,16 @@ export class InteractableProp extends Entity {
             this._addedLight = true;
             context.lightManager.addLight({ x: cx, y: cy, radius: 170, color: this.lightColor || '#fb923c', intensity: 0.8, flickerSpeed: 2.6 });
           }
-          if (context && context.progressionManager && worldId) {
-            context.progressionManager.registerLinkEvent(worldId, this.propId, context, { x: cx, y: cy });
-          }
-        }
+        });
       } else {
         this.flashTimer = 0.14;
         if (context && context.audioManager) context.audioManager.playHitImpact('shield_bounce');
         if (context && context.state) {
           context.state.set('active_dialogue', {
             speaker: 'SANTI',
-            text: 'Brasero apagado: debo encenderlo con Fuego [Clic Der / K].',
+            text: this.requiredSynergy
+              ? 'Brasero de fusión: requiere detonar una Sinergia Elemental sobre él.'
+              : 'Brasero apagado: debo encenderlo con Fuego [Clic Der / K].',
             timer: 2.8
           });
         }
@@ -641,20 +831,91 @@ export class InteractableProp extends Entity {
     }
 
     // Caso 4: Tótem Silvestre (`root_totem`) — responde a Raíces / Plantas
+    if (this.propType === 'campfire_clock') {
+      const nextPhase = context?.worldClock && typeof context.worldClock.advanceToNextPhase === 'function'
+        ? context.worldClock.advanceToNextPhase()
+        : null;
+      const pl = player || context?.player;
+      if (pl && typeof pl.heal === 'function') {
+        pl.heal(1);
+      } else if (pl && pl.health < pl.max_health) {
+        pl.health = Math.min(pl.max_health, pl.health + 1);
+      }
+      if (context?.audioManager && typeof context.audioManager.playHeal === 'function') {
+        context.audioManager.playHeal();
+      }
+      if (context?.vfxRenderer) {
+        context.vfxRenderer.spawnImpact('fire_burst', this.pos.x + 24, this.pos.y + 20, { radius: 28, duration: 0.36 });
+      }
+      const worldId = (stateManager && stateManager.get('current_world')) || 'cave_exit_intro';
+      const phaseLabel = nextPhase?.label || 'Nueva Fase';
+      if (context?.journalSystem && typeof context.journalSystem.addChronicle === 'function') {
+        context.journalSystem.addChronicle(
+          `campfire_${worldId}`,
+          `Descanso en ${this.label || 'Fogata de Campamento'}`,
+          `El cielo cambió a ${phaseLabel}. El calor de la fogata templó mis heridas y despejó el rumbo.`,
+          worldId
+        );
+      }
+      return `Descansaste junto a la fogata (+1 ♥). El ciclo del mundo avanza a: ${phaseLabel}.`;
+    }
+
+    if (this.propType === 'solar_seal') {
+      if (this.isActivated) {
+        return `${this.label || 'Sello Solar'} ya irradia en armonía con el cielo.`;
+      }
+      const phaseInfo = context?.worldClock && typeof context.worldClock.getPhaseInfo === 'function'
+        ? context.worldClock.getPhaseInfo()
+        : null;
+      const reqPhase = String(this.requiredPhase || '').toLowerCase();
+      const phaseMatches = Boolean(
+        phaseInfo && reqPhase && (
+          String(phaseInfo.id || '').toLowerCase() === reqPhase ||
+          (reqPhase === 'night' && phaseInfo.isNight) ||
+          (reqPhase === 'forge' && phaseInfo.isForge) ||
+          (reqPhase === 'eclipse' && phaseInfo.isEclipse)
+        )
+      );
+      if (phaseMatches) {
+        return this._activateSolarSeal(stateManager, context);
+      }
+      return `Sello Solar dormido: espera a la fase "${this.requiredPhase || 'Noche'}" en una Fogata o golpéalo con ${this.requiredElement || 'tu Reliquia'}.`;
+    }
+
+    if (this.propType === 'ancient_mural') {
+      const worldId = (stateManager && stateManager.get('current_world')) || 'cave_exit_intro';
+      const isNew = !this.isActivated;
+      this.isActivated = true;
+      this.isConsumed = true;
+      if (isNew && context?.skillTreeManager) {
+        context.skillTreeManager.addEssence(this.essenceReward || 15);
+      }
+      if (context?.journalSystem && typeof context.journalSystem.unlockSketch === 'function') {
+        context.journalSystem.unlockSketch(
+          this.propId,
+          this.label || this.loreTitle || 'Mural Antiguo',
+          this.sketchKind || 'sun_seal',
+          this.loreText || 'Grabado geométrico de la antigua orden del Vínculo.',
+          worldId
+        );
+      }
+      if (context?.audioManager && typeof context.audioManager.playPageTurn === 'function') {
+        context.audioManager.playPageTurn();
+      }
+      return isNew
+        ? `Has copiado "${this.label || this.loreTitle || 'Mural Antiguo'}" en tu Diario [O] (+${this.essenceReward || 15} ✦ Esencia).`
+        : `${this.loreText || 'El boceto de este mural ya reposa en tu Diario [O].'}`;
+    }
+
     if (this.propType === 'root_totem') {
       if (attackElem === 'plantas' || attackElem === 'tierra' || attackElem === 'raices') {
-        if (!this.isActivated) {
-          this.isActivated = true;
-          this.flashTimer = 0.2;
+        this._activateMechanismWithPuzzleRules(context, worldId, cx, cy, () => {
           if (context && context.audioManager) context.audioManager.playAbility('plantas', false);
           if (context && context.vfxRenderer) {
             context.vfxRenderer.spawnImpact('earth_root', cx, cy, { radius: 38, duration: 0.4 });
           }
           if (context && context.skillTreeManager) context.skillTreeManager.addEssence(4);
-          if (context && context.progressionManager && worldId) {
-            context.progressionManager.registerLinkEvent(worldId, this.propId, context, { x: cx, y: cy });
-          }
-        }
+        });
       } else {
         this.flashTimer = 0.14;
         if (context && context.audioManager) context.audioManager.playHitImpact('shield_bounce');
@@ -675,11 +936,21 @@ export class InteractableProp extends Entity {
         this.health -= Math.max(amount * 2.5, 40);
         this.flashTimer = 0.16;
         if (this.health <= 0) {
-          this._destroyObstacle(context, '¡Muralla de basalto demolida con impacto cinético!', 4);
+          this._destroyObstacle(context, '¡Muralla de basalto demolida con impacto cinético!', 8);
         }
       } else {
         this.flashTimer = 0.14;
         if (context && context.audioManager) context.audioManager.playHitImpact('resisted', 'stone');
+        if (context && context.progressionManager && worldId) {
+          context.progressionManager.rememberLock(worldId, {
+            id: this.propId,
+            x: cx,
+            y: cy,
+            propType: this.propType,
+            element: 'Embestida',
+            label: this.label || 'Barrera de Basalto'
+          });
+        }
         if (context && context.state) {
           context.state.set('active_dialogue', {
             speaker: 'SANTI',
@@ -694,17 +965,12 @@ export class InteractableProp extends Entity {
     // Caso 6: Pilar Cinético (`kinetic_pillar`) — responde a Embestida / Cinética
     if (this.propType === 'kinetic_pillar') {
       if (attackElem === 'kinetic') {
-        if (!this.isActivated) {
-          this.isActivated = true;
-          this.flashTimer = 0.2;
+        this._activateMechanismWithPuzzleRules(context, worldId, cx, cy, () => {
           if (context && context.audioManager) context.audioManager.playAbility('kinetic', false);
           if (context && context.vfxRenderer) {
             context.vfxRenderer.spawnImpact('plasma_pulse', cx, cy, { radius: 40, duration: 0.36 });
           }
-          if (context && context.progressionManager && worldId) {
-            context.progressionManager.registerLinkEvent(worldId, this.propId, context, { x: cx, y: cy });
-          }
-        }
+        });
       } else {
         this.flashTimer = 0.14;
         if (context && context.audioManager) context.audioManager.playHitImpact('shield_bounce');
@@ -722,9 +988,7 @@ export class InteractableProp extends Entity {
     // Caso 7: Pilón Voltaico (`ether_pylon`) — responde a Éter Magnético
     if (this.propType === 'ether_pylon') {
       if (attackElem === 'eter' || attackElem === 'astral') {
-        if (!this.isActivated) {
-          this.isActivated = true;
-          this.flashTimer = 0.2;
+        this._activateMechanismWithPuzzleRules(context, worldId, cx, cy, () => {
           if (context && context.audioManager) context.audioManager.playAbility('eter', false);
           if (context && context.vfxRenderer) {
             context.vfxRenderer.spawnImpact('ether_arc', cx, cy, { radius: 42, duration: 0.36 });
@@ -733,10 +997,7 @@ export class InteractableProp extends Entity {
             this._addedLight = true;
             context.lightManager.addLight({ x: cx, y: cy, radius: 185, color: '#c084fc', intensity: 0.85, flickerSpeed: 2.1 });
           }
-          if (context && context.progressionManager && worldId) {
-            context.progressionManager.registerLinkEvent(worldId, this.propId, context, { x: cx, y: cy });
-          }
-        }
+        });
       } else {
         this.flashTimer = 0.14;
         if (context && context.audioManager) context.audioManager.playHitImpact('shield_bounce');
@@ -755,6 +1016,18 @@ export class InteractableProp extends Entity {
     if (this.propType === 'runic_gate') {
       this.flashTimer = 0.14;
       if (context && context.audioManager) context.audioManager.playHitImpact('shield_bounce');
+      if (context && context.progressionManager && worldId) {
+        const hintLow = (this.sealedHint || '').toLowerCase();
+        const lockElem = hintLow.includes('raí') ? 'Raíces' : hintLow.includes('embest') ? 'Embestida' : hintLow.includes('éter') ? 'Éter' : 'Fuego';
+        context.progressionManager.rememberLock(worldId, {
+          id: this.propId,
+          x: cx,
+          y: cy,
+          propType: this.propType,
+          element: lockElem,
+          label: this.label || 'Compuerta Sellada'
+        });
+      }
       if (context && context.state) {
         context.state.set('active_dialogue', {
           speaker: 'SELLO RÚNICO',
@@ -809,6 +1082,10 @@ export class InteractableProp extends Entity {
     this.tags = this.tags.filter(t => t !== 'solid' && t !== 'destructible_prop' && t !== 'interactable');
 
     if (context) {
+      if (context.progressionManager && context.state) {
+        const wId = context.state.get('current_world');
+        if (wId) context.progressionManager.clearRememberedLock(wId, this.propId);
+      }
       if (context.entityManager && typeof context.entityManager.unregisterSolid === 'function') {
         context.entityManager.unregisterSolid(this);
       }
@@ -1045,11 +1322,16 @@ export class InteractableProp extends Entity {
 
     if (this.propType === 'sanctuary_altar') {
       const isMobile = this._isMobileSession(context);
+      this.isActivated = true;
+      if (stateManager && context?.progressionManager?.registerLinkEvent) {
+        const wId = stateManager.get('current_world');
+        if (wId) context.progressionManager.registerLinkEvent(wId, this.propId, context, { x: this.pos.x + this.width * 0.5, y: this.pos.y + 40 });
+      }
       if (stateManager) {
         stateManager.set('intro_stage', Math.max(4, stateManager.get('intro_stage') || 0));
         stateManager.set(
           'level_objective',
-          formatControlPrompts('Santuario Armonizado • Mejora talentos [U] o desafía al Guardián de la región', isMobile)
+          formatControlPrompts('Santuario Armonizado • Mejora talentos [U], Viaja Rápido [M] o desafía al Guardián', isMobile)
         );
         if (player) {
           player.spawnX = Math.round(player.pos.x);
@@ -1078,9 +1360,12 @@ export class InteractableProp extends Entity {
             player.spawnY = Math.round(player.pos.y);
           }
           if (stateManager) {
-            stateManager.set('level_objective', 'Supera las Oleadas del Santuario Ancestral');
+            stateManager.set('level_objective', 'Supera las 3 Oleadas de la Prueba Regional');
           }
-          context.waveManager.startHorde(context);
+          context.waveManager.startHorde(context, {
+            totemId: this.propId,
+            origin: { x: this.pos.x + this.width * 0.5, y: this.pos.y + this.height * 0.5 }
+          });
           return null;
         } else if (context.waveManager.state === 'INTERMISSION') {
           context.waveManager.timer = 0.05;
@@ -1091,59 +1376,80 @@ export class InteractableProp extends Entity {
     }
 
     if (this.propType === 'broken_statue') {
-      let bonusText = '';
+      const worldId = (stateManager && stateManager.get('current_world')) || this.biomeTint || 'cave_exit_intro';
+      const vow = getVowForWorld(worldId);
+      const prog = context?.progressionManager || null;
       if (!this.isConsumed) {
         this.isConsumed = true;
-        const reward = this.essenceReward > 0 ? this.essenceReward : 7;
+        this.isActivated = true;
+        const reward = this.essenceReward > 0 ? this.essenceReward : (vow?.essenceReward || 25);
         if (context && context.skillTreeManager) {
           context.skillTreeManager.addEssence(reward);
+        }
+        if (prog && vow) {
+          prog.unlockVow(vow.id, true);
+        }
+        if (context && context.vfxRenderer) {
+          context.vfxRenderer.spawnImpact('parry_spark', this.pos.x + this.width * 0.5, this.pos.y + 32, { radius: 42, duration: 0.45 });
         }
         if (context && context.audioManager && typeof context.audioManager.playRunicResonance === 'function') {
           context.audioManager.playRunicResonance();
         }
-        bonusText = ` (+${reward} Esencia Antigua recogida)`;
+        const lore = this.loreText || 'Los bloques antiguos se reensamblan alrededor de tu Reliquia.';
+        return `${lore} ¡Consagrado ${vow.name}: ${vow.description} (+${reward} ✦)!`;
       }
-      const lore = this.loreText || 'Los antiguos Centinelas de la Reliquia cayeron protegiendo los 4 Portales del Mundo.';
-      return `${lore}${bonusText}`;
+      // Re-interactuar permite alternar al Voto consagrado en esta estatua
+      if (prog && vow) {
+        const unlockedList = Array.from(prog.unlockedVows || []);
+        if (prog.activeVowId !== vow.id) {
+          prog.setActiveVow(vow.id);
+          return `Voto activo cambiado a ${vow.name}: ${vow.description}`;
+        }
+        if (unlockedList.length > 1) {
+          const nextId = unlockedList[(unlockedList.indexOf(vow.id) + 1) % unlockedList.length];
+          prog.setActiveVow(nextId);
+          const nextVow = SENTINEL_VOWS[nextId];
+          return `Voto rotado a ${nextVow?.name || nextId}: ${nextVow?.description || ''}`;
+        }
+      }
+      return `${vow.name} activo: ${vow.description}`;
     }
 
     if (this.propType === 'rusted_greatsword') {
-      let bonusText = '';
-      if (!this.isConsumed) {
-        this.isConsumed = true;
-        const reward = this.essenceReward > 0 ? this.essenceReward : 7;
-        if (context && context.skillTreeManager) {
-          context.skillTreeManager.addEssence(reward);
-        }
-        if (player) {
-          const maxE = player.max_energy || player.maxEnergy || 100;
-          player.energy = Math.min(maxE, player.energy + 30);
-        }
-        bonusText = ` (+${reward} Esencia y +30 Energía recuperada)`;
+      const worldId = (stateManager && stateManager.get('current_world')) || this.biomeTint || 'cave_exit_intro';
+      if (this.isConsumed) {
+        return 'El Eco del Campeón caído ya descansó en paz tras tu duelo de acero.';
       }
-      const lore = this.loreText || 'Un espadón oxidado aún tibio por el fuego de una batalla olvidada.';
-      return `${lore}${bonusText}`;
-    }
-
-    if (this.propType === 'runic_obelisk') {
-      this.isActivated = true;
+      if (this._echoActive) {
+        return '¡El Eco del Campeón ya te desafía junto al memorial! Derrótalo en combate.';
+      }
+      this._echoActive = true;
+      if (player) {
+        const maxE = player.max_energy || player.maxEnergy || 100;
+        player.energy = Math.min(maxE, player.energy + 30);
+      }
       if (context && context.audioManager && typeof context.audioManager.playRunicResonance === 'function') {
         context.audioManager.playRunicResonance();
       }
-      if (!this.isConsumed) {
-        this.isConsumed = true;
-        const reward = this.essenceReward > 0 ? this.essenceReward : 10;
-        if (context && context.skillTreeManager) {
-          context.skillTreeManager.addEssence(reward);
-        }
-        if (player) {
-          const maxE = player.max_energy || player.maxEnergy || 100;
-          player.health = Math.min(player.max_health, player.health + 1);
-          player.energy = Math.min(maxE, player.energy + 45);
-        }
-        return `${this.loreText || 'Las runas del obelisco responden al Guantelete Elemental.'} (+1 Corazón, +45 Energía, +${reward} Esencia)`;
+      if (context && context.entityManager && typeof Enemy.spawnEchoChampionForWorld === 'function') {
+        Enemy.spawnEchoChampionForWorld(worldId, this.pos.x + this.width * 0.5, this.pos.y + this.height * 0.5, context, this);
+        return null;
       }
-      return this.loreText || 'El obelisco resuena en armonía con tu Guantelete.';
+      // Respaldo limpio en pruebas sin context completo
+      this.isConsumed = true;
+      this.isActivated = true;
+      const reward = this.essenceReward > 0 ? this.essenceReward : 45;
+      if (context && context.skillTreeManager) {
+        context.skillTreeManager.addEssence(reward);
+        if (typeof context.skillTreeManager.addMasterySeals === 'function') {
+          context.skillTreeManager.addMasterySeals(1);
+        }
+      }
+      return `${this.loreText || 'El Eco de la hoja antigua reconoce tu temple.'} (+${reward} ✦ + 1 Sello de Maestría)`;
+    }
+
+    if (this.propType === 'runic_obelisk') {
+      return this._harmonizeObelisk(stateManager, context);
     }
 
     if (this.propType === 'weapon_shrine') {
@@ -1222,6 +1528,28 @@ export class InteractableProp extends Entity {
               x: this.pos.x + this.width * 0.5,
               y: this.pos.y + 40
             });
+            // Evaluar si ya están sincronizadas las 3 Atalayas del mundo (Bono de Cartógrafo Regional)
+            if (context.entityManager && typeof context.progressionManager.markCartographyCompleted === 'function') {
+              const allProps = context.entityManager.getByTag('prop');
+              let totalT = 0;
+              let activeT = 0;
+              for (let i = 0; i < allProps.length; i++) {
+                if (allProps[i]?.propType === 'watchtower') {
+                  totalT++;
+                  if (allProps[i].isActivated || context.progressionManager.areRequirementsMet(wId, [allProps[i].propId])) activeT++;
+                }
+              }
+              if (totalT >= 3 && activeT >= totalT && context.progressionManager.markCartographyCompleted(wId)) {
+                if (context.skillTreeManager) context.skillTreeManager.addEssence(25);
+                if (context.minimapRenderer && typeof context.minimapRenderer.revealAroundWorldPos === 'function') {
+                  context.minimapRenderer.revealAroundWorldPos(
+                    context.minimapRenderer.cols * 16,
+                    context.minimapRenderer.rows * 16,
+                    context.minimapRenderer.cols
+                  );
+                }
+              }
+            }
           }
         }
         if (context && context.audioManager) {
@@ -1253,6 +1581,82 @@ export class InteractableProp extends Entity {
       return formatControlPrompts('Atalaya sincronizada: abre el Mapa Regional Completo con [M] o tocando el Minimapa.', isMobile);
     }
 
+    if (this.propType === 'campfire_clock') {
+      const nextPhase = context?.worldClock && typeof context.worldClock.advanceToNextPhase === 'function'
+        ? context.worldClock.advanceToNextPhase()
+        : null;
+      const pl = player || context?.player;
+      if (pl && typeof pl.heal === 'function') {
+        pl.heal(1);
+      } else if (pl && pl.health < pl.max_health) {
+        pl.health = Math.min(pl.max_health, pl.health + 1);
+      }
+      if (context?.audioManager && typeof context.audioManager.playHeal === 'function') {
+        context.audioManager.playHeal();
+      }
+      if (context?.vfxRenderer) {
+        context.vfxRenderer.spawnImpact('fire_burst', this.pos.x + 24, this.pos.y + 20, { radius: 28, duration: 0.36 });
+      }
+      const worldId = (stateManager && stateManager.get('current_world')) || 'cave_exit_intro';
+      const phaseLabel = nextPhase?.label || 'Nueva Fase';
+      if (context?.journalSystem && typeof context.journalSystem.addChronicle === 'function') {
+        context.journalSystem.addChronicle(
+          `campfire_${worldId}`,
+          `Descanso en ${this.label || 'Fogata de Campamento'}`,
+          `El cielo cambió a ${phaseLabel}. El calor de la fogata templó mis heridas y despejó el rumbo.`,
+          worldId
+        );
+      }
+      return `Descansaste junto a la fogata (+1 ♥). El ciclo del mundo avanza a: ${phaseLabel}.`;
+    }
+
+    if (this.propType === 'solar_seal') {
+      if (this.isActivated) {
+        return `${this.label || 'Sello Solar'} ya irradia en armonía con el cielo.`;
+      }
+      const phaseInfo = context?.worldClock && typeof context.worldClock.getPhaseInfo === 'function'
+        ? context.worldClock.getPhaseInfo()
+        : null;
+      const reqPhase = String(this.requiredPhase || '').toLowerCase();
+      const phaseMatches = Boolean(
+        phaseInfo && reqPhase && (
+          String(phaseInfo.id || '').toLowerCase() === reqPhase ||
+          (reqPhase === 'night' && phaseInfo.isNight) ||
+          (reqPhase === 'forge' && phaseInfo.isForge) ||
+          (reqPhase === 'eclipse' && phaseInfo.isEclipse)
+        )
+      );
+      if (phaseMatches) {
+        return this._activateSolarSeal(stateManager, context);
+      }
+      return `Sello Solar dormido: espera a la fase "${this.requiredPhase || 'Noche'}" en una Fogata o golpéalo con ${this.requiredElement || 'tu Reliquia'}.`;
+    }
+
+    if (this.propType === 'ancient_mural') {
+      const worldId = (stateManager && stateManager.get('current_world')) || 'cave_exit_intro';
+      const isNew = !this.isActivated;
+      this.isActivated = true;
+      this.isConsumed = true;
+      if (isNew && context?.skillTreeManager) {
+        context.skillTreeManager.addEssence(this.essenceReward || 15);
+      }
+      if (context?.journalSystem && typeof context.journalSystem.unlockSketch === 'function') {
+        context.journalSystem.unlockSketch(
+          this.propId,
+          this.label || this.loreTitle || 'Mural Antiguo',
+          this.sketchKind || 'sun_seal',
+          this.loreText || 'Grabado geométrico de la antigua orden del Vínculo.',
+          worldId
+        );
+      }
+      if (context?.audioManager && typeof context.audioManager.playPageTurn === 'function') {
+        context.audioManager.playPageTurn();
+      }
+      return isNew
+        ? `Has copiado "${this.label || this.loreTitle || 'Mural Antiguo'}" en tu Diario [O] (+${this.essenceReward || 15} ✦ Esencia).`
+        : `${this.loreText || 'El boceto de este mural ya reposa en tu Diario [O].'}`;
+    }
+
     if (this.propType === 'root_totem') {
       return this.isActivated
         ? 'El tótem silvestre resuena con tus raíces.'
@@ -1269,6 +1673,19 @@ export class InteractableProp extends Entity {
         : 'Pilón apagado: energízalo con Éter Magnético [Clic Der / K] para completar el circuito.';
     }
     if (this.propType === 'runic_gate') {
+      const worldId = stateManager ? stateManager.get('current_world') : null;
+      if (worldId && context?.progressionManager) {
+        const hintLow = (this.sealedHint || '').toLowerCase();
+        const lockElem = hintLow.includes('raí') ? 'Raíces' : hintLow.includes('embest') ? 'Embestida' : hintLow.includes('éter') ? 'Éter' : 'Fuego';
+        context.progressionManager.rememberLock(worldId, {
+          id: this.propId,
+          x: this.pos.x + this.width * 0.5,
+          y: this.pos.y + this.height * 0.5,
+          propType: this.propType,
+          element: lockElem,
+          label: this.label || 'Compuerta Sellada'
+        });
+      }
       return this.sealedHint || 'Esta compuerta rúnica está sellada por mecanismos de la zona.';
     }
 
@@ -1332,6 +1749,124 @@ export class InteractableProp extends Entity {
     }
 
     return null;
+  }
+
+  /**
+   * Activa un mecanismo (`elemental_brazier`, `root_totem`, `kinetic_pillar`, `ether_pylon`)
+   * respetando las reglas de 2ª generación (`timedGroup`, `sequenceGroup`) y disparando `registerLinkEvent`.
+   * @private
+   */
+  _activateMechanismWithPuzzleRules(context, worldId, cx, cy, onVisualActivate) {
+    if (this.isActivated) return;
+
+    // Validar orden secuencial si el mecanismo pertenece a un `sequenceGroup`
+    if (this.sequenceGroup && this.sequenceOrder > 1 && context?.entityManager) {
+      const props = context.entityManager.getByTag('prop');
+      const prevNotReady = props.some(
+        (p) => p !== this && p.sequenceGroup === this.sequenceGroup && p.sequenceOrder < this.sequenceOrder && !p.isActivated
+      );
+      if (prevNotReady) {
+        // Reiniciar el grupo secuencial sin castigo injusto
+        for (let i = 0; i < props.length; i++) {
+          if (props[i].sequenceGroup === this.sequenceGroup) {
+            props[i].isActivated = false;
+            if (worldId && context?.progressionManager?.resolvedLinks) {
+              context.progressionManager.resolvedLinks.delete(`${worldId}:${props[i].propId}`);
+            }
+          }
+        }
+        if (context.audioManager) context.audioManager.playHitImpact('resisted');
+        if (context.state) {
+          context.state.set('active_dialogue', {
+            speaker: 'SECUENCIA RÚNICA',
+            text: `Orden incorrecto: activa las runas en secuencia I → II → III.`,
+            timer: 3.0
+          });
+        }
+        return;
+      }
+    }
+
+    this.isActivated = true;
+    this.flashTimer = 0.2;
+    if (this.timedGroup) {
+      this._decayTimer = this.decaySec;
+    }
+    if (typeof onVisualActivate === 'function') onVisualActivate();
+
+    // Si pertenece a un grupo temporal y todos los miembros están activos, sellar solución permanente
+    if (this.timedGroup && context?.entityManager && worldId && context?.progressionManager?.resolvedLinks) {
+      const mates = context.entityManager.getByTag('prop').filter((p) => p.timedGroup === this.timedGroup);
+      if (mates.length > 0 && mates.every((m) => m.isActivated)) {
+        context.progressionManager.resolvedLinks.add(`${worldId}:${this.timedGroup}_solved`);
+      }
+    }
+
+    if (context && context.progressionManager && worldId) {
+      context.progressionManager.registerLinkEvent(worldId, this.propId, context, { x: cx, y: cy });
+    }
+  }
+
+  /**
+   * Armoniza activamente un Obelisco Rúnico (requiere despejar hostiles cercanos si se pulsa [E],
+   * o golpear con el elemento inscrito), progresa la Triangulación 3/3 y guía al siguiente obelisco.
+   * @private
+   */
+  _harmonizeObelisk(stateManager, context = null) {
+    const player = (context && context.player) || (stateManager ? stateManager.get('player') : null);
+    const cx = this.pos.x + this.width * 0.5;
+    const cy = this.pos.y + this.height * 0.5;
+
+    if (!this.isConsumed && context?.entityManager) {
+      const enemies = context.entityManager.getByTag('enemy');
+      const blockedByHostile = enemies.some((e) => !e.isDead && e.health > 0 && ((e.pos.x + e.width * 0.5 - cx) ** 2 + (e.pos.y + e.height * 0.5 - cy) ** 2) <= 116 * 116);
+      if (blockedByHostile) {
+        if (context.audioManager) context.audioManager.playHitImpact('resisted');
+        return 'Energía interferida por enemigos cercanos: despeja el entorno antes de armonizar el obelisco.';
+      }
+    }
+
+    this.isActivated = true;
+    if (context && context.audioManager && typeof context.audioManager.playRunicResonance === 'function') {
+      context.audioManager.playRunicResonance();
+    }
+    if (context && context.vfxRenderer) {
+      context.vfxRenderer.spawnImpact('parry_spark', cx, cy - 10, { radius: 42, duration: 0.45 });
+    }
+
+    if (!this.isConsumed) {
+      this.isConsumed = true;
+      const reward = this.essenceReward > 0 ? this.essenceReward : 20;
+      if (context && context.skillTreeManager) {
+        context.skillTreeManager.addEssence(reward);
+      }
+      if (player) {
+        const maxE = player.max_energy || player.maxEnergy || 100;
+        player.health = Math.min(player.max_health, player.health + 1);
+        player.energy = Math.min(maxE, player.energy + 50);
+      }
+
+      const worldId = stateManager ? stateManager.get('current_world') : null;
+      if (worldId && context?.progressionManager && typeof context.progressionManager.registerObelisk === 'function') {
+        const tri = context.progressionManager.registerObelisk(worldId, this.propId);
+        // Proyectar haz hacia el siguiente obelisco pendiente del mundo
+        if (!tri.justCompletedTriangulation && context.entityManager && context.vfxRenderer?.spawnLogicBeam) {
+          const nextOb = context.entityManager.getByTag('prop').find((p) => p !== this && p.propType === 'runic_obelisk' && !p.isConsumed);
+          if (nextOb) {
+            context.vfxRenderer.spawnLogicBeam(cx, cy, nextOb.pos.x + nextOb.width * 0.5, nextOb.pos.y + nextOb.height * 0.5, this.runeColor);
+          }
+        }
+        if (tri.justCompletedTriangulation && tri.bonus) {
+          if (context.skillTreeManager && tri.bonus.bonusEssence > 0) {
+            context.skillTreeManager.addEssence(tri.bonus.bonusEssence);
+          }
+          return `¡TRIANGULACIÓN ${tri.count}/${tri.required} COMPLETADA (${tri.bonus.title})! ${tri.bonus.summary} (+${reward + (tri.bonus.bonusEssence || 0)} ✦)`;
+        }
+        return `${this.loreText || 'Obelisco armonizado.'} (Triangulación ${tri.count}/${tri.required} · +1 ♥, +50 Energía, +${reward} ✦)`;
+      }
+      return `${this.loreText || 'Las runas del obelisco responden al Guantelete Elemental.'} (+1 Corazón, +50 Energía, +${reward} Esencia)`;
+    }
+    return this.loreText || 'El obelisco resuena en armonía con tu Guantelete.';
   }
 
   /**
@@ -1440,6 +1975,18 @@ export class InteractableProp extends Entity {
       if (!this.isConsumed) {
         CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getStarterSwordBladeSprite(), true);
       }
+    } else if (t === 'campfire_clock') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getCampfireSprite(true), true);
+    } else if (t === 'solar_seal') {
+      const curAct = Boolean(this.isActivated);
+      const col = this.runeColor || '#D4A349';
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getSolarSealSprite(curAct, col), true);
+      if (!curAct) CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getSolarSealSprite(true, col), false);
+    } else if (t === 'ancient_mural') {
+      const curAct = Boolean(this.isActivated);
+      const col = this.runeColor || '#D4A349';
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getAncientMuralSprite(curAct, col), true);
+      if (!curAct) CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getAncientMuralSprite(true, col), false);
     }
   }
 
@@ -1595,6 +2142,19 @@ export class InteractableProp extends Entity {
       this._drawSanctuaryAltar(ctx, x, y);
     } else if (this.propType === 'horde_totem') {
       this._drawHordeTotem(ctx, x, y);
+    } else if (this.propType === 'campfire_clock') {
+      const spr = CelSpriteAtlas.getCampfireSprite(true);
+      if (spr) ctx.drawImage(spr, x, y);
+      // Chispa suave procedural
+      const f = Math.sin(this.animClock * 6) > 0 ? 1 : 0;
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(x + 22 + f, y + 8 - f, 2, 2);
+    } else if (this.propType === 'solar_seal') {
+      const spr = CelSpriteAtlas.getSolarSealSprite(this.isActivated, this.runeColor || '#D4A349');
+      if (spr) ctx.drawImage(spr, x, y);
+    } else if (this.propType === 'ancient_mural') {
+      const spr = CelSpriteAtlas.getAncientMuralSprite(this.isActivated, this.runeColor || '#D4A349');
+      if (spr) ctx.drawImage(spr, x, y);
     } else if (this.propType === 'custom_env_prop') {
       const customImg = CelSpriteAtlas.getCustomTextureImage(this.textureUrl);
       if (customImg) {
@@ -1754,6 +2314,52 @@ export class InteractableProp extends Entity {
   }
 
   /**
+   * Activa un Sello Solar (`solar_seal`), entrega Esencia, registra la entrada de Diario
+   * y dispara un SeamlessBeat o evento de enlace si está configurado.
+   * @private
+   */
+  _activateSolarSeal(stateManager, context = null) {
+    if (this.isActivated) return null;
+    this.isActivated = true;
+    this.isConsumed = true;
+    const reward = this.essenceReward || 24;
+    if (context?.skillTreeManager) {
+      context.skillTreeManager.addEssence(reward);
+    }
+    const worldId = (stateManager && stateManager.get('current_world')) || 'cave_exit_intro';
+    if (context?.journalSystem && typeof context.journalSystem.addChronicle === 'function') {
+      context.journalSystem.addChronicle(
+        `solar_seal_${this.propId}`,
+        `Resonancia: ${this.label || 'Sello Solar'}`,
+        `Al alinear el ${this.label || 'Sello Solar'} con la energía correcta, la piedra respondió con un destello ancestral.`,
+        worldId
+      );
+    }
+    if (this.linkTarget && context?.progressionManager) {
+      context.progressionManager.registerLinkEvent(worldId, this.linkTarget, context, {
+        x: this.pos.x + this.width * 0.5,
+        y: this.pos.y + this.height * 0.5
+      });
+    }
+    if (context?.cinematicDirector && typeof context.cinematicDirector.triggerSeamlessBeat === 'function') {
+      context.cinematicDirector.triggerSeamlessBeat(
+        this.pos.x + this.width * 0.5,
+        this.pos.y + this.height * 0.5,
+        1.5,
+        this.label || 'Sello Solar',
+        context
+      );
+    }
+    if (context?.audioManager && typeof context.audioManager.playRunicResonance === 'function') {
+      context.audioManager.playRunicResonance();
+    }
+    if (context?.vfxRenderer) {
+      context.vfxRenderer.spawnImpact('parry_spark', this.pos.x + this.width * 0.5, this.pos.y + 24, { radius: 38, duration: 0.42 });
+    }
+    return `¡${this.label || 'Sello Solar'} despertado! (+${reward} ✦ Esencia).`;
+  }
+
+  /**
    * Dibuja una insignia flotante limpia indicando "[E]" en PC o "USAR" en móvil.
    * @private
    */
@@ -1774,13 +2380,21 @@ export class InteractableProp extends Entity {
     else if (this.propType === 'root_totem') action = 'TÓTEM';
     else if (this.propType === 'kinetic_pillar') action = 'PILAR';
     else if (this.propType === 'ether_pylon') action = 'PILÓN';
+    else if (this.propType === 'campfire_clock') action = 'DESCANSAR';
+    else if (this.propType === 'solar_seal') action = this.isActivated ? 'SELLADO ✓' : 'SELLO';
+    else if (this.propType === 'ancient_mural') action = 'EXAMINAR';
     else if (this.propType === 'world_portal') action = this._isPortalSealed ? 'SELLADO 🔒' : this.worldLabel.toUpperCase();
     const label = `${prefix} ${action}`;
+    const by = Math.round(topY - 17 + Math.sin(this.animClock * 1.6) * 2);
+    const badgeSpr = CelSpriteAtlas.getBadgeSprite(label, '#facc15', '#fef08a');
+    if (badgeSpr) {
+      ctx.drawImage(badgeSpr, Math.round(cx - badgeSpr.width * 0.5), by);
+      return;
+    }
     ctx.save();
     ctx.font = '800 9px Outfit, sans-serif';
     const w = Math.max(48, ctx.measureText(label).width + 14);
     const bx = Math.round(cx - w / 2);
-    const by = Math.round(topY - 16 + Math.sin(this.animClock * 1.6) * 2);
 
     ctx.fillStyle = 'rgba(11, 16, 29, 0.92)';
     ctx.strokeStyle = '#facc15';

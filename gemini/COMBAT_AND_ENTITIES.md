@@ -142,4 +142,24 @@ Cualquier ataque (físico, mágico, proyectil o trampa) se registra llamando a:
      * **Cinética + Éter (`triggerMagneticAccelerator`):** Acelerador Magnético sobre enemigos sobrecargados.
      * **Éter + Raíces (`triggerBioElectricStorm`):** Tormenta Bioeléctrica sobre enemigos enredados.
 
+---
+
+## 6. Monumentos 2.0, Campeones de Eco, Pruebas de Bioma y Equilibrio v5.0
+
+1. **Votos de Centinela (`broken_statue` + [`monumentVows.js`](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/src/data/monumentVows.js))**: Cada mundo consagra un Pacto pasivo único (`vow_dawn`, `vow_mycelium`, `vow_crucible`, `vow_zenith`) intercambiable sin coste al re-examinar estatuas.
+2. **Campeones de Eco (`rusted_greatsword`)**: Duelos 1v1 curados (`Enemy.spawnEchoChampionForWorld`) que recompensan `+1` **Sello de Maestría** (`reqMasterySeal: 1` en Tier 3).
+3. **Triangulación 3/3 (`runic_obelisk`)**: Los 4 mundos contienen exactamente `3` obeliscos rúnicos (`OBELISK_TRIANGULATION`) cuya activación proyecta haces guía y desbloquea bonos permanentes de región al completar `3/3`.
+4. **Pruebas de Bioma 2.0 (`WaveManager.js` + [`biomeTrials.js`](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/src/data/biomeTrials.js))**: Reemplazan hordas genéricas por 3 oleadas temáticas evaluadas por tiempo e impactos (`Oro`, `Plata`, `Bronce`), Sello de Maestría en el primer Oro y factor `0.15x` en reintentos.
+5. **Puzles de 2da Generación y Ventilas (`InteractableProp.js`)**: Interruptores soportan `timedGroup`/`decaySec`, `sequenceGroup`/`sequenceOrder` y `requiredSynergy`; `hazard_vent` daña enemigos durante la erupción y reacciona bidireccionalmente a Fuego, Raíces, Cinética y Éter.
+6. **Techos de Daño y Mitigación (`Player.js` + `CombatManager.js`)**: Ventana de parry acotada (`<= 0.30 s`), multiplicador de coste energético (`>= 0.65`), suelo de mitigación en bloqueo (`>= 40%`), suma aditiva con rendimientos decrecientes encima de `+75%` y techo del `22%` de vida máxima por impacto contra Guardianes Regionales.
+
+---
+
+## 7. Directrices Tácticas Zero-GC (`CombatDirectives.js`) y Vida Ambiental
+
+* **Estilos Combinables (`AI_STYLES`):** Cada arquetipo resuelve un estilo (`Predator`, `Phalanx`, `Skirmisher`, `Zealot`) con evaluación periódica Zero-GC (`0.25 s`) dependiente de la fase de `WorldClock`, elevación 2.5D y salud restante.
+* **Alerta Física de Escuadrón (`broadcastSquadAlert`):** Al detectar a Santi por primera vez, el enemigo propaga la alerta en radio físico usando `SpatialGrid`, registra el encuentro en `JournalSystem.recordEnemy()` y activa las consultas del Bestiario Vivo.
+* **Ventaja de Altura (`CombatManager.handleHit()`):** Atacar desde una elevación mayor (`attElev > defElev`) otorga `+15%` de bonificación táctica.
+* **NPCs Reactivos (`NPC.js`):** Portan farol cálido diegético durante fases nocturnas, de eclipse o fragua (`WorldClock`) y añaden prefijos contextuales ante salud crítica, fase nocturna o jefe regional derrotado.
+
 

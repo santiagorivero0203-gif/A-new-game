@@ -193,7 +193,73 @@ export class Tilemap {
       this.generateLayout();
     }
 
+    this._buildElevationGrid(levelData.elevationZones);
     this.build(resourceManager);
+  }
+
+  /**
+   * Construye la capa discreta de altura 2.5D (`0=foso/agua, 1=base, 2-3=mesetas/puentes`).
+   * @param {Array<{x1: number, y1: number, x2: number, y2: number, level: number}>} [elevationZones]
+   * @private
+   */
+  _buildElevationGrid(elevationZones = null) {
+    const total = this.cols * this.rows;
+    this.elevationGrid = new Uint8Array(total);
+    for (let r = 0; r < this.rows; r++) {
+      const row = this.grid[r];
+      const base = r * this.cols;
+      for (let c = 0; c < this.cols; c++) {
+        const t = row ? row[c] : 0;
+        this.elevationGrid[base + c] = t === 3 ? 0 : (t === 2 || t === 4) ? 2 : 1;
+      }
+    }
+    if (Array.isArray(elevationZones) && elevationZones.length > 0) {
+      const ts = this.tileSize || 32;
+      for (let i = 0; i < elevationZones.length; i++) {
+        const z = elevationZones[i];
+        if (!z) continue;
+        const lvl = Math.max(0, Math.min(3, Math.round(z.level ?? 2)));
+        const zx1 = z.x1 ?? z.x ?? 0;
+        const zy1 = z.y1 ?? z.y ?? 0;
+        const zx2 = z.x2 ?? (zx1 + (z.width || 0));
+        const zy2 = z.y2 ?? (zy1 + (z.height || 0));
+        const c0 = Math.max(0, Math.floor(zx1 / ts));
+        const c1 = Math.min(this.cols - 1, Math.floor(zx2 / ts));
+        const r0 = Math.max(0, Math.floor(zy1 / ts));
+        const r1 = Math.min(this.rows - 1, Math.floor(zy2 / ts));
+        for (let r = r0; r <= r1; r++) {
+          const base = r * this.cols;
+          for (let c = c0; c <= c1; c++) {
+            const t = this.grid[r]?.[c];
+            if (t !== 3) this.elevationGrid[base + c] = lvl;
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * Obtiene la altura discreta (`0..3`) de una celda en O(1).
+   * @param {number} col
+   * @param {number} row
+   * @returns {number}
+   */
+  getElevation(col, row) {
+    if (!this.elevationGrid || row < 0 || row >= this.rows || col < 0 || col >= this.cols) {
+      return 1;
+    }
+    return this.elevationGrid[row * this.cols + col];
+  }
+
+  /**
+   * Obtiene la altura discreta (`0..3`) bajo unas coordenadas del mundo en O(1).
+   * @param {number} wx
+   * @param {number} wy
+   * @returns {number}
+   */
+  getElevationAtWorld(wx, wy) {
+    const ts = this.tileSize || 32;
+    return this.getElevation(Math.floor(wx / ts), Math.floor(wy / ts));
   }
 
   /**
@@ -1110,6 +1176,32 @@ export class Tilemap {
       originX,
       originY
     );
+
+    // Pasada 4: Bordes sutiles de relieve en terrazas transitables con elevación >= 2
+    if (this.elevationGrid) {
+      for (let y = startRow; y < endRow; y++) {
+        const py = y * ts - originY;
+        for (let x = startCol; x < endCol; x++) {
+          const tileId = this.grid[y][x];
+          if (tileId === 2 || tileId === 3) continue;
+          const elev = this.getElevation(x, y);
+          if (elev < 2) continue;
+          const px = x * ts - originX;
+          if (this.getElevation(x, y - 1) < elev) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+            ctx.fillRect(px, py, ts, 2);
+          }
+          if (this.getElevation(x - 1, y) < elev) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.11)';
+            ctx.fillRect(px, py, 2, ts);
+          }
+          if (this.getElevation(x, y + 1) < elev) {
+            ctx.fillStyle = 'rgba(11, 16, 29, 0.28)';
+            ctx.fillRect(px, py + ts - 3, ts, 3);
+          }
+        }
+      }
+    }
 
     this._chunkCache.set(key, canvas);
     while (this._chunkCache.size > this.maxCachedChunks) {

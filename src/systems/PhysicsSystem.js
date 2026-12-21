@@ -220,6 +220,8 @@ export class PhysicsSystem {
     for (let i = 0; i < solids.length; i++) {
       const solid = solids[i];
       if (!solid || solid === entity || solid.isDead || !solid.hasTag('solid')) continue;
+      // Enemigos ya aplican separación suave en Enemy.update(); evitar bloqueo mutuo rígido que dispara depenetraciones
+      if (entity._isEnemy && solid._isEnemy) continue;
       if (
         solid.pos.x + solid.width < minSweepX ||
         solid.pos.x > maxSweepX ||
@@ -285,7 +287,7 @@ export class PhysicsSystem {
 
       const startCol = Math.floor((curX + 16) / ts);
       const startRow = Math.floor((curY + 24) / ts);
-      const maxRing = Math.max(this.tilemap.cols || 58, this.tilemap.rows || 40);
+      const maxRing = Math.min(10, Math.max(this.tilemap.cols || 58, this.tilemap.rows || 40));
       for (let ring = 1; ring <= maxRing; ring++) {
         for (let dr = -ring; dr <= ring; dr++) {
           for (let dc = -ring; dc <= ring; dc++) {

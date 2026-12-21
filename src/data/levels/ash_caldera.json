@@ -468,6 +468,95 @@
       "hazardRadius": 42,
       "phaseOffset": 0.5,
       "label": "Respiradero del Foso"
+    },
+    {
+      "id": "m3_obelisk_north",
+      "propType": "runic_obelisk",
+      "x": 1160,
+      "y": 288,
+      "runeColor": "#FB923C",
+      "label": "Obelisco del Paso Norte",
+      "essenceReward": 26,
+      "loreText": "Monolito volcánico alineado con la Forja y el Cráter Sur."
+    },
+    {
+      "id": "m3_shrine_obsidian_aegis",
+      "propType": "weapon_shrine",
+      "x": 904,
+      "y": 1376,
+      "isBacktrackSecret": true,
+      "optional": true,
+      "grantsShield": "obsidian_aegis",
+      "label": "Relicario de la Égida Obsidiana",
+      "loreText": "Escudo pesado templado en la caldera para parries implacables."
+    },
+    {
+      "id": "m3_brazier_timed_1",
+      "propType": "elemental_brazier",
+      "x": 1096,
+      "y": 480,
+      "isBacktrackSecret": true,
+      "optional": true,
+      "timedGroup": "m3_ember_resonance",
+      "decaySec": 12,
+      "label": "Brasero de Resonancia I",
+      "loreText": "Enciende ambos braseros de la Forja antes de que se enfríen."
+    },
+    {
+      "id": "m3_brazier_timed_2",
+      "propType": "elemental_brazier",
+      "x": 1096,
+      "y": 736,
+      "isBacktrackSecret": true,
+      "optional": true,
+      "timedGroup": "m3_ember_resonance",
+      "decaySec": 12,
+      "label": "Brasero de Resonancia II",
+      "loreText": "Segundo brasero del circuito térmico antiguo."
+    },
+    {
+      "id": "m3_vault_pylon",
+      "propType": "ether_pylon",
+      "x": 1608,
+      "y": 736,
+      "isBacktrackSecret": true,
+      "optional": true,
+      "runeColor": "#A855F7",
+      "label": "Pilón Etéreo de la Caldera",
+      "essenceReward": 28,
+      "loreText": "Canaliza Éter sobre este pilón al regresar desde la Ciudadela."
+    },
+    {
+      "id": "m3_campfire",
+      "propType": "campfire_clock",
+      "x": 3232,
+      "y": 512,
+      "label": "Brasero de la Caldera",
+      "optional": true
+    },
+    {
+      "id": "m3_mural",
+      "propType": "ancient_mural",
+      "x": 1664,
+      "y": 576,
+      "label": "Mural de la Forja de Vortigern",
+      "sketchKind": "forge_crown",
+      "loreText": "Muestra la corona de hierro fundida sobre el yunque donde se selló el tercer fragmento.",
+      "essenceReward": 15,
+      "runeColor": "#fb923c",
+      "optional": true
+    },
+    {
+      "id": "m3_solar_seal",
+      "propType": "solar_seal",
+      "x": 1600,
+      "y": 320,
+      "label": "Sello de la Fragua",
+      "requiredPhase": "forge",
+      "requiredElement": "kinetic",
+      "runeColor": "#fb923c",
+      "essenceReward": 24,
+      "optional": true
     }
   ],
   "entities": [
@@ -734,7 +823,14 @@
       "dialogueLines": [
         "Las atalayas de basalto dominan todo el Foso de Escoria. Sincronízalas para orientarte en el Mapa [M].",
         "Los Forjadores Piro blindados resisten filos comunes hasta que quiebras su coraza con Embestida Cinética."
-      ]
+      ],
+      "rumorTarget": {
+        "id": "m3_shrine_obsidian_aegis",
+        "x": 932,
+        "y": 1410,
+        "title": "Égida de Obsidiana",
+        "hint": "En el Cráter del Sur yace un relicario protegido por la ceniza."
+      }
     },
     {
       "id": "m3_outer_tank_1",
@@ -1110,6 +1206,88 @@
     {
       "x": 1634,
       "y": 710
+    }
+  ],
+  "subRegions": [
+    {
+      "id": "sr_m3_rim",
+      "name": "Borde de Ceniza",
+      "x1": 0,
+      "y1": 0,
+      "x2": 760,
+      "y2": 1080
+    },
+    {
+      "id": "sr_m3_forge",
+      "name": "Forja Volcánica",
+      "x1": 760,
+      "y1": 380,
+      "x2": 1700,
+      "y2": 1180
+    },
+    {
+      "id": "sr_m3_north_pass",
+      "name": "Paso del Norte",
+      "x1": 760,
+      "y1": 0,
+      "x2": 2420,
+      "y2": 380
+    },
+    {
+      "id": "sr_m3_crater_south",
+      "name": "Cráter del Sur",
+      "x1": 0,
+      "y1": 1080,
+      "x2": 2420,
+      "y2": 1792
+    },
+    {
+      "id": "sr_m3_colossus",
+      "name": "Trono del Coloso",
+      "x1": 2420,
+      "y1": 0,
+      "x2": 3712,
+      "y2": 1792
+    }
+  ],
+  "cameraVolumes": [
+    {
+      "id": "ash_caldera_arrival_vista",
+      "type": "vista",
+      "x1": 152,
+      "y1": 448,
+      "x2": 572,
+      "y2": 808,
+      "offsetX": 32,
+      "offsetY": -12
+    },
+    {
+      "id": "ash_caldera_boss_arena",
+      "type": "arena",
+      "x1": 2928,
+      "y1": 424,
+      "x2": 3448,
+      "y2": 864,
+      "offsetX": 0,
+      "offsetY": -16
+    }
+  ],
+  "elevationZones": [
+    {
+      "id": "ash_caldera_tower_plateau",
+      "x1": 1696,
+      "y1": 422,
+      "x2": 1952,
+      "y2": 646,
+      "level": 2
+    },
+    {
+      "id": "ash_caldera_shrine_plateau",
+      "x1": 1284,
+      "y1": 174,
+      "x2": 1508,
+      "y2": 366,
+      "level": 2
     }
   ]
 }

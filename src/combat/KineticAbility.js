@@ -65,7 +65,9 @@ export class KineticAbility extends Ability {
         };
 
     const skillTree = context ? context.skillTreeManager : null;
-    const hasOverdrive = !!(skillTree && skillTree.hasSkill('kinetic_overdrive'));
+    const overdriveRank = skillTree ? skillTree.getSkillRank('kinetic_overdrive') : 0;
+    const flowRank = skillTree ? skillTree.getSkillRank('energy_regen') : 0;
+    const hasOverdrive = overdriveRank >= 1;
 
     const dx = aim.x;
     const dy = aim.y;
@@ -74,8 +76,8 @@ export class KineticAbility extends Ability {
       context.audioManager.playAbility('kinetic', false);
     }
 
-    const dashDuration = 0.25;
-    const dashSpeed = 460;
+    const dashDuration = 0.25 * (1 + flowRank * 0.10);
+    const dashSpeed = 460 + flowRank * 18;
     const abilitySelf = this;
     player.startDash(dx, dy, dashSpeed, dashDuration);
 
@@ -84,13 +86,13 @@ export class KineticAbility extends Ability {
         owner: player,
         type: 'weak',
         element: 'kinetic',
-        damage: hasOverdrive ? 30 : 25,
+        damage: 25 + overdriveRank * 5,
         duration: dashDuration,
         isCharge: true,
         chargeDir: { x: dx, y: dy },
-        knockbackMult: hasOverdrive ? 1.2 : 1.0,
+        knockbackMult: 1.0 + overdriveRank * 0.15,
         dragEnemies: true,
-        applyEffect: { tag: 'armor_break', duration: 3.2 },
+        applyEffect: { tag: 'armor_break', duration: 3.2 + overdriveRank * 0.5 },
         hitEntities: new Set(),
         hitbox: {
           x: player.pos.x + (dx * 16) - 6,
@@ -99,7 +101,7 @@ export class KineticAbility extends Ability {
           height: player.height + 12
         },
         onExpire: hasOverdrive
-          ? (ctx) => abilitySelf._spawnOverdrivePulse(player, ctx, 22, 54)
+          ? (ctx) => abilitySelf._spawnOverdrivePulse(player, ctx, 20 + overdriveRank * 6, 52 + overdriveRank * 8)
           : null,
         update: function(dt) {
           this.hitbox.x = player.pos.x + (dx * 16) - 6;
@@ -144,7 +146,9 @@ export class KineticAbility extends Ability {
         };
 
     const skillTree = context ? context.skillTreeManager : null;
-    const hasOverdrive = !!(skillTree && skillTree.hasSkill('kinetic_overdrive'));
+    const overdriveRank = skillTree ? skillTree.getSkillRank('kinetic_overdrive') : 0;
+    const effRank = skillTree ? skillTree.getSkillRank('relic_efficiency') : 0;
+    const hasOverdrive = overdriveRank >= 1;
 
     const dx = aim.x;
     const dy = aim.y;
@@ -166,11 +170,11 @@ export class KineticAbility extends Ability {
         owner: player,
         type: 'strong',
         element: 'kinetic',
-        damage: hasOverdrive ? 58 : 50,
+        damage: 50 + overdriveRank * 7,
         duration,
         isCharge: true,
         chargeDir: { x: dx, y: dy },
-        knockbackMult: hasOverdrive ? 1.2 : 1.0,
+        knockbackMult: 1.0 + overdriveRank * 0.15,
         dragEnemies: true,
         hitEntities: new Set(),
         applyEffect: { tag: 'armor_break', duration: 5.5 },
@@ -181,7 +185,7 @@ export class KineticAbility extends Ability {
           height: player.height + 24
         },
         onExpire: hasOverdrive
-          ? (ctx) => abilitySelf._spawnOverdrivePulse(player, ctx, 28, 66)
+          ? (ctx) => abilitySelf._spawnOverdrivePulse(player, ctx, 24 + overdriveRank * 7, Math.round((64 + overdriveRank * 8) * (1 + effRank * 0.18)))
           : null,
         update: function(dt) {
           this.hitbox.x = player.pos.x + (dx * 20) - 12;

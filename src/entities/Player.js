@@ -28,6 +28,7 @@ export class Player extends Entity {
     super(x, y, 32, 32);
     this.spawnX = x;
     this.spawnY = y;
+    this._isPlayer = true;
     this.color = '#4CAF50';
     this.tags.push('player');
 
@@ -101,6 +102,10 @@ export class Player extends Entity {
     this.parryCooldown = 0;
     this.parryWindowDuration = PLAYER_STATS.parry_window_base || 0.16;
     this.hurtTimer = 0;
+    this._spellbladeCharges = 0;
+    this._consecratedTimer = 0;
+    this._zenithSwapDiscountTimer = 0;
+    this._eclipseDiscountReady = false;
 
     // --- Física de Esquiva / Deslizamiento / Plancha y Pool Zero-GC de Estelas ---
     this.dashCooldown = 0;
@@ -535,7 +540,7 @@ export class Player extends Entity {
 
     // Feedback audiovisual y físico AAA
     if (context.audioManager) context.audioManager.playPlayerHurt();
-    if (context.engine) context.engine.hitStop(0.075);
+    if (context.engine) context.engine.hitStop(0.042);
     if (context.camera) context.camera.shake(0.55, 0.26);
     if (context.vfxRenderer) {
       context.vfxRenderer.spawnImpact('fire_burst', this.pos.x + 16, this.pos.y + 16, { radius: 26, duration: 0.28, color: '#ef4444' });
@@ -675,6 +680,9 @@ export class Player extends Entity {
     const dashRank = skillTree ? skillTree.getSkillRank('dash_cooldown') : 0;
     const overdriveRank = skillTree ? skillTree.getSkillRank('kinetic_overdrive') : 0;
     const crimsonRank = skillTree ? skillTree.getSkillRank('crimson_momentum') : 0;
+    const spellbladeRank = skillTree ? skillTree.getSkillRank('spellblade_charge') : 0;
+    const sunderRank = skillTree ? skillTree.getSkillRank('sunder_strike') : 0;
+    const hasDawnbreaker = !!(skillTree && skillTree.hasSkill('dawnbreaker_zenith'));
     const hasAscension = !!(skillTree && skillTree.hasSkill('blade_ascension'));
 
     const hasBladeTempo = tempoRank >= 1;
@@ -683,11 +691,17 @@ export class Player extends Entity {
     const hasDashUpgrade = dashRank >= 1;
     const hasKineticOverdrive = overdriveRank >= 1;
 
-    // Multiplicador de daño según Rango de Estilo actual + `crimson_momentum`
-    let styleBonus = combatManager ? combatManager.getStyleDamageMultiplier() : 1.0;
+    // Multiplicador de daño aditivo acotado según Estilo + `crimson_momentum` + `spellblade_charge`
+    const styleBase = combatManager ? combatManager.getStyleDamageMultiplier() : 1.0;
+    let additiveBonus = Math.max(0, styleBase - 1.0);
     if (crimsonRank >= 1 && combatManager && combatManager.styleScore >= 65) {
-      styleBonus += crimsonRank === 1 ? 0.18 : 0.30;
+      additiveBonus += crimsonRank === 1 ? 0.16 : 0.28;
     }
+    if (spellbladeRank >= 1 && this._spellbladeCharges > 0) {
+      this._spellbladeCharges--;
+      additiveBonus += spellbladeRank === 1 ? 0.14 : (spellbladeRank === 2 ? 0.22 : 0.30);
+    }
+    const styleBonus = additiveBonus <= 0.75 ? (1.0 + additiveBonus) : (1.75 + (additiveBonus - 0.75) * 0.45);
 
     // Caso Especial AAA: DASH-STRIKE / SLIDE-STRIKE (Estocada Relámpago si atacas durante Dash/Slide/Dive)
     if (this.isDashing && this.dashTimer > 0.02) {
@@ -749,6 +763,7 @@ export class Player extends Entity {
           originX: cxDash,
           originY: cyDash,
           knockbackForce: baseKnockback * (1.2 + overdriveRank * 0.12),
+          applyEffect: sunderRank >= 1 ? { tag: 'fragilidad', duration: 4.0 } : null,
           update: function () {
             this.facing = self.facing;
             this.aimAngle = self.aimAngle;
@@ -804,7 +819,7 @@ export class Player extends Entity {
     // Configuración rítmica por golpe + mejoras multi-rango de `blade_tempo`, `combo_mastery` y `whirlwind_finisher`
     const stepDuration = isFinisher ? 0.23 : 0.165;
     const tempoBonus = 1.12 + tempoRank * 0.08;
-    const masteryDamageBoost = currentStep >= 2 ? (1 + masteryRank * 0.12) : 1.0;
+    const masteryDamageBoost = currentStep >= 2 ? (1 + masteryRank * 0.14) : 1.0;
     const damageMult = (isFinisher ? 1.65 : currentStep === 2 ? 1.20 : 1.0) * masteryDamageBoost * (isPerfectTempo ? tempoBonus : 1.0) * styleBonus;
     const lungeMult = 1.0 + tempoRank * 0.1;
     const lungeDist = (isFinisher ? baseLunge * 1.65 : (currentStep === 2 ? baseLunge * 1.18 : baseLunge)) * lungeMult;
@@ -895,7 +910,12 @@ export class Player extends Entity {
         originX: cx,
         originY: cy,
         knockbackForce: knockback,
-        applyEffect: (isFinisher && weapon && weapon.finisherEffect) ? weapon.finisherEffect : null,
+        applyEffect: (isFinisher && weapon && weapon.finisherEffect)
+          ? weapon.finisherEffect
+          : (isFinisher && sunderRank >= 1 ? { tag: 'fragilidad', duration: 4.0 } : null),
+        secondaryEffect: (isFinisher && weapon && weapon.finisherEffect && sunderRank >= 1)
+          ? { tag: 'fragilidad', duration: 4.0 }
+          : null,
         update: function () {
           this.facing = self.facing;
           this.aimAngle = self.aimAngle;
@@ -913,6 +933,41 @@ export class Player extends Entity {
           }
         }
       });
+
+      // Keystone `dawnbreaker_zenith`: en Estilo A/S (styleScore >= 65), el remate proyecta medialuna elemental
+      if (isFinisher && hasDawnbreaker && combatManager.styleScore >= 65 && this.currentAbility) {
+        const abElem = this.currentAbility === 'Plantas' ? 'plantas'
+          : this.currentAbility === 'Embestida' ? 'kinetic'
+            : this.currentAbility === 'Éter' ? 'eter' : 'fuego';
+        const abTag = abElem === 'fuego' ? 'quemadura_ignea'
+          : abElem === 'plantas' ? 'inmovilizado_raices'
+            : abElem === 'kinetic' ? 'armor_break' : 'sobrecarga_eter';
+        const ddx = Math.cos(this.aimAngle);
+        const ddy = Math.sin(this.aimAngle);
+        const projSysZen = context && context.projectileSystem;
+        if (projSysZen && typeof projSysZen.spawn === 'function') {
+          projSysZen.spawn({
+            owner: this,
+            type: 'weak',
+            element: abElem,
+            isBladeWave: true,
+            isFriendly: true,
+            spriteKey: 'blade_wave',
+            damage: Math.round(baseDamage * 1.1),
+            duration: 0.55,
+            x: cx + ddx * 16,
+            y: cy + ddy * 16,
+            dx: ddx,
+            dy: ddy,
+            aimAngle: this.aimAngle,
+            speed: 440,
+            radius: 18,
+            altitude: 'low',
+            destroyOnHit: false,
+            applyEffect: { tag: abTag, duration: 3.5 }
+          });
+        }
+      }
 
       // Ondas de Filo Sagrado en el 3er golpe si posee `combo_mastery`, `whirlwind_finisher`, `blade_ascension` o Rango B+ (>= 40)
       const canFireBladeWave = isFinisher && (
@@ -1010,27 +1065,46 @@ export class Player extends Entity {
     const equipmentManager = isContext ? contextOrDt.equipmentManager : null;
     const skillTree = isContext ? contextOrDt.skillTreeManager : null;
     const artisanSystem = isContext ? contextOrDt.artisanSystem : null;
+    const progManager = isContext ? contextOrDt.progressionManager : null;
+    const activeVow = progManager && typeof progManager.getActiveVow === 'function' ? progManager.getActiveVow() : null;
+    const triBonuses = progManager && typeof progManager.getTriangulationBonuses === 'function' ? progManager.getTriangulationBonuses() : null;
 
-    // 0. Aplicar bonificaciones pasivas multi-rango del Árbol de Habilidades y Oficios RPG
+    // 0. Aplicar bonificaciones pasivas multi-rango del Árbol v5.0, Oficios RPG y Triangulación de Obeliscos
     const artisanHp = artisanSystem ? artisanSystem.getMaxHealthBonus() : 0;
     const artisanEnergyMax = artisanSystem ? artisanSystem.getMaxEnergyBonus() : 0;
     const artisanEnergyRegen = artisanSystem ? artisanSystem.getEnergyRegenBonus() : 0;
     const artisanGuardMax = artisanSystem ? artisanSystem.getMaxGuardBonus() : 0;
     this.max_health = PLAYER_STATS.max_health + (skillTree ? skillTree.getSkillRank('max_health_up') : 0) + artisanHp;
-    this.max_energy = (PLAYER_STATS.max_energy || 100) + (skillTree && skillTree.hasSkill('omega_catalyst') ? 35 : 0) + artisanEnergyMax;
-    this.energy_regen_rate = PLAYER_STATS.energy_regen_rate + (skillTree ? skillTree.getSkillRank('energy_regen') * 2.4 : 0) + artisanEnergyRegen;
-    this.max_guard = (PLAYER_STATS.guard_meter || 100) + artisanGuardMax;
+    this.max_energy = (PLAYER_STATS.max_energy || 100) + (skillTree && skillTree.hasSkill('omega_catalyst') ? 35 : 0) + artisanEnergyMax + (triBonuses?.max_energy || 0);
+    const baseRegen = PLAYER_STATS.energy_regen_rate + (skillTree ? skillTree.getSkillRank('energy_regen') * 2.4 : 0) + artisanEnergyRegen;
+    this.energy_regen_rate = baseRegen * (1 + (triBonuses?.energy_regen_pct || 0));
+    this.max_guard = (PLAYER_STATS.guard_meter || 100) + artisanGuardMax + (triBonuses?.max_guard || 0);
+    this.max_stamina = (PLAYER_STATS.max_stamina || 100) + (skillTree ? skillTree.getSkillRank('stamina_mastery') * 25 : 0) + (artisanSystem ? artisanSystem.getMaxStaminaBonus() : 0) + (triBonuses?.max_stamina || 0);
+
+    if (this._consecratedTimer > 0) {
+      this._consecratedTimer = Math.max(0, this._consecratedTimer - deltaTime);
+      this.guard_meter = Math.min(this.max_guard, this.guard_meter + 12.0 * deltaTime);
+    }
+    if (this._zenithSwapDiscountTimer > 0) {
+      this._zenithSwapDiscountTimer = Math.max(0, this._zenithSwapDiscountTimer - deltaTime);
+    }
 
     if (skillTree) {
-      this.parryWindowDuration = 0.16 + skillTree.getSkillRank('parry_window') * 0.04;
+      const vowParryMult = activeVow?.effects?.parryWindowMult || 1.0;
+      this.parryWindowDuration = Math.min(0.30, (0.16 + skillTree.getSkillRank('parry_window') * 0.04) * vowParryMult);
 
       if (this._undyingCooldown > 0) this._undyingCooldown = Math.max(0, this._undyingCooldown - deltaTime);
       if (this._omegaSwapCd > 0) this._omegaSwapCd = Math.max(0, this._omegaSwapCd - deltaTime);
 
-      // Catalizador Omega: al alternar afinidad elemental otorga +10 Energía inmediata
-      if (this._lastAbility && this._lastAbility !== this.currentAbility && skillTree.hasSkill('omega_catalyst') && (this._omegaSwapCd || 0) <= 0) {
-        this.energy = Math.min(this.max_energy, this.energy + 10);
-        this._omegaSwapCd = 2.0;
+      // Catalizador Omega (+12 Energía al alternar) y Voto del Cenit (-20% coste por 3.5s)
+      if (this._lastAbility && this._lastAbility !== this.currentAbility) {
+        if (skillTree.hasSkill('omega_catalyst') && (this._omegaSwapCd || 0) <= 0) {
+          this.energy = Math.min(this.max_energy, this.energy + 12);
+          this._omegaSwapCd = 2.0;
+        }
+        if (activeVow?.effects?.elementSwapDiscount) {
+          this._zenithSwapDiscountTimer = activeVow.effects.elementSwapWindowSec || 3.5;
+        }
       }
       this._lastAbility = this.currentAbility;
 
@@ -1047,7 +1121,7 @@ export class Player extends Entity {
       // Temple de Acero: regeneración pasiva acelerada de postura cuando no bloquea
       const ironRank = skillTree.getSkillRank('iron_posture');
       if (ironRank > 0 && this.fsmState !== 'STATE_DEFEND' && this.fsmState !== 'STATE_GUARD_BREAK') {
-        this.guard_meter = Math.min(this.max_guard, this.guard_meter + ironRank * 3.0 * deltaTime);
+        this.guard_meter = Math.min(this.max_guard, this.guard_meter + ironRank * 4.0 * deltaTime);
       }
 
       // Recuperación Ágil: acorta la duración del aturdimiento por Guardia Rota
@@ -1055,6 +1129,12 @@ export class Player extends Entity {
       if (swiftRank > 0 && this.fsmState === 'STATE_GUARD_BREAK' && this.stateTimer > 0) {
         this.stateTimer -= deltaTime * (swiftRank * 0.22);
       }
+    } else if (activeVow?.effects?.parryWindowMult) {
+      this.parryWindowDuration = Math.min(0.30, 0.16 * activeVow.effects.parryWindowMult);
+      if (this._lastAbility && this._lastAbility !== this.currentAbility && activeVow.effects.elementSwapDiscount) {
+        this._zenithSwapDiscountTimer = activeVow.effects.elementSwapWindowSec || 3.5;
+      }
+      this._lastAbility = this.currentAbility;
     }
 
     // Relajar Squash & Stretch elásticamente hacia (1, 1) y avanzar reloj determinista de render
@@ -1454,6 +1534,7 @@ export class Player extends Entity {
         if (typeof input.consumeHeal === 'function') input.consumeHeal();
 
         const vitalRank = skillTree ? skillTree.getSkillRank('vital_surge') : 0;
+        const consecratedRank = skillTree ? skillTree.getSkillRank('consecrated_bastion') : 0;
         const hasVitalSurge = vitalRank >= 1;
         const healCost = Math.max(12, (PLAYER_STATS.heal_cost || 30) - vitalRank * 4);
         if (this.health < this.max_health) {
@@ -1462,6 +1543,9 @@ export class Player extends Entity {
             this.health = Math.min(this.max_health, this.health + 1);
             if (hasVitalSurge) {
               this.guard_meter = Math.min(this.max_guard, this.guard_meter + vitalRank * 25);
+            }
+            if (consecratedRank >= 1) {
+              this._consecratedTimer = consecratedRank >= 2 ? 6.0 : 4.0;
             }
             this.healCooldown = PLAYER_STATS.heal_cooldown || 1.5;
             this.healTimer = 0.85;
@@ -1494,6 +1578,9 @@ export class Player extends Entity {
             this.applyEffect('vitality_shield', 5.0);
             if (hasVitalSurge) {
               this.applyEffect('iframe', 0.6);
+            }
+            if (consecratedRank >= 1) {
+              this._consecratedTimer = consecratedRank >= 2 ? 6.0 : 4.0;
             }
             if (context.audioManager) context.audioManager.playHeal();
             if (context.vfxRenderer) {
@@ -1613,12 +1700,16 @@ export class Player extends Entity {
         } else {
           const ab = this.abilities[this.currentAbility];
           const effRank = skillTree ? skillTree.getSkillRank('relic_efficiency') : 0;
-          const effMult = 1 - effRank * 0.09;
+          const vowDiscount = this._zenithSwapDiscountTimer > 0 ? (activeVow?.effects?.elementSwapDiscount || 0) : 0;
+          const effMult = Math.max(0.65, 1 - (effRank >= 2 ? 0.22 : effRank * 0.12) - vowDiscount);
           const abilityCost = Math.max(9, Math.round(15 * effMult));
           if (ab && this.energy >= abilityCost) {
             if (typeof input.consumeAbility === 'function') input.consumeAbility();
             if (this.queuedAction === 'ability') { this.queuedAction = null; this.queuedActionTimer = 0; }
             this.energy -= abilityCost;
+            if (skillTree && skillTree.hasSkill('spellblade_charge')) {
+              this._spellbladeCharges = 2;
+            }
             this._updateSmartAim(input, camera, moveX, moveY);
             this.fsmState = 'STATE_ATTACK_WEAK';
             const dur = ab.executeWeak(this, context);
@@ -1654,8 +1745,10 @@ export class Player extends Entity {
           const ab = this.abilities[this.currentAbility];
           const effRank = skillTree ? skillTree.getSkillRank('relic_efficiency') : 0;
           const regenRank = skillTree ? skillTree.getSkillRank('energy_regen') : 0;
-          const effMult = Math.max(0.7, 1 - effRank * 0.09);
-          const strongCost = Math.max(16, Math.round((30 - regenRank * 2) * effMult));
+          const vowDiscount = this._zenithSwapDiscountTimer > 0 ? (activeVow?.effects?.elementSwapDiscount || 0) : 0;
+          const effMult = Math.max(0.65, 1 - (effRank >= 2 ? 0.22 : effRank * 0.12) - vowDiscount);
+          const eclipseMult = this._eclipseDiscountReady ? 0.5 : 1.0;
+          const strongCost = Math.max(12, Math.round((30 - regenRank * 2) * effMult * eclipseMult));
           if (ab && this.energy >= strongCost) {
             this._updateSmartAim(input, camera, moveX, moveY);
             const dur = ab.executeStrong(this, context);
@@ -1663,6 +1756,10 @@ export class Player extends Entity {
               if (typeof input.consumeStrongAttack === 'function') input.consumeStrongAttack();
               if (this.queuedAction === 'strong') { this.queuedAction = null; this.queuedActionTimer = 0; }
               this.energy -= strongCost;
+              this._eclipseDiscountReady = false;
+              if (skillTree && skillTree.hasSkill('spellblade_charge')) {
+                this._spellbladeCharges = 2;
+              }
               this.fsmState = 'STATE_ATTACK_STRONG';
               this.stateTimer = dur;
               this.attackTimer = dur;

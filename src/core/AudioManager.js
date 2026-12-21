@@ -49,6 +49,7 @@ export class AudioManager {
     this._userGestureUnlocked = false;
     this._maxFilterFreq = 20000;
     this._voiceCount = 0;
+    this._lastSfxTimes = {};
 
     this._loadPreferences();
     this._bindUnlockEvents();
@@ -193,6 +194,18 @@ export class AudioManager {
     } catch (_) {}
   }
 
+  /**
+   * Impide saturar el grafo Web Audio cuando múltiples enemigos reciben golpes en el mismo frame.
+   * @private
+   */
+  _throttleSfx(key, minGapMs = 45) {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const prev = this._lastSfxTimes[key] || 0;
+    if (now - prev < minGapMs) return true;
+    this._lastSfxTimes[key] = now;
+    return false;
+  }
+
   /** @private */
   _canPlay() {
     if (this.muted) return false;
@@ -236,7 +249,7 @@ export class AudioManager {
    */
   _playNoiseBurst({ duration = 0.12, filterType = 'bandpass', freqStart = 1200, freqEnd = 400, q = 1.5, gain = 0.25, delay = 0 }) {
     if (!this._canPlay() || !this.noiseBuffer) return;
-    if ((this._voiceCount || 0) >= 28) return;
+    if ((this._voiceCount || 0) >= 14) return;
     this._voiceCount = (this._voiceCount || 0) + 1;
     const now = this.ctx.currentTime + delay;
 
@@ -273,7 +286,7 @@ export class AudioManager {
    */
   _playTone({ type = 'triangle', freqStart = 440, freqEnd = 220, duration = 0.12, gain = 0.2, delay = 0 }) {
     if (!this._canPlay()) return;
-    if ((this._voiceCount || 0) >= 28) return;
+    if ((this._voiceCount || 0) >= 14) return;
     this._voiceCount = (this._voiceCount || 0) + 1;
     const now = this.ctx.currentTime + delay;
 
@@ -310,7 +323,7 @@ export class AudioManager {
    * @param {boolean} [isPerfectTempo=false]
    */
   playSwordSwing(comboStep = 1, isDashStrike = false, isPerfectTempo = false) {
-    if (!this._canPlay()) return;
+    if (!this._canPlay() || this._throttleSfx('swing', 40)) return;
     const baseAir = comboStep === 3 ? 2100 : comboStep === 2 ? 1750 : 1500;
     const airFreq = this._randPitch(isDashStrike ? 2600 : baseAir);
     const sweepEnd = this._randPitch(comboStep === 3 ? 260 : 380);
@@ -352,7 +365,7 @@ export class AudioManager {
    * @param {'flesh'|'armor'|'wood'|'slime'|'stone'} [material='flesh']
    */
   playHitImpact(type = 'normal', material = 'flesh') {
-    if (!this._canPlay()) return;
+    if (!this._canPlay() || this._throttleSfx(`hit:${material}`, 45)) return;
 
     // 1. Transiente base compartido (onda triangular grave aleatorizada)
     const isHeavy = type === 'finisher' || type === 'critical' || type === 'super_effective';
@@ -599,6 +612,14 @@ export class AudioManager {
     }
   }
 
+  /** Sonido suave de paso de página al abrir el Diario [O] o copiar un mural */
+  playPageTurn() {
+    if (!this._canPlay()) return;
+    if (!this._throttleSfx('page_turn', 90)) return;
+    this._playNoiseBurst({ duration: 0.11, filterType: 'bandpass', freqStart: 1850, freqEnd: 920, q: 1.4, gain: 0.08 });
+    this._playTone({ type: 'sine', freqStart: 520, freqEnd: 380, duration: 0.08, gain: 0.03, delay: 0.02 });
+  }
+
   /** Explosión de sinergia o barril */
   playExplosion() {
     if (!this._canPlay()) return;
@@ -608,7 +629,7 @@ export class AudioManager {
 
   /** Alerta visual-auditiva breve cuando un enemigo telegrafía ataque */
   playTelegraph() {
-    if (!this._canPlay()) return;
+    if (!this._canPlay() || this._throttleSfx('telegraph', 55)) return;
     this._playTone({ type: 'sine', freqStart: this._randPitch(540), freqEnd: 880, duration: 0.09, gain: 0.09 });
   }
 

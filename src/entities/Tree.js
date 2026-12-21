@@ -27,6 +27,7 @@ export class Tree extends Entity {
       ? (spriteOrConfig.variant & 3)
       : (Math.abs(Math.round(x / 32) + Math.round(y / 32) * 3) & 3);
     this._windSeed = ((Math.abs(x) * 0.037) + (Math.abs(y) * 0.023)) % (Math.PI * 2);
+    this._occludeAlpha = 1.0;
 
     this.tags.push('solid');
     this.tags.push('prop');
@@ -80,9 +81,11 @@ export class Tree extends Entity {
 
   /**
    * Renderiza el árbol con tronco anclado, trasfondo de ramas y copa superior con desfase de fase al viento.
+   * Aplica desvanecimiento suave (`alpha fade`) sobre la copa si Santi camina detrás del dosel.
    * @param {CanvasRenderingContext2D} ctx
+   * @param {{x: number, y: number}|null} [playerCenter=null]
    */
-  draw(ctx) {
+  draw(ctx, playerCenter = null) {
     const x = Math.round(this.pos.x);
     const y = Math.round(this.pos.y);
     const t = CelSpriteAtlas.renderClockSec + this._windSeed;
@@ -91,8 +94,25 @@ export class Tree extends Entity {
     const frontSwayX = Math.round(Math.sin((t - 0.55) * 1.15 + Math.sin(t * 2.3) * 0.35) * 2.1);
     const frontSwayY = Math.round(Math.cos((t - 0.4) * 1.85) * 0.8);
 
+    // Desvanecimiento suave monumental al entrar en la zona de oclusión detrás de la copa
+    const behindCanopy = Boolean(
+      playerCenter &&
+      playerCenter.x >= x + 8 &&
+      playerCenter.x <= x + 76 &&
+      playerCenter.y >= y + 4 &&
+      playerCenter.y <= y + 78
+    );
+    const targetAlpha = behindCanopy ? 0.42 : 1.0;
+    if (Math.abs(this._occludeAlpha - targetAlpha) > 0.01) {
+      this._occludeAlpha += (targetAlpha - this._occludeAlpha) * 0.18;
+    } else {
+      this._occludeAlpha = targetAlpha;
+    }
+
     if (this.sprite) {
+      if (this._occludeAlpha < 0.99) ctx.globalAlpha = this._occludeAlpha;
       ctx.drawImage(this.sprite, x, y, this.width, this.height);
+      if (this._occludeAlpha < 0.99) ctx.globalAlpha = 1;
       return;
     }
 
@@ -100,8 +120,10 @@ export class Tree extends Entity {
     const backCanopy = CelSpriteAtlas.getTreeCanopyBackSprite(this.biome, this.variant);
     const frontCanopy = CelSpriteAtlas.getTreeCanopySprite(this.biome, this.variant);
     if (trunk) ctx.drawImage(trunk, x, y, this.width, this.height);
+    if (this._occludeAlpha < 0.99) ctx.globalAlpha = this._occludeAlpha;
     if (backCanopy) ctx.drawImage(backCanopy, x + backSwayX, y + backSwayY, this.width, this.height);
     if (frontCanopy) ctx.drawImage(frontCanopy, x + frontSwayX, y + frontSwayY, this.width, this.height);
+    if (this._occludeAlpha < 0.99) ctx.globalAlpha = 1;
 
     // Partícula viva ocasional desprendiéndose suavemente según especie y bioma
     const v = this.variant & 3;

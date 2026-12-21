@@ -68,6 +68,10 @@ export class CombatManager {
     };
     /** @private Buffer reutilizable Zero-GC para consultas a SpatialGrid de ataques */
     this._attackQueryBuf = [];
+    this._lastSyncedPosture = -1;
+    this._lastThreatTarget = null;
+    this._lastThreatHp = -1;
+    this._lastThreatFlags = -1;
     this._lastSyncedComboCount = -1;
     this._lastSyncedComboRank = '';
     this._lastSyncedTimerPct = -1;
@@ -198,10 +202,14 @@ export class CombatManager {
     }
 
     if (context.state && typeof context.state.set === 'function' && player) {
-      context.state.set('player_posture', player.guard_meter);
+      const roundedPosture = Math.round(player.guard_meter);
+      if (roundedPosture !== this._lastSyncedPosture) {
+        this._lastSyncedPosture = roundedPosture;
+        context.state.set('player_posture', roundedPosture);
+      }
     }
 
-    // 1.5 Sincronizar objetivo de combate activo para la Barra Dinámica Stretch del HUD
+    // 1.5 Sincronizar objetivo de combate activo para la Barra Dinámica Stretch del HUD (solo si cambia)
     if (this.trackedTargetTimer > 0) {
       this.trackedTargetTimer -= dt;
       if (this.trackedTarget && this.trackedTarget.isDead && this.trackedTargetTimer > 0.65) {
@@ -209,20 +217,31 @@ export class CombatManager {
       }
       if (this.trackedTargetTimer <= 0 || !this.trackedTarget) {
         this.trackedTarget = null;
+        this._lastThreatTarget = null;
         if (context.state && typeof context.state.set === 'function') {
           context.state.set('active_threat', null);
         }
       } else if (context.state && typeof context.state.set === 'function') {
-        const tc = this._activeThreatCache;
-        tc.name = this.trackedTarget.name || 'Guardián Corrupto';
-        tc.health = Math.max(0, this.trackedTarget.health || 0);
-        tc.maxHealth = this.trackedTarget.max_health || 100;
-        tc.hasShield = !!(this.trackedTarget.hasWoodenShield || this.trackedTarget.hasTag('wooden_shield'));
-        tc.hasMetalArmor = !!(this.trackedTarget.hasMetalArmor || this.trackedTarget.hasTag('metal_armor'));
-        tc.isBoss = Boolean(this.trackedTarget.isBoss);
-        tc.phase = this.trackedTarget.phase || 1;
-        tc.element = this.trackedTarget.elementalAffinity || 'plantas';
-        context.state.set('active_threat', tc);
+        const tgt = this.trackedTarget;
+        const hpInt = Math.max(0, Math.round(tgt.health || 0));
+        const hasShield = !!(tgt.hasWoodenShield || tgt.hasTag('wooden_shield'));
+        const hasMetalArmor = !!(tgt.hasMetalArmor || tgt.hasTag('metal_armor'));
+        const flags = (hasShield ? 1 : 0) | (hasMetalArmor ? 2 : 0) | ((tgt.phase || 1) << 2);
+        if (this._lastThreatTarget !== tgt || this._lastThreatHp !== hpInt || this._lastThreatFlags !== flags) {
+          this._lastThreatTarget = tgt;
+          this._lastThreatHp = hpInt;
+          this._lastThreatFlags = flags;
+          const tc = this._activeThreatCache;
+          tc.name = tgt.name || 'Guardián Corrupto';
+          tc.health = Math.max(0, tgt.health || 0);
+          tc.maxHealth = tgt.max_health || 100;
+          tc.hasShield = hasShield;
+          tc.hasMetalArmor = hasMetalArmor;
+          tc.isBoss = Boolean(tgt.isBoss);
+          tc.phase = tgt.phase || 1;
+          tc.element = tgt.elementalAffinity || 'plantas';
+          context.state.set('active_threat', tc);
+        }
       }
     }
 
@@ -421,16 +440,19 @@ export class CombatManager {
           const parryRank = skillTree ? skillTree.getSkillRank('parry_window') : 0;
           const aegisCounterRank = skillTree ? skillTree.getSkillRank('aegis_counter') : 0;
           const mirrorRank = skillTree ? skillTree.getSkillRank('mirror_ricochet') : 0;
+          const prismRiposteRank = skillTree ? skillTree.getSkillRank('prism_riposte') : 0;
           const hasMirrorRicochet = mirrorRank >= 1;
           const hasBastionImmortal = !!(skillTree && skillTree.hasSkill('bastion_immortal'));
           const hasParryUpgrade = parryRank >= 1;
-          const parryWindow = 0.16 + parryRank * 0.04;
+          const activeVow = context && context.progressionManager && typeof context.progressionManager.getActiveVow === 'function'
+            ? context.progressionManager.getActiveVow() : null;
+          const parryWindow = Math.min(0.30, (0.16 + parryRank * 0.04) * (activeVow?.effects?.parryWindowMult || 1.0));
           const isParry = entity.stateTimer <= parryWindow;
 
           if (isParry) {
             // --- PARRY PERFECTO AAA ---
             const parriedBoss = attack.owner;
-            if (context && context.engine) context.engine.hitStop(0.065);
+            if (context && context.engine) context.engine.hitStop(0.045);
             if (context && context.audioManager) context.audioManager.playParry();
             if (context && context.camera) context.camera.shake(0.36, 0.18);
 
@@ -502,17 +524,26 @@ export class CombatManager {
               });
             }
 
-            // Aturdir al agresor cuerpo a cuerpo
+            // Aturdir al agresor cuerpo a cuerpo + Parry Prismático (`prism_riposte`)
             if (attack.owner && attack.owner.hasTag('enemy') && !attack.isProjectile) {
               attack.owner.applyEffect('staggered', 3.2);
+              if (prismRiposteRank >= 1 && entity.currentAbility) {
+                const elemTag = entity.currentAbility === 'Fuego' ? 'quemadura_ignea'
+                  : entity.currentAbility === 'Plantas' ? 'inmovilizado_raices'
+                    : entity.currentAbility === 'Embestida' ? 'armor_break' : 'sobrecarga_eter';
+                attack.owner.applyEffect(elemTag, prismRiposteRank >= 2 ? 4.4 : 3.0);
+              }
               this._applyKnockback(attack.owner, entity.pos.x + 16, entity.pos.y + 16, 28, physics);
               if (context && context.uiManager && context.camera) {
                 context.uiManager.spawnDamageNumber(attack.owner.pos.x + 15, attack.owner.pos.y - 6, '¡ATURDIDO!', '#fde047');
               }
             }
 
-            // Parry Deportivo a Proyectiles (+ división en 3 Cometas Dorados si posee `mirror_ricochet`)
+            // Parry Deportivo a Proyectiles (+ Voto del Alba + división en 3 Cometas Dorados si posee `mirror_ricochet`)
             if (attack.isProjectile || attack.type === 'projectile') {
+              if (activeVow?.effects?.reflectPostureRestore) {
+                entity.guard_meter = Math.min(entity.max_guard || 100, entity.guard_meter + activeVow.effects.reflectPostureRestore);
+              }
               const originalShooter = attack.owner;
               attack.owner = entity;
               attack.isReflected = true;
@@ -618,9 +649,13 @@ export class CombatManager {
             }
 
             const ironRank = skillTree ? skillTree.getSkillRank('iron_posture') : 0;
-            const ironMult = Math.max(0.55, 1.0 - ironRank * 0.13);
+            const wardRank = skillTree ? skillTree.getSkillRank('aegis_ward') : 0;
+            const isProjOrElem = Boolean(attack.isProjectile || attack.type === 'projectile' || (attack.element && attack.element !== 'physical'));
+            const wardReduction = (wardRank >= 1 && isProjOrElem) ? (wardRank === 1 ? 0.12 : wardRank === 2 ? 0.22 : 0.30) : 0;
+            const ironReduction = ironRank === 1 ? 0.18 : ironRank >= 2 ? 0.34 : 0;
+            const blockMitMult = Math.max(0.40, 1.0 - ironReduction - wardReduction);
             const artisanGuardMult = (context && context.artisanSystem) ? context.artisanSystem.getGuardDrainMultiplier() : 1.0;
-            const postureDamage = (attack.postureDamage || attack.damage || 22) * drainRate * elementalMultiplier * ironMult * artisanGuardMult;
+            const postureDamage = (attack.postureDamage || attack.damage || 22) * drainRate * elementalMultiplier * blockMitMult * artisanGuardMult;
             entity.guard_meter -= postureDamage;
 
             const siphonRank = skillTree ? skillTree.getSkillRank('siphon_guard') : 0;
@@ -652,8 +687,10 @@ export class CombatManager {
       }
 
       // --- IMPACTO NO BLOQUEADO SOBRE EL JUGADOR ---
+      const consecratedMult = entity._consecratedTimer > 0 ? 0.80 : 1.0;
       if (typeof entity.takeDamage === 'function') {
-        entity.takeDamage(attack.damage || 1, attack, context);
+        const dmgVal = Math.max(1, Math.round((attack.damage || 1) * consecratedMult));
+        entity.takeDamage(attack.heartDamage ? attack.heartDamage : dmgVal, attack, context);
       }
       return;
     }
@@ -670,7 +707,7 @@ export class CombatManager {
           entity.tags = entity.tags.filter(t => t !== 'wooden_shield');
           entity.activeEffects.delete('wooden_shield');
         }
-        if (context && context.engine) context.engine.hitStop(0.05);
+        if (context && context.engine) context.engine.hitStop(0.035);
         if (context && context.audioManager) context.audioManager.playExplosion();
         if (context && context.vfxRenderer) {
           context.vfxRenderer.spawnImpact('wood_explosion', entity.pos.x + 16, entity.pos.y + 16, { radius: 44, duration: 0.45 });
@@ -716,7 +753,7 @@ export class CombatManager {
           entity.tags = entity.tags.filter((t) => t !== 'metal_armor');
           entity.activeEffects.delete('metal_armor');
         }
-        if (context && context.engine) context.engine.hitStop(0.055);
+        if (context && context.engine) context.engine.hitStop(0.038);
         if (context && context.audioManager) context.audioManager.playExplosion();
         if (context && context.vfxRenderer) {
           context.vfxRenderer.spawnImpact('plasma_pulse', entity.pos.x + 16, entity.pos.y + 16, { radius: 44, duration: 0.4 });
@@ -775,7 +812,7 @@ export class CombatManager {
 
         // FLUIDEZ 60/120 FPS: HitStop reservado SOLO para el 3er golpe (Finisher), jamás en golpes débiles 1 y 2
         if (context && context.engine && attack.isFinisher && !attack.isBladeWave) {
-          context.engine.hitStop(0.055);
+          context.engine.hitStop(0.030);
         }
       }
 
@@ -793,12 +830,22 @@ export class CombatManager {
         }
       }
 
-      // Multiplicador por Armadura Rota (+40% daño extra de toda fuente)
+      // Multiplicadores acumulativos controlados en cubo aditivo (sin inflación multiplicativa descontrolada)
+      let extraMultPct = 0;
+      const activeVowAtk = context && context.progressionManager && typeof context.progressionManager.getActiveVow === 'function'
+        ? context.progressionManager.getActiveVow() : null;
       if (entity.hasTag('armor_break')) {
-        finalDamage *= 1.4;
+        extraMultPct += 0.40;
+      }
+      if (entity.hasTag('fragilidad')) {
+        const sunderRank = skillTree ? skillTree.getSkillRank('sunder_strike') : 0;
+        extraMultPct += sunderRank >= 2 ? 0.24 : 0.15;
+      }
+      if (activeVowAtk?.effects?.armorBreakBonus && (entity.hasWoodenShield || entity.hasMetalArmor || entity.hasTag('armor_break'))) {
+        extraMultPct += activeVowAtk.effects.armorBreakBonus;
       }
 
-      // Saturación Rúnica (`arcane_overload`): +22%/+38% daño elemental con >= 75% Energía
+      // Saturación Rúnica (`arcane_overload`): +20%/+34% daño elemental con >= 70% Energía
       if (
         skillTree &&
         attack.element !== 'physical' &&
@@ -806,15 +853,15 @@ export class CombatManager {
         !attack.isFriendlySynergy &&
         attack.owner &&
         attack.owner.max_energy > 0 &&
-        (attack.owner.energy / attack.owner.max_energy) >= 0.75
+        (attack.owner.energy / attack.owner.max_energy) >= 0.70
       ) {
         const overloadRank = skillTree.getSkillRank('arcane_overload');
         if (overloadRank >= 1) {
-          finalDamage *= (overloadRank === 1 ? 1.22 : 1.38);
+          extraMultPct += (overloadRank === 1 ? 0.20 : 0.34);
         }
       }
 
-      // Filo del Verdugo (`executioner_edge`): +45% daño contra enemigos bajo el 35% de vida
+      // Filo del Verdugo (`executioner_edge`): +40% daño contra enemigos bajo el 35% de vida
       if (
         skillTree &&
         skillTree.hasSkill('executioner_edge') &&
@@ -822,7 +869,47 @@ export class CombatManager {
         entity.health > 0 &&
         (entity.health / entity.max_health) <= 0.35
       ) {
-        finalDamage *= 1.45;
+        extraMultPct += 0.40;
+      }
+      // Ventaja táctica de altura 2.5D: atacar desde terreno elevado otorga +15% de daño
+      if (context && context.tilemap && typeof context.tilemap.getElevationAtWorld === 'function' && attack.owner && attack.owner.pos) {
+        const attElev = context.tilemap.getElevationAtWorld(attack.owner.pos.x + (attack.owner.width || 32) * 0.5, attack.owner.pos.y + (attack.owner.height || 32) * 0.5);
+        const defElev = context.tilemap.getElevationAtWorld(entity.pos.x + (entity.width || 32) * 0.5, entity.pos.y + (entity.height || 32) * 0.5);
+        if (attElev > defElev) {
+          extraMultPct += 0.15;
+        }
+      }
+      finalDamage *= (extraMultPct <= 0.75 ? (1 + extraMultPct) : (1.75 + (extraMultPct - 0.75) * 0.45));
+
+      // Corte Detonador (`resonance_cleave`): espada física sobre enemigo con estado elemental detona descarga + Estamina
+      const resonanceRank = skillTree ? skillTree.getSkillRank('resonance_cleave') : 0;
+      if (
+        resonanceRank >= 1 &&
+        attack.element === 'physical' &&
+        !attack.isFriendlySynergy &&
+        !attack._resonanceTriggered &&
+        attack.owner &&
+        attack.owner.hasTag('player') &&
+        (entity.hasTag('quemadura_ignea') || entity.hasTag('inmovilizado_raices') || entity.hasTag('sobrecarga_eter') || entity.hasTag('armor_break'))
+      ) {
+        attack._resonanceTriggered = true;
+        const stamGain = resonanceRank >= 2 ? 22 : 14;
+        attack.owner.stamina = Math.min(attack.owner.max_stamina || 100, (attack.owner.stamina || 0) + stamGain);
+        const rx = entity.pos.x + entity.width * 0.5;
+        const ry = entity.pos.y + entity.height * 0.5;
+        if (context && context.vfxRenderer) {
+          context.vfxRenderer.spawnImpact('parry_spark', rx, ry, { radius: 34, duration: 0.24 });
+        }
+        this.addAttack({
+          owner: attack.owner,
+          isFriendlySynergy: true,
+          type: 'synergy',
+          element: 'physical',
+          damage: resonanceRank >= 2 ? 24 : 14,
+          duration: 0.12,
+          hitEntities: new Set(),
+          hitbox: { x: rx - 28, y: ry - 28, width: 56, height: 56 }
+        });
       }
 
       // Floración Primordial (`ancient_bloom`): golpes de Planta sobre 2+ enemigos restauran +18 Postura
@@ -847,9 +934,39 @@ export class CombatManager {
         finalDamage *= riposteMult;
         isCriticalRiposte = true;
         hitSoundType = 'critical';
-        if (context && context.engine) context.engine.hitStop(0.065);
+        if (context && context.engine) context.engine.hitStop(0.045);
         if (context && context.camera) context.camera.shake(0.44, 0.20);
         if (!attack.preserveStagger) entity.activeEffects.delete('staggered');
+
+        // Terreno Consagrado (`consecrated_bastion`) y Juicio del Centinela (`sentinel_judgement`) tras Riposte
+        const consecratedRank = skillTree ? skillTree.getSkillRank('consecrated_bastion') : 0;
+        if (consecratedRank >= 1 && attack.owner && attack.owner.hasTag('player')) {
+          attack.owner._consecratedTimer = consecratedRank >= 2 ? 6.0 : 4.0;
+        }
+        if (skillTree && skillTree.hasSkill('sentinel_judgement') && attack.owner && attack.owner.hasTag('player') && !attack.isFriendlySynergy) {
+          const sx = entity.pos.x + entity.width * 0.5;
+          const sy = entity.pos.y + entity.height * 0.5;
+          const elem = attack.owner.currentAbility === 'Plantas' ? 'plantas'
+            : attack.owner.currentAbility === 'Embestida' ? 'kinetic'
+              : attack.owner.currentAbility === 'Éter' ? 'eter' : 'fuego';
+          const tag = elem === 'fuego' ? 'quemadura_ignea'
+            : elem === 'plantas' ? 'inmovilizado_raices'
+              : elem === 'kinetic' ? 'armor_break' : 'sobrecarga_eter';
+          if (context && context.vfxRenderer) {
+            context.vfxRenderer.spawnImpact(elem === 'eter' ? 'ether_arc' : elem === 'kinetic' ? 'plasma_pulse' : elem === 'plantas' ? 'earth_root' : 'fire_burst', sx, sy, { radius: 46, duration: 0.34 });
+          }
+          this.addAttack({
+            owner: attack.owner,
+            isFriendlySynergy: true,
+            type: 'synergy',
+            element: elem,
+            damage: 34,
+            duration: 0.14,
+            applyEffect: { tag, duration: 3.5 },
+            hitEntities: new Set(),
+            hitbox: { x: sx - 38, y: sy - 38, width: 76, height: 76 }
+          });
+        }
 
         // Represalia Sísmica (`punishing_rebound`): onda de desequilibrio tras Riposte
         const reboundRank = skillTree ? skillTree.getSkillRank('punishing_rebound') : 0;
@@ -965,7 +1082,13 @@ export class CombatManager {
       }
 
       if (typeof entity.takeDamage === 'function') {
-        entity.takeDamage(Math.round(finalDamage), attack, context, isCriticalRiposte);
+        // Salvaguarda contra Jefe Regional: tope saludable del 22% HP máximo por impacto único para preservar Fase II
+        let cappedDamage = Math.round(finalDamage);
+        if (entity.worldSeal && entity.max_health > 0) {
+          const maxSingleHit = Math.max(24, Math.round(entity.max_health * 0.22));
+          cappedDamage = Math.min(cappedDamage, maxSingleHit);
+        }
+        entity.takeDamage(cappedDamage, attack, context, isCriticalRiposte);
 
         // Lluvia Imparable (`relentless_flurry`): derrotar con espada física reinicia Dash y recarga Energía
         if (
@@ -997,7 +1120,7 @@ export class CombatManager {
     if (!attack.isFriendlySynergy) {
       if (attack.element === 'fuego' && entity.hasTag('inmovilizado_raices')) {
         entity.activeEffects.delete('inmovilizado_raices');
-        if (context && context.engine) context.engine.hitStop(0.045);
+        if (context && context.engine) context.engine.hitStop(0.028);
         if (context && context.audioManager) context.audioManager.playExplosion();
         if (context && context.camera) context.camera.shake(0.50, 0.24);
         if (context && context.vfxRenderer) {
@@ -1011,7 +1134,7 @@ export class CombatManager {
 
       if (attack.element === 'kinetic' && entity.hasTag('quemadura_ignea')) {
         entity.activeEffects.delete('quemadura_ignea');
-        if (context && context.engine) context.engine.hitStop(0.045);
+        if (context && context.engine) context.engine.hitStop(0.028);
         if (context && context.audioManager) context.audioManager.playExplosion();
         if (context && context.vfxRenderer) {
           context.vfxRenderer.spawnImpact('fire_burst', entity.pos.x + 15, entity.pos.y + 15, { radius: 48, duration: 0.38 });
@@ -1025,7 +1148,7 @@ export class CombatManager {
       if ((attack.element === 'fuego' && entity.hasTag('sobrecarga_eter')) || (attack.element === 'eter' && entity.hasTag('quemadura_ignea'))) {
         entity.activeEffects.delete('sobrecarga_eter');
         entity.activeEffects.delete('quemadura_ignea');
-        if (context && context.engine) context.engine.hitStop(0.045);
+        if (context && context.engine) context.engine.hitStop(0.028);
         if (context && context.audioManager) context.audioManager.playExplosion();
         if (context && context.camera) context.camera.shake(0.48, 0.22);
         if (context && context.vfxRenderer) {
@@ -1037,7 +1160,7 @@ export class CombatManager {
         this.triggerPlasmaOverload(entity, context, attack.owner);
       } else if ((attack.element === 'kinetic' && entity.hasTag('sobrecarga_eter')) || (attack.element === 'eter' && entity.hasTag('armor_break'))) {
         entity.activeEffects.delete('sobrecarga_eter');
-        if (context && context.engine) context.engine.hitStop(0.04);
+        if (context && context.engine) context.engine.hitStop(0.028);
         if (context && context.audioManager) context.audioManager.playParry();
         if (attack.owner && attack.owner.hasTag('player')) {
           attack.owner.energy = Math.min(attack.owner.max_energy || 100, (attack.owner.energy || 0) + 18);
@@ -1051,7 +1174,7 @@ export class CombatManager {
         this.triggerMagneticAccelerator(entity, context, attack.owner);
       } else if ((attack.element === 'plantas' && entity.hasTag('sobrecarga_eter')) || (attack.element === 'eter' && entity.hasTag('inmovilizado_raices'))) {
         entity.activeEffects.delete('sobrecarga_eter');
-        if (context && context.engine) context.engine.hitStop(0.04);
+        if (context && context.engine) context.engine.hitStop(0.028);
         if (context && context.audioManager) context.audioManager.playAbility('eter', false);
         if (attack.owner && attack.owner.hasTag('player')) {
           attack.owner.guard_meter = Math.min(attack.owner.max_guard || 100, (attack.owner.guard_meter || 0) + 25);
@@ -1088,6 +1211,7 @@ export class CombatManager {
     if (skillTree && skillTree.hasSkill('supernova_protocol') && targetOwner && targetOwner.hasTag('player')) {
       targetOwner.energy = Math.min(targetOwner.max_energy || 100, targetOwner.energy + 12);
     }
+    this._applyEclipseConvergence(entity, context, targetOwner);
 
     this.addAttack({
       owner: targetOwner,
@@ -1123,6 +1247,7 @@ export class CombatManager {
     if (skillTree && skillTree.hasSkill('supernova_protocol') && targetOwner && targetOwner.hasTag('player')) {
       targetOwner.energy = Math.min(targetOwner.max_energy || 100, targetOwner.energy + 12);
     }
+    this._applyEclipseConvergence(entity, context, targetOwner);
 
     this.addAttack({
       owner: targetOwner,
@@ -1158,6 +1283,7 @@ export class CombatManager {
     if (skillTree && skillTree.hasSkill('supernova_protocol') && targetOwner && targetOwner.hasTag('player')) {
       targetOwner.energy = Math.min(targetOwner.max_energy || 100, targetOwner.energy + 12);
     }
+    this._applyEclipseConvergence(entity, context, targetOwner);
 
     this.addAttack({
       owner: targetOwner,
@@ -1190,6 +1316,7 @@ export class CombatManager {
     const dmg = synRank >= 2 ? 64 : (synRank === 1 ? 54 : 46);
     const pad = synRank >= 2 ? 52 : (synRank === 1 ? 44 : 36);
     const targetOwner = owner || (context ? context.player : null);
+    this._applyEclipseConvergence(entity, context, targetOwner);
 
     this.addAttack({
       owner: targetOwner,
@@ -1222,6 +1349,7 @@ export class CombatManager {
     const dmg = synRank >= 2 ? 72 : (synRank === 1 ? 62 : 52);
     const pad = synRank >= 2 ? 60 : (synRank === 1 ? 52 : 44);
     const targetOwner = owner || (context ? context.player : null);
+    this._applyEclipseConvergence(entity, context, targetOwner);
 
     this.addAttack({
       owner: targetOwner,
@@ -1242,6 +1370,34 @@ export class CombatManager {
         height: pad * 2 + entity.height
       },
       hitEntities: new Set()
+    });
+  }
+
+  /**
+   * Keystone `eclipse_convergence`: al activar una Sinergia con Éter, invoca un relámpago astral
+   * adicional y otorga -50% coste en la siguiente habilidad Fuerte `[L]`.
+   * @private
+   */
+  _applyEclipseConvergence(entity, context, targetOwner) {
+    const skillTree = context ? context.skillTreeManager : null;
+    if (!skillTree || !skillTree.hasSkill('eclipse_convergence') || !entity) return;
+    if (targetOwner && targetOwner.hasTag('player')) {
+      targetOwner._eclipseDiscountReady = true;
+    }
+    const ex = entity.pos.x + entity.width * 0.5;
+    const ey = entity.pos.y + entity.height * 0.5;
+    if (context && context.vfxRenderer) {
+      context.vfxRenderer.spawnImpact('ether_arc', ex, ey, { radius: 42, duration: 0.3 });
+    }
+    this.addAttack({
+      owner: targetOwner,
+      isFriendlySynergy: true,
+      type: 'synergy',
+      element: 'eter',
+      damage: 26,
+      duration: 0.12,
+      hitEntities: new Set(),
+      hitbox: { x: ex - 24, y: ey - 24, width: 48, height: 48 }
     });
   }
 

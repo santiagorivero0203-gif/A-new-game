@@ -39,12 +39,17 @@ export class EtherAbility extends Ability {
     const pulseCx = pcx + dx * 30;
     const pulseCy = pcy + dy * 30;
 
+    const skillTree = context ? context.skillTreeManager : null;
+    const prismRank = skillTree ? skillTree.getSkillRank('polarity_prism') : 0;
+    const chainRank = skillTree ? skillTree.getSkillRank('voltaic_chain') : 0;
+
     if (context && context.audioManager) {
       context.audioManager.playAbility('eter', false);
     }
 
-    // 1. Inversión magnética de proyectiles hostiles dentro de radio 84 px
-    const reflectRadiusSq = 84 * 84;
+    // 1. Inversión magnética de proyectiles hostiles (ampliado por `polarity_prism`)
+    const reflectRadius = 84 + prismRank * 14;
+    const reflectRadiusSq = reflectRadius * reflectRadius;
     let reflectedAny = false;
 
     const projSys = context ? context.projectileSystem : null;
@@ -148,14 +153,18 @@ export class EtherAbility extends Ability {
             break;
           }
         }
+        const maxChains = 2 + (chainRank >= 2 ? 3 : chainRank === 1 ? 2 : 0);
         if (hasOverchargedNearby) {
-          for (let i = 0; i < enemies.length && chainCount < 2; i++) {
+          for (let i = 0; i < enemies.length && chainCount < maxChains; i++) {
             const e = enemies[i];
             if (!e || e.isDead) continue;
             const ecx = e.pos.x + e.width * 0.5;
             const ecy = e.pos.y + e.height * 0.5;
-            if ((ecx - pulseCx) * (ecx - pulseCx) + (ecy - pulseCy) * (ecy - pulseCy) <= 110 * 110) {
+            if ((ecx - pulseCx) * (ecx - pulseCx) + (ecy - pulseCy) * (ecy - pulseCy) <= (110 + chainRank * 18) ** 2) {
               chainCount++;
+              if (chainRank >= 1) {
+                player.energy = Math.min(player.max_energy || 100, (player.energy || 0) + 4);
+              }
               if (context.vfxRenderer) {
                 context.vfxRenderer.spawnImpact('ether_arc', ecx, ecy, { radius: 28, duration: 0.26 });
               }
@@ -164,7 +173,7 @@ export class EtherAbility extends Ability {
                 isFriendlySynergy: true,
                 type: 'synergy',
                 element: 'eter',
-                damage: 14,
+                damage: 14 + chainRank * 3,
                 duration: 0.12,
                 hitEntities: new Set(),
                 hitbox: { x: ecx - 16, y: ecy - 16, width: 32, height: 32 }
@@ -175,9 +184,11 @@ export class EtherAbility extends Ability {
       }
     }
 
-    // 3. Orbe voltaico de largo alcance
+    // 3. Orbe voltaico de largo alcance (potenciado por `polarity_prism`)
     const startX = pcx + dx * 8;
     const startY = pcy + dy * 8;
+    const orbDmg = Math.round(20 * (1 + (prismRank === 1 ? 0.12 : prismRank === 2 ? 0.22 : prismRank >= 3 ? 0.32 : 0)));
+    const orbSpeed = 410 + prismRank * 30;
     if (projSys && typeof projSys.spawn === 'function') {
       projSys.spawn({
         owner: player,
@@ -185,13 +196,13 @@ export class EtherAbility extends Ability {
         element: 'eter',
         spriteKey: 'ether_orb',
         isFriendly: true,
-        damage: 20,
+        damage: orbDmg,
         duration: 0.95,
         x: startX,
         y: startY,
         dx,
         dy,
-        speed: 410,
+        speed: orbSpeed,
         radius: 10,
         altitude: 'high',
         destroyOnHit: true,
@@ -203,13 +214,13 @@ export class EtherAbility extends Ability {
         type: 'weak',
         element: 'eter',
         isProjectile: true,
-        damage: 20,
+        damage: orbDmg,
         duration: 0.95,
         x: startX,
         y: startY,
         dx,
         dy,
-        speed: 410,
+        speed: orbSpeed,
         destroyOnHit: true,
         applyEffect: { tag: 'sobrecarga_eter', duration: 4.0 },
         hitEntities: new Set(),
@@ -248,10 +259,14 @@ export class EtherAbility extends Ability {
       context.camera.shake(0.38, 0.22);
     }
 
+    const skillTree = context ? context.skillTreeManager : null;
+    const horizonRank = skillTree ? skillTree.getSkillRank('event_horizon') : 0;
+
     const originX = player.pos.x + player.width * 0.5 + aim.x * 52;
     const originY = player.pos.y + player.height * 0.5 + aim.y * 52;
-    const radius = 96;
-    const pullRadiusSq = 132 * 132;
+    const radius = Math.round(96 * (1 + horizonRank * 0.16));
+    const pullRadius = Math.round(132 * (1 + horizonRank * 0.20));
+    const pullRadiusSq = pullRadius * pullRadius;
     const queryBuf = this._queryBuf;
 
     if (context && context.combatManager) {
@@ -286,7 +301,7 @@ export class EtherAbility extends Ability {
           const em = context && context.entityManager;
           if (!em) return;
           const candidates = typeof em.queryNearby === 'function'
-            ? em.queryNearby(originX - 136, originY - 136, originX + 136, originY + 136, queryBuf)
+            ? em.queryNearby(originX - pullRadius - 4, originY - pullRadius - 4, originX + pullRadius + 4, originY + pullRadius + 4, queryBuf)
             : em.getByTag('enemy');
 
           for (let i = 0; i < candidates.length; i++) {
@@ -314,8 +329,9 @@ export class EtherAbility extends Ability {
         },
         onExpire: function (ctx) {
           if (!ctx || !ctx.combatManager) return;
+          const collapseRadius = Math.round(88 * (1 + horizonRank * 0.15));
           if (ctx.vfxRenderer) {
-            ctx.vfxRenderer.spawnImpact('ether_burst', originX, originY, { radius: 88, duration: 0.42 });
+            ctx.vfxRenderer.spawnImpact('ether_burst', originX, originY, { radius: collapseRadius, duration: 0.42 });
           }
           if (ctx.audioManager) {
             ctx.audioManager.playExplosion();
@@ -328,19 +344,20 @@ export class EtherAbility extends Ability {
             isFriendlySynergy: true,
             type: 'synergy',
             element: 'eter',
-            damage: 38,
+            damage: 38 + horizonRank * 7,
             duration: 0.18,
             isSweep: true,
             originX,
             originY,
             knockbackForce: 28,
             applyEffect: { tag: 'staggered', duration: 1.3 },
+            secondaryEffect: horizonRank >= 1 ? { tag: 'fragilidad', duration: 4.0 } : null,
             hitEntities: new Set(),
             hitbox: {
-              x: originX - 88,
-              y: originY - 88,
-              width: 176,
-              height: 176
+              x: originX - collapseRadius,
+              y: originY - collapseRadius,
+              width: collapseRadius * 2,
+              height: collapseRadius * 2
             }
           });
         }
