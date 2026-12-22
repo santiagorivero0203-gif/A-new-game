@@ -79,6 +79,13 @@ export class InteractableProp extends Entity {
     this.requiredPhase = config.requiredPhase || null;
     this.sketchKind = config.sketchKind || 'sun_seal';
     this.linkTarget = config.linkTarget || null;
+    this.directionsText = config.directionsText || '';
+    this.bannerColor = config.bannerColor || '#B8734B';
+    this.doorStyle = config.doorStyle || 'cave_entrance';
+    this.targetInterior = config.targetInterior || '';
+    this.returnToExterior = Boolean(config.returnToExterior);
+    this.heightScale = typeof config.heightScale === 'number' ? config.heightScale : 1.0;
+    this._lanternLit = false;
     this.timedGroup = config.timedGroup || null;
     this.decaySec = Math.max(4, Number(config.decaySec) || 12);
     this._decayTimer = 0;
@@ -209,6 +216,12 @@ export class InteractableProp extends Entity {
       case 'campfire_clock': return { w: 48, h: 48 };
       case 'solar_seal': return { w: 48, h: 56 };
       case 'ancient_mural': return { w: 56, h: 56 };
+      case 'signpost': return { w: 40, h: 52 };
+      case 'banner_pole': return { w: 36, h: 76 };
+      case 'stone_lantern': return { w: 36, h: 64 };
+      case 'water_fountain': return { w: 64, h: 64 };
+      case 'treasure_chest': return { w: 44, h: 44 };
+      case 'door_portal': return { w: 56, h: 56 };
       case 'custom_env_prop':
         return {
           w: Math.max(16, Math.min(384, Number(config?.width) || 64)),
@@ -383,6 +396,42 @@ export class InteractableProp extends Entity {
         this.hitbox = { offsetX: 8, offsetY: 22, width: 32, height: 20 };
         break;
 
+      case 'signpost':
+        this.tags.push('solid');
+        this.tags.push('interactable');
+        this.tags.push('signpost');
+        this.hitbox = { offsetX: 12, offsetY: 36, width: 16, height: 14 };
+        break;
+
+      case 'banner_pole':
+        this.tags.push('solid');
+        this.hitbox = { offsetX: 11, offsetY: 58, width: 14, height: 14 };
+        break;
+
+      case 'stone_lantern':
+        this.tags.push('solid');
+        this.tags.push('stone_lantern');
+        this.hitbox = { offsetX: 10, offsetY: 46, width: 16, height: 14 };
+        break;
+
+      case 'water_fountain':
+        this.tags.push('solid');
+        this.hitbox = { offsetX: 6, offsetY: 22, width: 52, height: 32 };
+        break;
+
+      case 'treasure_chest':
+        this.tags.push('solid');
+        this.tags.push('interactable');
+        this.tags.push('treasure_chest');
+        this.hitbox = { offsetX: 6, offsetY: 18, width: 32, height: 20 };
+        break;
+
+      case 'door_portal':
+        this.tags.push('interactable');
+        this.tags.push('door_portal');
+        this.hitbox = { offsetX: 10, offsetY: 28, width: 36, height: 24 };
+        break;
+
       case 'solar_seal':
         this.tags.push('solid');
         this.tags.push('interactable');
@@ -429,6 +478,15 @@ export class InteractableProp extends Entity {
 
     if (this.flashTimer > 0) {
       this.flashTimer = Math.max(0, this.flashTimer - dt);
+    }
+
+    // Encendido automático de faroles de piedra durante fases nocturnas/ocaso/fragua/eclipse
+    if (this.propType === 'stone_lantern') {
+      const pi = context?.worldClock && typeof context.worldClock.getPhaseInfo === 'function'
+        ? context.worldClock.getPhaseInfo()
+        : null;
+      this._lanternLit = Boolean(pi && (pi.isNight || pi.isDusk || pi.isForge || pi.isEclipse));
+      return;
     }
 
     // Sincronizar compuertas o portales sellados con ProgressionManager
@@ -848,7 +906,7 @@ export class InteractableProp extends Entity {
         context.vfxRenderer.spawnImpact('fire_burst', this.pos.x + 24, this.pos.y + 20, { radius: 28, duration: 0.36 });
       }
       const worldId = (stateManager && stateManager.get('current_world')) || 'cave_exit_intro';
-      const phaseLabel = nextPhase?.label || 'Nueva Fase';
+      const phaseLabel = nextPhase?.label || nextPhase?.name || 'Nueva Fase';
       if (context?.journalSystem && typeof context.journalSystem.addChronicle === 'function') {
         context.journalSystem.addChronicle(
           `campfire_${worldId}`,
@@ -857,7 +915,63 @@ export class InteractableProp extends Entity {
           worldId
         );
       }
-      return `Descansaste junto a la fogata (+1 ♥). El ciclo del mundo avanza a: ${phaseLabel}.`;
+      if (context?.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
+        context.uiManager.pushRewardFeed({
+          id: 'campfire_rest',
+          label: `Descanso · ${phaseLabel}`,
+          text: '+1 Vida',
+          accent: '#34D399'
+        });
+        return null;
+      }
+      return `Descansaste junto a la fogata (+1 ♥). El ciclo avanza a: ${phaseLabel}.`;
+    }
+
+    if (this.propType === 'signpost') {
+      return this.directionsText || this.loreText || 'Sigue la calzada principal empedrada hacia el siguiente santuario o explora los senderos secundarios.';
+    }
+
+    if (this.propType === 'treasure_chest') {
+      if (this.isConsumed) {
+        return null;
+      }
+      this.isConsumed = true;
+      this.isActivated = true;
+      const reward = this.essenceReward > 0 ? this.essenceReward : 35;
+      if (context?.skillTreeManager) {
+        context.skillTreeManager.addEssence(reward);
+      }
+      if (context?.audioManager && typeof context.audioManager.playHeal === 'function') {
+        context.audioManager.playHeal();
+      }
+      if (context?.vfxRenderer) {
+        context.vfxRenderer.spawnImpact('parry_spark', this.pos.x + 22, this.pos.y + 18, { radius: 28, duration: 0.34 });
+      }
+      if (context?.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
+        context.uiManager.pushRewardFeed({
+          id: 'essence_gain',
+          label: this.label || 'Cofre hallado',
+          amount: reward,
+          accent: '#C8A25A'
+        });
+        return null;
+      }
+      return `Has abierto ${this.label || 'un cofre antiguo'} (+${reward} Esencia).`;
+    }
+
+    if (this.propType === 'door_portal') {
+      if (this.returnToExterior && context && typeof context.exitInterior === 'function') {
+        context.exitInterior();
+        return null;
+      }
+      if (this.targetInterior && context && typeof context.enterInterior === 'function') {
+        context.enterInterior(this.targetInterior, {
+          x: this.pos.x + this.width * 0.5,
+          y: this.pos.y + this.height + 16
+        });
+        return null;
+      }
+      return 'La puerta permanece sellada por ahora.';
     }
 
     if (this.propType === 'solar_seal') {
@@ -887,8 +1001,8 @@ export class InteractableProp extends Entity {
       const isNew = !this.isActivated;
       this.isActivated = true;
       this.isConsumed = true;
-      if (isNew && context?.skillTreeManager) {
-        context.skillTreeManager.addEssence(this.essenceReward || 15);
+      if (isNew && context?.skillTreeManager && this.essenceReward > 0) {
+        context.skillTreeManager.addEssence(this.essenceReward);
       }
       if (context?.journalSystem && typeof context.journalSystem.unlockSketch === 'function') {
         context.journalSystem.unlockSketch(
@@ -902,8 +1016,17 @@ export class InteractableProp extends Entity {
       if (context?.audioManager && typeof context.audioManager.playPageTurn === 'function') {
         context.audioManager.playPageTurn();
       }
+      if (context?.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
+        context.uiManager.pushRewardFeed({
+          id: `mural_${this.propId}`,
+          label: isNew ? 'Boceto copiado [O]' : 'Boceto en Diario [O]',
+          text: this.label || 'Mural Antiguo',
+          accent: '#C69C53'
+        });
+        return null;
+      }
       return isNew
-        ? `Has copiado "${this.label || this.loreTitle || 'Mural Antiguo'}" en tu Diario [O] (+${this.essenceReward || 15} ✦ Esencia).`
+        ? `Has copiado "${this.label || this.loreTitle || 'Mural Antiguo'}" en tu Diario [O].`
         : `${this.loreText || 'El boceto de este mural ya reposa en tu Diario [O].'}`;
     }
 
@@ -1598,7 +1721,7 @@ export class InteractableProp extends Entity {
         context.vfxRenderer.spawnImpact('fire_burst', this.pos.x + 24, this.pos.y + 20, { radius: 28, duration: 0.36 });
       }
       const worldId = (stateManager && stateManager.get('current_world')) || 'cave_exit_intro';
-      const phaseLabel = nextPhase?.label || 'Nueva Fase';
+      const phaseLabel = nextPhase?.label || nextPhase?.name || 'Nueva Fase';
       if (context?.journalSystem && typeof context.journalSystem.addChronicle === 'function') {
         context.journalSystem.addChronicle(
           `campfire_${worldId}`,
@@ -1607,7 +1730,63 @@ export class InteractableProp extends Entity {
           worldId
         );
       }
-      return `Descansaste junto a la fogata (+1 ♥). El ciclo del mundo avanza a: ${phaseLabel}.`;
+      if (context?.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
+        context.uiManager.pushRewardFeed({
+          id: 'campfire_rest',
+          label: `Descanso · ${phaseLabel}`,
+          text: '+1 Vida',
+          accent: '#34D399'
+        });
+        return null;
+      }
+      return `Descansaste junto a la fogata (+1 ♥). El ciclo avanza a: ${phaseLabel}.`;
+    }
+
+    if (this.propType === 'signpost') {
+      return this.directionsText || this.loreText || 'Sigue la calzada principal empedrada hacia el siguiente santuario o explora los senderos secundarios.';
+    }
+
+    if (this.propType === 'treasure_chest') {
+      if (this.isConsumed) {
+        return null;
+      }
+      this.isConsumed = true;
+      this.isActivated = true;
+      const reward = this.essenceReward > 0 ? this.essenceReward : 35;
+      if (context?.skillTreeManager) {
+        context.skillTreeManager.addEssence(reward);
+      }
+      if (context?.audioManager && typeof context.audioManager.playHeal === 'function') {
+        context.audioManager.playHeal();
+      }
+      if (context?.vfxRenderer) {
+        context.vfxRenderer.spawnImpact('parry_spark', this.pos.x + 22, this.pos.y + 18, { radius: 28, duration: 0.34 });
+      }
+      if (context?.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
+        context.uiManager.pushRewardFeed({
+          id: 'essence_gain',
+          label: this.label || 'Cofre hallado',
+          amount: reward,
+          accent: '#C8A25A'
+        });
+        return null;
+      }
+      return `Has abierto ${this.label || 'un cofre antiguo'} (+${reward} Esencia).`;
+    }
+
+    if (this.propType === 'door_portal') {
+      if (this.returnToExterior && context && typeof context.exitInterior === 'function') {
+        context.exitInterior();
+        return null;
+      }
+      if (this.targetInterior && context && typeof context.enterInterior === 'function') {
+        context.enterInterior(this.targetInterior, {
+          x: this.pos.x + this.width * 0.5,
+          y: this.pos.y + this.height + 16
+        });
+        return null;
+      }
+      return 'La puerta permanece sellada por ahora.';
     }
 
     if (this.propType === 'solar_seal') {
@@ -1637,8 +1816,8 @@ export class InteractableProp extends Entity {
       const isNew = !this.isActivated;
       this.isActivated = true;
       this.isConsumed = true;
-      if (isNew && context?.skillTreeManager) {
-        context.skillTreeManager.addEssence(this.essenceReward || 15);
+      if (isNew && context?.skillTreeManager && this.essenceReward > 0) {
+        context.skillTreeManager.addEssence(this.essenceReward);
       }
       if (context?.journalSystem && typeof context.journalSystem.unlockSketch === 'function') {
         context.journalSystem.unlockSketch(
@@ -1652,8 +1831,17 @@ export class InteractableProp extends Entity {
       if (context?.audioManager && typeof context.audioManager.playPageTurn === 'function') {
         context.audioManager.playPageTurn();
       }
+      if (context?.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
+        context.uiManager.pushRewardFeed({
+          id: `mural_${this.propId}`,
+          label: isNew ? 'Boceto copiado [O]' : 'Boceto en Diario [O]',
+          text: this.label || 'Mural Antiguo',
+          accent: '#C69C53'
+        });
+        return null;
+      }
       return isNew
-        ? `Has copiado "${this.label || this.loreTitle || 'Mural Antiguo'}" en tu Diario [O] (+${this.essenceReward || 15} ✦ Esencia).`
+        ? `Has copiado "${this.label || this.loreTitle || 'Mural Antiguo'}" en tu Diario [O].`
         : `${this.loreText || 'El boceto de este mural ya reposa en tu Diario [O].'}`;
     }
 
@@ -1987,6 +2175,22 @@ export class InteractableProp extends Entity {
       const col = this.runeColor || '#D4A349';
       CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getAncientMuralSprite(curAct, col), true);
       if (!curAct) CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getAncientMuralSprite(true, col), false);
+    } else if (t === 'signpost') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getSignpostSprite(), true);
+    } else if (t === 'banner_pole') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getBannerPoleSprite(), true);
+    } else if (t === 'stone_lantern') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getStoneLanternSprite(false), true);
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getStoneLanternSprite(true), false);
+    } else if (t === 'water_fountain') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getWaterFountainSprite(), true);
+    } else if (t === 'treasure_chest') {
+      const open = Boolean(this.isConsumed || this.isActivated);
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTreasureChestSprite(open), true);
+      if (!open) CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTreasureChestSprite(true), false);
+    } else if (t === 'door_portal') {
+      const st = this.doorStyle || 'cave_entrance';
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getDoorPortalSprite(st), true);
     }
   }
 
@@ -2145,16 +2349,89 @@ export class InteractableProp extends Entity {
     } else if (this.propType === 'campfire_clock') {
       const spr = CelSpriteAtlas.getCampfireSprite(true);
       if (spr) ctx.drawImage(spr, x, y);
-      // Chispa suave procedural
-      const f = Math.sin(this.animClock * 6) > 0 ? 1 : 0;
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(x + 22 + f, y + 8 - f, 2, 2);
+      // Animación viva de llama y brasas ascendentes (Zero-GC)
+      const clk = CelSpriteAtlas.renderClockSec + this.animClock;
+      const flicker = Math.round(Math.sin(clk * 9) * 1.5);
+      ctx.fillStyle = 'rgba(224, 109, 59, 0.16)';
+      ctx.fillRect(x + 6, y + 6, 36, 30);
+      ctx.fillStyle = '#E6D3A3';
+      ctx.fillRect(x + 22 + flicker, y + 10, 4, 6);
+      const emberP = (clk * 0.7) % 1;
+      ctx.globalAlpha = 1 - emberP;
+      ctx.fillStyle = '#E06D3B';
+      ctx.fillRect(Math.round(x + 22 + Math.sin(clk * 4) * 5), Math.round(y + 12 - emberP * 18), 2, 2);
+      ctx.globalAlpha = 1;
     } else if (this.propType === 'solar_seal') {
       const spr = CelSpriteAtlas.getSolarSealSprite(this.isActivated, this.runeColor || '#D4A349');
       if (spr) ctx.drawImage(spr, x, y);
+      if (this.isActivated) {
+        const clk = CelSpriteAtlas.renderClockSec + this.animClock;
+        const bob = Math.round(Math.sin(clk * 3) * 2);
+        ctx.fillStyle = '#E6D3A3';
+        ctx.fillRect(x + 22, y + 16 + bob, 4, 4);
+      }
     } else if (this.propType === 'ancient_mural') {
       const spr = CelSpriteAtlas.getAncientMuralSprite(this.isActivated, this.runeColor || '#D4A349');
       if (spr) ctx.drawImage(spr, x, y);
+    } else if (this.propType === 'signpost') {
+      const spr = CelSpriteAtlas.getSignpostSprite();
+      if (spr) ctx.drawImage(spr, x, y);
+    } else if (this.propType === 'banner_pole') {
+      const spr = CelSpriteAtlas.getBannerPoleSprite();
+      if (spr) ctx.drawImage(spr, x, y);
+      // Tela ondeando al viento
+      const clk = CelSpriteAtlas.renderClockSec + this.animClock;
+      const w1 = Math.round(Math.sin(clk * 4.2) * 2);
+      const w2 = Math.round(Math.sin(clk * 4.2 - 0.8) * 3.2);
+      ctx.fillStyle = INK;
+      ctx.fillRect(x + 17, y + 11, 14 + w1, 12);
+      ctx.fillStyle = this.bannerColor || '#B8734B';
+      ctx.fillRect(x + 18, y + 12, 12 + w1, 10);
+      ctx.fillRect(x + 18, y + 22, 10 + w2, 10);
+      ctx.fillStyle = '#C8A25A';
+      ctx.fillRect(x + 18, y + 16, 10 + w1, 2);
+    } else if (this.propType === 'stone_lantern') {
+      const spr = CelSpriteAtlas.getStoneLanternSprite(this._lanternLit);
+      if (spr) ctx.drawImage(spr, x, y);
+      if (this._lanternLit) {
+        ctx.fillStyle = 'rgba(200, 162, 90, 0.16)';
+        ctx.fillRect(x + 2, y + 4, 32, 30);
+      }
+    } else if (this.propType === 'water_fountain') {
+      const spr = CelSpriteAtlas.getWaterFountainSprite();
+      if (spr) ctx.drawImage(spr, x, y);
+      // Ondas concéntricas y gotas animadas
+      const clk = CelSpriteAtlas.renderClockSec + this.animClock;
+      const rp = (clk * 0.8) % 1;
+      ctx.strokeStyle = `rgba(230, 236, 242, ${(1 - rp) * 0.55})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(x + 32, y + 35, 8 + rp * 16, 4 + rp * 7, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      const dropY = Math.round(y + 6 + ((clk * 1.4) % 1) * 18);
+      ctx.fillStyle = '#E0F2FE';
+      ctx.fillRect(x + 24, dropY, 2, 3);
+      ctx.fillRect(x + 38, dropY + 2, 2, 3);
+    } else if (this.propType === 'treasure_chest') {
+      const open = Boolean(this.isConsumed || this.isActivated);
+      const spr = CelSpriteAtlas.getTreasureChestSprite(open);
+      if (spr) ctx.drawImage(spr, x, y);
+      if (!open) {
+        const clk = CelSpriteAtlas.renderClockSec + this.animClock;
+        if (Math.sin(clk * 4) > 0.7) {
+          ctx.fillStyle = '#E6D3A3';
+          ctx.fillRect(x + 21, y + 10, 2, 5);
+          ctx.fillRect(x + 19, y + 12, 6, 2);
+        }
+      }
+    } else if (this.propType === 'door_portal') {
+      const spr = CelSpriteAtlas.getDoorPortalSprite(this.doorStyle || 'cave_entrance');
+      if (spr) ctx.drawImage(spr, x, y);
+      const clk = CelSpriteAtlas.renderClockSec + this.animClock;
+      if (this.doorStyle !== 'exit_mat') {
+        ctx.fillStyle = `rgba(56, 189, 248, ${0.22 + Math.sin(clk * 2.5) * 0.14})`;
+        ctx.fillRect(x + 20, y + 26, 16, 16);
+      }
     } else if (this.propType === 'custom_env_prop') {
       const customImg = CelSpriteAtlas.getCustomTextureImage(this.textureUrl);
       if (customImg) {
@@ -2168,7 +2445,7 @@ export class InteractableProp extends Entity {
     if (
       this.playerNearby &&
       !(this.propType === 'custom_env_prop' && !this.isInteractableProp) &&
-      !((this.propType === 'relic_pedestal' || this.propType === 'starter_sword') && this.isConsumed)
+      !((this.propType === 'relic_pedestal' || this.propType === 'starter_sword' || this.propType === 'treasure_chest') && this.isConsumed)
     ) {
       this._drawPromptBadge(ctx, x + this.width / 2, y - 8);
     }
@@ -2381,12 +2658,15 @@ export class InteractableProp extends Entity {
     else if (this.propType === 'kinetic_pillar') action = 'PILAR';
     else if (this.propType === 'ether_pylon') action = 'PILÓN';
     else if (this.propType === 'campfire_clock') action = 'DESCANSAR';
-    else if (this.propType === 'solar_seal') action = this.isActivated ? 'SELLADO ✓' : 'SELLO';
-    else if (this.propType === 'ancient_mural') action = 'EXAMINAR';
-    else if (this.propType === 'world_portal') action = this._isPortalSealed ? 'SELLADO 🔒' : this.worldLabel.toUpperCase();
+    else if (this.propType === 'solar_seal') action = this.isActivated ? 'SELLADO' : 'SELLO';
+    else if (this.propType === 'ancient_mural') action = 'COPIAR BOCETO';
+    else if (this.propType === 'signpost') action = 'LEER LETRERO';
+    else if (this.propType === 'treasure_chest') action = this.isConsumed ? 'ABIERTO' : 'ABRIR COFRE';
+    else if (this.propType === 'door_portal') action = this.returnToExterior ? 'SALIR' : 'ENTRAR';
+    else if (this.propType === 'world_portal') action = this._isPortalSealed ? 'SELLADO' : this.worldLabel.toUpperCase();
     const label = `${prefix} ${action}`;
     const by = Math.round(topY - 17 + Math.sin(this.animClock * 1.6) * 2);
-    const badgeSpr = CelSpriteAtlas.getBadgeSprite(label, '#facc15', '#fef08a');
+    const badgeSpr = CelSpriteAtlas.getBadgeSprite(label, '#C8A25A', '#E6ECF2');
     if (badgeSpr) {
       ctx.drawImage(badgeSpr, Math.round(cx - badgeSpr.width * 0.5), by);
       return;

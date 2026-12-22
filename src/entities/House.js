@@ -26,6 +26,15 @@ export class House extends Entity {
     this.biome = isCfg ? (spriteOrConfig.biome || 'cave_exit_intro') : 'cave_exit_intro';
     this.buildingType = isCfg ? (spriteOrConfig.buildingType || 'cottage') : 'cottage';
     this.label = isCfg ? (spriteOrConfig.label || null) : null;
+    // Perfil real de altura arquitectónica 2.5D (cottage baja, talleres medios, cívicas altas de 2 pisos)
+    const autoProfile = this.buildingType === 'civic' ? 'tall' : (this.buildingType === 'cottage' ? 'low' : 'standard');
+    this.storyProfile = (isCfg && spriteOrConfig.storyProfile) ? spriteOrConfig.storyProfile : autoProfile;
+    const targetW = this.storyProfile === 'tall' ? 176 : (this.storyProfile === 'low' ? 156 : 168);
+    const targetH = this.storyProfile === 'tall' ? 186 : (this.storyProfile === 'low' ? 136 : 152);
+    this.pos.x = x - Math.round((targetW - 168) * 0.5);
+    this.pos.y = y - (targetH - 152);
+    this.width = targetW;
+    this.height = targetH;
     this._phase = ((Math.abs(x) * 13 + Math.abs(y) * 7) % 100) * 0.0628;
 
     this.tags.push('solid');
@@ -33,13 +42,15 @@ export class House extends Entity {
     this.tags.push('house');
 
     /**
-     * Hitbox restringida ÚNICAMENTE a los cimientos y muros de la base.
+     * Hitbox restringida ÚNICAMENTE a los cimientos y muros de la base (anclada al suelo real).
      */
+    const hbW = Math.round(targetW - 28);
+    const hbH = 54;
     this.hitbox = {
       offsetX: 14,
-      offsetY: 92,
-      width: 140,
-      height: 54
+      offsetY: targetH - hbH - 6,
+      width: hbW,
+      height: hbH
     };
 
     this._hitboxCache.width = this.hitbox.width;

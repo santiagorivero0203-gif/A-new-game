@@ -3,6 +3,40 @@ import { SHIELDS } from '../data/shields.js';
 import { WORLDS_LIST } from '../data/worlds.js';
 import { formatControlPrompts } from '../utils/textFormatter.js';
 import { CelSpriteAtlas } from '../render/CelSpriteAtlas.js';
+import { AbilityPreviewCanvas } from './AbilityPreviewCanvas.js';
+
+const WEAPON_ICON_MAP = {
+  training_sword: '/assets/icons/icon_sword.png',
+  thorn_saber: '/assets/icons/icon_saber.png',
+  forge_claymore: '/assets/icons/icon_claymore.png',
+  relic_blade: '/assets/icons/icon_sword.png'
+};
+
+const CORE_ICON_MAP = {
+  Fuego: '/assets/icons/icon_core_fire.png',
+  Raíces: '/assets/icons/icon_core_roots.png',
+  Plantas: '/assets/icons/icon_core_roots.png',
+  Embestida: '/assets/icons/icon_core_kinetic.png',
+  Éter: '/assets/icons/icon_core_ether.png'
+};
+
+const JOURNAL_SKETCH_MAP = {
+  relic_arch: '/assets/journal/relic_arch.png',
+  root_spiral: '/assets/journal/root_spiral.png',
+  forge_crown: '/assets/journal/forge_crown.png',
+  sun_seal: '/assets/journal/sun_seal.png'
+};
+
+const BESTIARY_SKETCH_MAP = {
+  hound: '/assets/journal/bestiary_hound.png',
+  stalker_ambusher: '/assets/journal/bestiary_hound.png',
+  tank: '/assets/journal/bestiary_tank.png',
+  pyro_smith: '/assets/journal/bestiary_tank.png',
+  artillery: '/assets/journal/bestiary_artillery.png',
+  spore_alchemist: '/assets/journal/bestiary_artillery.png',
+  boss_bramble: '/assets/journal/bestiary_boss.png',
+  miniboss_stag: '/assets/journal/bestiary_boss.png'
+};
 
 /**
  * @module UIManager
@@ -98,6 +132,10 @@ export class UIManager {
     this.tabOrder = ['skills', 'arsenal', 'codex', 'system'];
     this._subRegionTimer = null;
     this._journalToastTimer = null;
+    this._rewardFeedMap = new Map();
+    this._rewardFeedEl = document.getElementById('hud-reward-feed');
+    this._journalSelectedIdx = 0;
+    this.abilityPreview = new AbilityPreviewCanvas(document.getElementById('st-skill-demo-canvas'));
 
     this.skillModalEssence = document.getElementById('skill-modal-essence');
     this.stTopMastery = document.getElementById('st-top-mastery');
@@ -1391,6 +1429,7 @@ export class UIManager {
     if (this.stPreviewImg && typeof this.stPreviewImg.removeAttribute === 'function') {
       this.stPreviewImg.removeAttribute('src');
     }
+    if (this.abilityPreview) this.abilityPreview.stop();
     if (this.skillTreeList) this.skillTreeList.innerHTML = '';
     if (this.arsenalContainer) this.arsenalContainer.innerHTML = '';
     if (this.codexContainer) this.codexContainer.innerHTML = '';
@@ -1446,9 +1485,13 @@ export class UIManager {
         this.skillTreeList.parentElement.scrollTop = 0;
       }
     } else if (validTab === 'arsenal') {
+      if (this.abilityPreview) this.abilityPreview.stop();
       this.renderArsenalTab(deps);
     } else if (validTab === 'codex') {
+      if (this.abilityPreview) this.abilityPreview.stop();
       this.renderCodexTab(deps);
+    } else if (this.abilityPreview) {
+      this.abilityPreview.stop();
     }
   }
 
@@ -1485,12 +1528,14 @@ export class UIManager {
       const finisherChip = w.finisherEffect
         ? `<span class="st-stat-chip">REMATE: ${w.finisherEffect.tag === 'armor_break' ? 'ROMPE-ARMADURA' : 'SANGRADO'}</span>`
         : '';
+      const weaponIconSrc = WEAPON_ICON_MAP[w.id] || '/assets/icons/icon_sword.png';
       return `
         <div class="st-equip-card ${isEq ? 'equipped' : ''} ${!isUnlocked ? 'locked' : ''}">
+          <img src="${weaponIconSrc}" alt="${w.name}" class="st-equip-real-icon" />
           <div class="st-equip-info">
             <div class="st-equip-title-row">
               <h4>${w.name}</h4>
-              ${!isUnlocked ? '<span class="st-lock-pill">SELLADO 🔒</span>' : ''}
+              ${!isUnlocked ? '<span class="st-lock-pill">SELLADO</span>' : ''}
             </div>
             <p>${!isUnlocked ? (w.unlockHint || 'Encantamiento arcano de la Espada del Alba.') : w.description}</p>
             <div class="st-equip-stats">
@@ -1517,10 +1562,11 @@ export class UIManager {
       const mitigation = Math.round((1 - (sh.posture_drain_rate || 1)) * 100);
       return `
         <div class="st-equip-card ${isEq ? 'equipped' : ''} ${!isUnlocked ? 'locked' : ''}">
+          <img src="/assets/icons/icon_shield.png" alt="${sh.name}" class="st-equip-real-icon" />
           <div class="st-equip-info">
             <div class="st-equip-title-row">
               <h4>${sh.name}</h4>
-              ${!isUnlocked ? '<span class="st-lock-pill">BLOQUEADO 🔒</span>' : ''}
+              ${!isUnlocked ? '<span class="st-lock-pill">BLOQUEADO</span>' : ''}
             </div>
             <p>${!isUnlocked ? (sh.unlockHint || 'Escudo templado de nivel superior. Requiere progreso en la crónica.') : sh.description}</p>
             <div class="st-equip-stats">
@@ -1548,8 +1594,10 @@ export class UIManager {
     const conduitCardsHtml = conduits.map((c) => {
       const unlocked = player && typeof player.hasElement === 'function' ? player.hasElement(c.id) : false;
       const isActive = unlocked && (equippedPower === c.id || (c.id === 'Raíces' && equippedPower === 'Plantas'));
+      const coreIconSrc = CORE_ICON_MAP[c.id] || '/assets/icons/icon_core_fire.png';
       return `
         <div class="st-equip-card ${isActive ? 'equipped' : ''}">
+          <img src="${coreIconSrc}" alt="${c.title}" class="st-equip-real-icon" />
           <div class="st-equip-info">
             <h4>${c.title}</h4>
             <p>${unlocked ? c.desc : 'Conducto dormido. Explora su mundo correspondiente y reclama el Pedestal del Núcleo.'}</p>
@@ -1692,84 +1740,187 @@ export class UIManager {
   }
 
   /**
-   * Renderiza una sub-pestaña del Diario (`chronicle | sketches | bestiary | relics`).
+   * Muestra una notificación compacta acumulativa en el feed lateral derecho (`#hud-reward-feed`).
+   * Si el mismo `id` recibe otra recompensa en < 2.5s, suma el monto en la misma tarjeta.
+   * @param {{id: string, label: string, amount?: number, prefix?: string, accent?: string, iconUrl?: string, svg?: string}} opts
+   */
+  pushRewardFeed(opts = {}) {
+    const container = this._rewardFeedEl || document.getElementById('hud-reward-feed');
+    if (!container || !opts.id) return;
+    this._rewardFeedEl = container;
+    const id = String(opts.id);
+    const addAmt = typeof opts.amount === 'number' ? opts.amount : 0;
+    const prefix = opts.prefix ?? (addAmt > 0 ? '+' : '');
+    const accent = opts.accent || '#C8A25A';
+    const label = String(opts.label || 'Recompensa');
+    const iconHtml = opts.iconUrl
+      ? `<img src="${opts.iconUrl}" alt="" />`
+      : (opts.svg || `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12,2 15,9 22,12 15,15 12,22 9,15 2,12 9,9"/></svg>`);
+
+    let entry = this._rewardFeedMap.get(id);
+    if (entry && entry.el && entry.el.parentElement) {
+      entry.total += addAmt;
+      if (entry.timer) clearTimeout(entry.timer);
+      const amtEl = entry.el.querySelector('.reward-feed-amount');
+      const lblEl = entry.el.querySelector('.reward-feed-label');
+      if (amtEl) amtEl.textContent = addAmt !== 0 ? `${prefix}${entry.total}` : (opts.text || label);
+      if (lblEl) lblEl.textContent = label;
+      entry.el.classList.remove('is-pulse', 'is-leaving');
+      void entry.el.offsetWidth;
+      entry.el.classList.add('is-pulse');
+    } else {
+      while (container.children.length >= 4) {
+        const oldest = container.firstElementChild;
+        if (oldest) oldest.remove();
+      }
+      const el = document.createElement('div');
+      el.className = 'reward-feed-card';
+      el.style.setProperty('--rf-accent', accent);
+      el.innerHTML = `
+        <div class="reward-feed-text">
+          <span class="reward-feed-amount">${addAmt !== 0 ? `${prefix}${addAmt}` : (opts.text || label)}</span>
+          <span class="reward-feed-label">${label}</span>
+        </div>
+        <div class="reward-feed-icon" aria-hidden="true">${iconHtml}</div>
+      `;
+      container.appendChild(el);
+      entry = { el, total: addAmt, timer: null };
+      this._rewardFeedMap.set(id, entry);
+    }
+
+    entry.timer = setTimeout(() => {
+      if (!entry.el) return;
+      entry.el.classList.add('is-leaving');
+      setTimeout(() => {
+        if (entry.el && entry.el.parentElement) entry.el.remove();
+        if (this._rewardFeedMap.get(id) === entry) this._rewardFeedMap.delete(id);
+      }, 260);
+    }, 3000);
+  }
+
+  /**
+   * Renderiza una sub-pestaña del Diario estilo Nathan Drake (libro abierto de pergamino cálido
+   * con texto en tinta sepia e ilustraciones reales a lápiz grafito con `mix-blend-mode: multiply`).
    * @param {import('../systems/JournalSystem.js').JournalSystem|null} journalSystem
    * @param {import('../systems/WorldClock.js').WorldClock|null} worldClock
    * @param {string} [activeSubTab='chronicle']
    */
   renderJournalTab(journalSystem, worldClock, activeSubTab = 'chronicle') {
     if (!this.codexContainer) return;
+    const phaseInfo = (worldClock && typeof worldClock.getPhaseInfo === 'function')
+      ? worldClock.getPhaseInfo()
+      : null;
     const phasePill = document.getElementById('st-journal-phase-pill');
-    if (phasePill && worldClock && typeof worldClock.getPhaseInfo === 'function') {
-      const info = worldClock.getPhaseInfo();
-      phasePill.textContent = String(info?.label || 'ALBA').toUpperCase();
+    if (phasePill && phaseInfo) {
+      phasePill.textContent = String(phaseInfo.label || phaseInfo.name || 'ALBA').toUpperCase();
     }
     if (journalSystem && typeof journalSystem.markAllRead === 'function') {
       journalSystem.markAllRead();
     }
 
-    const sketchSvg = (kind) => {
-      if (kind === 'root_spiral') {
-        return `<svg class="st-journal-sketch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20V8m0 0c-3 0-5-2-5-4m5 4c3 0 5-2 5-4m-5 8c-4 0-6 2-6 4m6-4c4 0 6 2 6 4"/></svg>`;
-      }
-      if (kind === 'forge_crown') {
-        return `<svg class="st-journal-sketch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="3 18 5 7 9 12 12 5 15 12 19 7 21 18"/></svg>`;
-      }
-      if (kind === 'relic_arch') {
-        return `<svg class="st-journal-sketch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 20V11a7 7 0 0 1 14 0v9M2 20h20M12 9v4m-2-2h4"/></svg>`;
-      }
-      return `<svg class="st-journal-sketch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10l2 2m0-14l-2 2M7 17l-2 2"/></svg>`;
-    };
-
-    let bodyHtml = '';
+    let items = [];
+    let sectionTitle = 'NOTAS DE EXPEDICIÓN';
     if (activeSubTab === 'chronicle') {
-      const items = journalSystem?.chronicle || [];
-      bodyHtml = items.length
-        ? items.map((c) => `
-            <article class="st-journal-card">
-              <span class="st-journal-meta">${c.worldId || 'TRAVESÍA'}</span>
-              <h4>${c.title}</h4>
-              <p>${c.text}</p>
-            </article>
-          `).join('')
-        : '<div class="st-journal-card"><h4>Sin entradas aún</h4><p>Explora y descansa en fogatas para registrar tu crónica.</p></div>';
+      sectionTitle = 'CRÓNICA DEL PORTADOR';
+      items = (journalSystem?.chronicle || []).map((c) => ({
+        meta: c.worldId || 'TRAVESÍA',
+        title: c.title,
+        text: c.text,
+        note: 'Apunte escrito a lápiz junto al camino.',
+        img: c.worldId === 'marsh_of_spores' ? JOURNAL_SKETCH_MAP.root_spiral
+          : c.worldId === 'ash_caldera' ? JOURNAL_SKETCH_MAP.forge_crown
+            : c.worldId === 'astral_citadel' ? JOURNAL_SKETCH_MAP.sun_seal
+              : JOURNAL_SKETCH_MAP.relic_arch,
+        caption: `Estudio de campo · ${c.worldId || 'Reliquia'}`
+      }));
     } else if (activeSubTab === 'sketches') {
-      const items = journalSystem?.sketches || [];
-      bodyHtml = items.length
-        ? items.map((s) => `
-            <article class="st-journal-card">
-              ${sketchSvg(s.svgKind)}
-              <span class="st-journal-meta">BOCETO · ${s.worldId || 'CAMPO'}</span>
-              <h4>${s.title}</h4>
-              <p>${s.hint}</p>
-            </article>
-          `).join('')
-        : '<div class="st-journal-card"><h4>Sin bocetos aún</h4><p>Examina murales antiguos repartidos por los cuatro mundos para copiar sus esquemas.</p></div>';
+      sectionTitle = 'BOCETOS A LÁPIZ';
+      items = (journalSystem?.sketches || []).map((s) => ({
+        meta: `MURAL · ${s.worldId || 'CAMPO'}`,
+        title: s.title,
+        text: s.hint,
+        note: 'Copiado fielmente del relieve en piedra.',
+        img: JOURNAL_SKETCH_MAP[s.svgKind] || JOURNAL_SKETCH_MAP.sun_seal,
+        caption: `Lámina grabada: ${s.title}`
+      }));
     } else if (activeSubTab === 'bestiary') {
-      const entries = Object.values(journalSystem?.bestiary || {});
-      bodyHtml = entries.length
-        ? entries.map((b) => `
-            <article class="st-journal-card">
-              <span class="st-journal-meta">${b.style} · ${b.element}</span>
-              <h4>${b.name}</h4>
-              <p>Avistamientos: ${b.seen} · Derrotados: ${b.defeated}</p>
-            </article>
-          `).join('')
-        : '<div class="st-journal-card"><h4>Bestiario vacío</h4><p>Enfréntate a enemigos para estudiar sus estilos tácticos.</p></div>';
+      sectionTitle = 'BESTIARIO DE CAMPO';
+      items = Object.values(journalSystem?.bestiary || {}).map((b) => ({
+        meta: `${b.style} · ${b.element}`,
+        title: b.name,
+        text: `Registros de combate: ${b.seen} avistamientos, ${b.defeated} derrotas confirmadas.`,
+        note: b.style === 'Phalanx' ? 'Escudo pesado: busca fuego o flanqueo.'
+          : b.style === 'Skirmisher' ? 'Mantiene distancia: desvía sus proyectiles con [Shift].'
+            : b.style === 'Predator' ? 'Embiste en diagonal: espera su pausa antes de golpear.'
+              : 'Ataca con fervor cuando cae su vida.',
+        img: BESTIARY_SKETCH_MAP[b.archetype] || JOURNAL_SKETCH_MAP.relic_arch,
+        caption: `Estudio anatómico: ${b.name}`
+      }));
     } else if (activeSubTab === 'relics') {
-      const items = journalSystem?.relics || [];
-      bodyHtml = items.length
-        ? items.map((r) => `
-            <article class="st-journal-card" style="border-left: 3px solid ${r.color || '#D4A349'};">
-              <span class="st-journal-meta">RELIQUIA</span>
-              <h4>${r.title}</h4>
-              <p>${r.text}</p>
-            </article>
-          `).join('')
-        : '<div class="st-journal-card"><h4>Sin reliquias anotadas</h4><p>Despierta Núcleos y votos de monumentos para registrarlos aquí.</p></div>';
+      sectionTitle = 'RELIQUIAS Y VOTOS';
+      items = (journalSystem?.relics || []).map((r) => ({
+        meta: 'RELIQUIA',
+        title: r.title,
+        text: r.text,
+        note: 'Sello grabado en la cubierta del diario.',
+        img: JOURNAL_SKETCH_MAP.sun_seal,
+        caption: r.title
+      }));
     }
 
-    this.codexContainer.innerHTML = `<div class="st-journal-grid">${bodyHtml}</div>`;
+    if (items.length === 0) {
+      items = [{
+        meta: sectionTitle,
+        title: 'Página en blanco',
+        text: activeSubTab === 'sketches'
+          ? 'Examina murales antiguos repartidos por los mundos y cuevas para copiar sus ilustraciones a lápiz.'
+          : activeSubTab === 'bestiary'
+            ? 'Enfréntate a criaturas para completar sus estudios anatómicos en este diario.'
+            : 'Explora caminos secundarios, cabañas y cuevas para llenar estas páginas.',
+        note: '«La respuesta siempre está en lo que los antiguos dejaron tallado.»',
+        img: JOURNAL_SKETCH_MAP.relic_arch,
+        caption: 'Brazalete del Vínculo · Boceto inicial'
+      }];
+    }
+
+    const safeIdx = Math.max(0, Math.min(items.length - 1, this._journalSelectedIdx || 0));
+    this._journalSelectedIdx = safeIdx;
+    const active = items[safeIdx];
+
+    const listHtml = items.length > 1
+      ? `<div class="drake-journal-list">${items.map((it, idx) => `
+          <button type="button" class="drake-journal-entry-btn ${idx === safeIdx ? 'is-active' : ''}" data-journal-idx="${idx}">
+            <span>${it.title}</span>
+            <span style="font-size:10px;opacity:0.7;">pág. ${idx + 1}</span>
+          </button>
+        `).join('')}</div>`
+      : '';
+
+    this.codexContainer.innerHTML = `
+      <div class="drake-journal-book" role="region" aria-label="Diario de Campo de Santi">
+        <section class="drake-journal-page is-left">
+          <div class="drake-journal-date">${sectionTitle} · ${String(active.meta).toUpperCase()}</div>
+          <h3 class="drake-journal-title">${active.title}</h3>
+          <p class="drake-journal-body">${active.text}</p>
+          ${listHtml}
+          <div class="drake-journal-margin-note">${active.note}</div>
+        </section>
+        <section class="drake-journal-page is-right">
+          <div class="drake-journal-date" style="width:100%;text-align:right;">LÁMINA ${safeIdx + 1} / ${items.length} · ${phaseInfo?.label || 'Alba'}</div>
+          <div class="drake-journal-illustration-wrap">
+            <img src="${active.img}" alt="${active.caption}" class="drake-journal-illustration" />
+            <span class="drake-journal-caption">${active.caption}</span>
+          </div>
+        </section>
+      </div>
+    `;
+
+    this.codexContainer.querySelectorAll('[data-journal-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this._journalSelectedIdx = Number(btn.dataset.journalIdx) || 0;
+        this.renderJournalTab(journalSystem, worldClock, activeSubTab);
+      });
+    });
   }
 
   /**
@@ -2424,6 +2575,11 @@ export class UIManager {
     }
     if (this.stInspectorPreview) {
       this.stInspectorPreview.dataset.discipline = skill.tree || 'wrath';
+    }
+    const demoCanvas = document.getElementById('st-skill-demo-canvas');
+    if (demoCanvas && this.abilityPreview) {
+      this.abilityPreview.attach(demoCanvas);
+      this.abilityPreview.start(skill);
     }
     if (this.stPreviewImg) {
       const previewMap = {

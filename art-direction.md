@@ -21,6 +21,15 @@ La interfaz y sus ilustraciones operan bajo una jerarquía tonal **fría y neutr
 ### Colores Funcionales Acotados (Solo Datos y Combate)
 * **Vitalidad:** `#E11D48` | **Fuego:** `#E06D3B` | **Embestida / Cinética:** `#38BDF8` | **Raíces:** `#34D399` | **Éter:** `#A855F7`
 
+### Identidad Material Diferenciada por Interfaz (Sin Negro + Amarillo Neón)
+* **HUD:** Pizarra fría mate translúcida (`rgba(20, 28, 38, 0.84)`), tipografía `#EEF2F6`, acento del elemento activo.
+* **Árbol de Habilidades (`skills`):** Carta estelar en azul pizarra profundo (`#111A28`), líneas consteladas en plata `#8FA3B8` y bronce mate `#C69C53`.
+* **Arsenal (`arsenal`):** Armería de acero y cuero (`#1B2027`), bordes acero `#9CB3C9`, cobre apagado `#B8734B` e íconos 2D reales (`public/assets/icons/*.png`).
+* **Diario de Campo (`codex`):** Cuaderno abierto en **pergamino cálido** (`#EAE2D3` / `#DFD5C3`), tinta sepia `#2B241D` e ilustraciones reales a lápiz grafito (`public/assets/journal/*.png` con `mix-blend-mode: multiply`).
+* **Taller de Herrero:** Piedra volcánica (`#211B1A`) + terracota `#C96A42`.
+* **Botica Alquímica:** Madera/cedro y vidrio botánico (`#16221F`) + verde salvia `#4E9F85`.
+* **Mapa Cartográfico:** Mesa topográfica fría (`#141D26`) con rejilla sutil e íconos SVG geométricos.
+
 ---
 
 ## 2. Técnica Única de Renderizado e Iluminación

@@ -485,6 +485,81 @@
       "runeColor": "#e879f9",
       "essenceReward": 24,
       "optional": true
+    },
+    {
+      "id": "ov4_cave_door",
+      "propType": "door_portal",
+      "doorStyle": "cave_entrance",
+      "targetInterior": "cave_astral_sanctum",
+      "label": "Gruta del Observatorio",
+      "x": 2144,
+      "y": 352,
+      "optional": true
+    },
+    {
+      "id": "ov4_sign_a",
+      "propType": "signpost",
+      "label": "Poste del Cruce",
+      "directionsText": "→ Enclave del Prisma · ↑ Gruta del Observatorio · ↓ Anillo Sur",
+      "x": 448,
+      "y": 672,
+      "optional": true
+    },
+    {
+      "id": "ov4_sign_b",
+      "propType": "signpost",
+      "label": "Poste de la Ruta",
+      "directionsText": "← Plaza Central · → Altar del Cenit · Pulsa [O] para revisar tu Diario",
+      "x": 1952,
+      "y": 608,
+      "optional": true
+    },
+    {
+      "id": "ov4_fountain",
+      "propType": "water_fountain",
+      "label": "Fuente de la Plaza",
+      "x": 1184,
+      "y": 672,
+      "optional": true
+    },
+    {
+      "id": "ov4_banner_1",
+      "propType": "banner_pole",
+      "bannerColor": "#6D4FA8",
+      "x": 928,
+      "y": 608,
+      "optional": true
+    },
+    {
+      "id": "ov4_banner_2",
+      "propType": "banner_pole",
+      "bannerColor": "#6D4FA8",
+      "x": 2624,
+      "y": 576,
+      "optional": true
+    },
+    {
+      "id": "ov4_lantern_1",
+      "propType": "stone_lantern",
+      "x": 1280,
+      "y": 672,
+      "optional": true
+    },
+    {
+      "id": "ov4_lantern_2",
+      "propType": "stone_lantern",
+      "x": 2112,
+      "y": 448,
+      "optional": true
+    },
+    {
+      "id": "ov4_chest_south",
+      "propType": "treasure_chest",
+      "label": "Cofre del Sendero Sur",
+      "essenceReward": 45,
+      "x": 2016,
+      "y": 1120,
+      "optional": true
     }
   ],
   "entities": [

@@ -26,6 +26,19 @@ export class Tree extends Entity {
     this.variant = isCfg && typeof spriteOrConfig.variant === 'number'
       ? (spriteOrConfig.variant & 3)
       : (Math.abs(Math.round(x / 32) + Math.round(y / 32) * 3) & 3);
+    // Variación real de altura 2.5D (sapling / standard / ancient) determinista y anclada a la base
+    const rawHeight = isCfg ? spriteOrConfig.heightScale : null;
+    const autoTier = Math.abs(Math.round(x / 64) * 7 + Math.round(y / 64) * 11) % 5;
+    this.heightScale = typeof rawHeight === 'number'
+      ? Math.max(0.72, Math.min(1.32, rawHeight))
+      : (autoTier === 0 ? 0.78 : autoTier === 4 ? 1.24 : 1.0);
+    this._baseW = 84;
+    this._baseH = 98;
+    this.width = Math.round(this._baseW * this.heightScale);
+    this.height = Math.round(this._baseH * this.heightScale);
+    // Mantener el tronco alineado con la posición base Y original al variar altura
+    this.pos.x = x - Math.round((this.width - this._baseW) * 0.5);
+    this.pos.y = y - (this.height - this._baseH);
     this._windSeed = ((Math.abs(x) * 0.037) + (Math.abs(y) * 0.023)) % (Math.PI * 2);
     this._occludeAlpha = 1.0;
 
@@ -34,14 +47,15 @@ export class Tree extends Entity {
     this.tags.push('tree');
 
     /**
-     * Hitbox restringida ÚNICAMENTE a la base del tronco inferior.
-     * Tronco de 24x18 px centrado horizontalmente en la base del sprite.
+     * Hitbox restringida ÚNICAMENTE a la base del tronco inferior (proporcional a la altura).
      */
+    const trunkW = Math.round(24 * Math.min(1.15, Math.max(0.8, this.heightScale)));
+    const trunkH = Math.round(18 * Math.min(1.15, Math.max(0.8, this.heightScale)));
     this.hitbox = {
-      offsetX: 30,
-      offsetY: 78,
-      width: 24,
-      height: 18
+      offsetX: Math.round((this.width - trunkW) * 0.5),
+      offsetY: this.height - trunkH - 2,
+      width: trunkW,
+      height: trunkH
     };
 
     this._hitboxCache.width = this.hitbox.width;
@@ -95,12 +109,13 @@ export class Tree extends Entity {
     const frontSwayY = Math.round(Math.cos((t - 0.4) * 1.85) * 0.8);
 
     // Desvanecimiento suave monumental al entrar en la zona de oclusión detrás de la copa
+    const padX = Math.round(this.width * 0.1);
     const behindCanopy = Boolean(
       playerCenter &&
-      playerCenter.x >= x + 8 &&
-      playerCenter.x <= x + 76 &&
+      playerCenter.x >= x + padX &&
+      playerCenter.x <= x + this.width - padX &&
       playerCenter.y >= y + 4 &&
-      playerCenter.y <= y + 78
+      playerCenter.y <= y + this.height - 20
     );
     const targetAlpha = behindCanopy ? 0.42 : 1.0;
     if (Math.abs(this._occludeAlpha - targetAlpha) > 0.01) {

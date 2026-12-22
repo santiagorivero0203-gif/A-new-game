@@ -121,6 +121,156 @@ export const BIOME_PALETTES = {
     plazaGold: '#facc15',
     flowerA: '#e879f9',
     flowerB: '#38bdf8'
+  },
+  interior_wood: {
+    name: 'Interior de Madera',
+    grassBase: '#5A3F2B',
+    grassMid: '#4E3524',
+    grassLight: '#6B4C35',
+    grassShadow: '#3A2619',
+    dirtBase: '#7C5333',
+    dirtDark: '#5C3B22',
+    dirtLight: '#9A6B41',
+    cliffTop: '#332419',
+    cliffFace: '#241911',
+    cliffShadow: '#160F0A',
+    cliffRim: '#5D4532',
+    waterBase: '#385C6E',
+    waterDeep: '#223B48',
+    waterFoam: '#8BAAB8',
+    bridgeBase: '#6B4C35',
+    bridgeGrain: '#4E3524',
+    bridgeRim: '#9A6B41',
+    plazaBase: '#7A3E36',
+    plazaTrim: '#592B25',
+    plazaGold: '#C8A25A',
+    flowerA: '#7A3E36',
+    flowerB: '#5D4532'
+  },
+  interior_forge: {
+    name: 'Taller de Forja',
+    grassBase: '#352D2B',
+    grassMid: '#2C2523',
+    grassLight: '#453A37',
+    grassShadow: '#1C1716',
+    dirtBase: '#4B3A32',
+    dirtDark: '#362923',
+    dirtLight: '#634D42',
+    cliffTop: '#292220',
+    cliffFace: '#1C1716',
+    cliffShadow: '#110E0D',
+    cliffRim: '#5C4338',
+    waterBase: '#B4532A',
+    waterDeep: '#6B2A18',
+    waterFoam: '#E06D3B',
+    bridgeBase: '#475569',
+    bridgeGrain: '#27303F',
+    bridgeRim: '#C96A42',
+    plazaBase: '#524744',
+    plazaTrim: '#3A312E',
+    plazaGold: '#C96A42',
+    flowerA: '#524744',
+    flowerB: '#C96A42'
+  },
+  cave_grotto: {
+    name: 'Gruta Subterránea',
+    grassBase: '#2A333E',
+    grassMid: '#222A33',
+    grassLight: '#3B4654',
+    grassShadow: '#141A22',
+    dirtBase: '#4A3B32',
+    dirtDark: '#352923',
+    dirtLight: '#635044',
+    cliffTop: '#1E252E',
+    cliffFace: '#151B22',
+    cliffShadow: '#0B0F14',
+    cliffRim: '#475569',
+    waterBase: '#2B6E86',
+    waterDeep: '#1A4354',
+    waterFoam: '#7EC4D9',
+    bridgeBase: '#6B4C35',
+    bridgeGrain: '#4A3324',
+    bridgeRim: '#947052',
+    plazaBase: '#424E5E',
+    plazaTrim: '#2D3744',
+    plazaGold: '#D4A349',
+    flowerA: '#E06D3B',
+    flowerB: '#7EC4D9'
+  },
+  cave_mycelium: {
+    name: 'Caverna Micelar',
+    grassBase: '#1C3536',
+    grassMid: '#152A2B',
+    grassLight: '#284C4C',
+    grassShadow: '#0E1B1E',
+    dirtBase: '#3A2E38',
+    dirtDark: '#271E26',
+    dirtLight: '#52414F',
+    cliffTop: '#172329',
+    cliffFace: '#10191E',
+    cliffShadow: '#090F13',
+    cliffRim: '#346E6A',
+    waterBase: '#1E7A74',
+    waterDeep: '#124A47',
+    waterFoam: '#6EE7C8',
+    bridgeBase: '#51373C',
+    bridgeGrain: '#362326',
+    bridgeRim: '#4E9F85',
+    plazaBase: '#364A4B',
+    plazaTrim: '#233233',
+    plazaGold: '#34D399',
+    flowerA: '#34D399',
+    flowerB: '#818CF8'
+  },
+  cave_basalt: {
+    name: 'Bóveda de Basalto',
+    grassBase: '#26272B',
+    grassMid: '#1E1F23',
+    grassLight: '#36383E',
+    grassShadow: '#121316',
+    dirtBase: '#4A3128',
+    dirtDark: '#33201A',
+    dirtLight: '#694538',
+    cliffTop: '#1B1C20',
+    cliffFace: '#131417',
+    cliffShadow: '#0B0C0E',
+    cliffRim: '#52525B',
+    waterBase: '#C24D27',
+    waterDeep: '#7A2A14',
+    waterFoam: '#E06D3B',
+    bridgeBase: '#475569',
+    bridgeGrain: '#2B3544',
+    bridgeRim: '#9CB3C9',
+    plazaBase: '#3F424A',
+    plazaTrim: '#2A2C32',
+    plazaGold: '#38BDF8',
+    flowerA: '#E06D3B',
+    flowerB: '#9CB3C9'
+  },
+  cave_astral: {
+    name: 'Gruta del Observatorio',
+    grassBase: '#21223A',
+    grassMid: '#18192E',
+    grassLight: '#313354',
+    grassShadow: '#0F1020',
+    dirtBase: '#3A3E52',
+    dirtDark: '#272A3B',
+    dirtLight: '#555A75',
+    cliffTop: '#18182C',
+    cliffFace: '#101020',
+    cliffShadow: '#090913',
+    cliffRim: '#5B6296',
+    waterBase: '#5B3FA8',
+    waterDeep: '#322066',
+    waterFoam: '#C4B5FD',
+    bridgeBase: '#2E6A8E',
+    bridgeGrain: '#1D435E',
+    bridgeRim: '#93C5FD',
+    plazaBase: '#47506B',
+    plazaTrim: '#2F364C',
+    plazaGold: '#D4A349',
+    flowerA: '#A855F7',
+    flowerB: '#38BDF8'
   }
 };
 BIOME_PALETTES.starting_clearing = BIOME_PALETTES.cave_exit_intro;
@@ -316,9 +466,52 @@ export class Tilemap {
       this._generateAshCalderaLayout();
     } else if (this.layoutPreset === 'astral_citadel') {
       this._generateAstralCitadelLayout();
+    } else if (this.layoutPreset === 'interior_room') {
+      this._generateInteriorRoomLayout();
+    } else if (this.layoutPreset === 'cave_grotto') {
+      this._generateCaveGrottoLayout();
     } else {
       this._generateDefaultClearingLayout();
     }
+  }
+
+  /**
+   * Genera una sala interior cerrada (cabaña, taller o botica) con muros perimetrales
+   * y alfombra central (`tile=5`) que guía la vista desde la puerta hasta el fondo.
+   * @private
+   */
+  _generateInteriorRoomLayout() {
+    this._fillRect(0, 0, this.cols - 1, this.rows - 1, 2);
+    this._fillRect(2, 2, this.cols - 3, this.rows - 3, 0);
+    // Camino de madera clara desde la puerta al centro
+    const midX = Math.floor(this.cols / 2);
+    this._fillRect(midX - 1, 4, midX + 1, this.rows - 3, 1);
+    // Alfombra o solado central decorativo
+    this._fillRect(4, 4, this.cols - 5, this.rows - 6, 5);
+    this._fillRect(midX - 2, this.rows - 5, midX + 2, this.rows - 3, 5);
+  }
+
+  /**
+   * Genera una cueva / gruta subterránea orgánica con muros de roca, laguna/lava lateral
+   * opcional y galerías ramificadas conectadas en bucle.
+   * @private
+   */
+  _generateCaveGrottoLayout() {
+    this._fillRect(0, 0, this.cols - 1, this.rows - 1, 2);
+    const midX = Math.floor(this.cols / 2);
+    const midY = Math.floor(this.rows / 2);
+    this._carveOrganicBlob(midX, midY, this.cols * 0.36, this.rows * 0.32, 0, 1.3);
+    this._carveOrganicBlob(midX - 6, midY - 2, 4.2, 3.4, 0, 2.1);
+    this._carveOrganicBlob(midX + 6, midY - 2, 4.2, 3.4, 0, 0.7);
+    // Galería central clara hacia el santuario interior
+    this._fillRect(midX - 2, this.rows - 6, midX + 2, this.rows - 3, 1);
+    this._carvePathChain([[midX, this.rows - 4], [midX - 5, midY], [midX, 5]], 1, 1, null, 0.5, 1.2);
+    this._carvePathChain([[midX, this.rows - 4], [midX + 5, midY], [midX, 5]], 1, 1, null, 0.5, 2.4);
+    // Plaza interior para cofre/mural/puzle
+    this._fillRect(midX - 3, 4, midX + 3, 7, 5);
+    // Pequeñas pozas de agua/magma/éter en los costados (nunca bloquean el camino)
+    this._carveOrganicBlob(4, midY, 2.2, 2.4, 3, 1.7);
+    this._carveOrganicBlob(this.cols - 5, midY, 2.2, 2.4, 3, 2.8);
   }
 
   /**
@@ -536,6 +729,9 @@ export class Tilemap {
 
     // Aldea del Alba: Anillo conectando Puente, 4 Casas, Altar, Elara, Atalaya y Bucle Norte del Ciervo
     this._carvePathChain([[27, 18], [30, 17], [31, 14], [36, 15], [39, 14], [41, 19], [39, 24], [35, 21], [31, 24], [28, 20], [27, 18]], 1, 1, protectedTerrain, 0.45, 0.9);
+    // Calzada principal empedrada (tile 5) para distinguir la ruta troncal de los senderos de exploración (tile 1)
+    this._carveRoadSegment(27, 19, 34, 19, 0, 5, protectedTerrain, 0.15, 0.8);
+    this._carveRoadSegment(38, 19, 52, 19, 0, 5, protectedTerrain, 0.15, 1.2);
     this._carveRoadSegment(35, 19, 48, 19, 1, 1, protectedTerrain, 0.35, 1.5); // Salida hacia garganta
     // Bucle Norte: Subida por Valerio (31,8) -> Ciervo (45,8) -> descenso curvo este (43,14 -> 41,19)
     this._carvePathChain([[32, 14], [32, 9], [37, 8], [44, 8]], 1, 1, protectedTerrain, 0.6, 1.7);

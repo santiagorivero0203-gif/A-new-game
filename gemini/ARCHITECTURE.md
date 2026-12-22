@@ -329,6 +329,15 @@ sequenceDiagram
 - **Diario de Campo `[O]` ([`JournalSystem.js`](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/src/systems/JournalSystem.js)):** Persiste Crónica, Bocetos SVG, Bestiario Vivo y Reliquias en `be_a_legend_journal_v1`, integrado en la pestaña *Códice* del Santuario junto a `#hud-subregion-banner` y `#hud-journal-toast`. (Se asigna `[O]` para no colisionar con `[J]` Ataque.)
 - **Menú Principal Vivo & Oclusión de Árboles:** Paralaje sutil en `#main-menu` (`--menu-px`/`--menu-py` vía `rAF`, solo en `STATE_MENU`) y desvanecimiento suave de copa en `Tree.js` (`_occludeAlpha` = `0.42`) cuando Santi pasa por detrás del tronco.
 
+---
+
+## 14. Interiores/Cuevas, Diario Nathan Drake, Feed Lateral y Alturas 2.5D
+
+- **Interiores y Cuevas (`INTERIORS_CATALOG` en `worlds.js` + `exteriorReturnStack` en `main.js`):** 6 sub-zonas cerradas (`interior_tarak_cabin`, `interior_forge_workshop`, `cave_ember_grotto`, `cave_mycelium_hollow`, `cave_basalt_vault`, `cave_astral_sanctum`) accesibles mediante `door_portal` con fundido `#interior-fade-veil` y retorno exacto frente a la puerta de origen.
+- **Hilo Guía de la Reliquia (`[G]` / `#btn-guide-pulse`):** Emite 8 motas luminosas hacia el objetivo o baliza activa y notifica distancia en `#hud-reward-feed`.
+- **Variación real de altura 2.5D:** `Tree.js` (`heightScale`: `0.78`, `1.0`, `1.24`) y `House.js` (`storyProfile`: `'low'`, `'standard'`, `'tall'`), anclados siempre a la base del suelo.
+- **Visor Animado de Habilidades ([`AbilityPreviewCanvas.js`](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/src/ui/AbilityPreviewCanvas.js)):** Bucle `rAF` activo únicamente dentro de la pestaña *Habilidades* (0% CPU en partida) con 13 coreografías distintas.
+
 
 
 

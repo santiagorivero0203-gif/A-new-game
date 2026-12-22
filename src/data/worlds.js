@@ -16,6 +16,16 @@ const LEVEL_IMPORTERS = {
   astral_citadel: () => import('./levels/astral_citadel.json')
 };
 
+/** Importadores dinámicos de Interiores y Cuevas visitables (separados del Atlas de 4 Mundos) */
+const INTERIOR_IMPORTERS = {
+  interior_tarak_cabin: () => import('./levels/interiors/interior_tarak_cabin.json'),
+  interior_forge_workshop: () => import('./levels/interiors/interior_forge_workshop.json'),
+  cave_ember_grotto: () => import('./levels/interiors/cave_ember_grotto.json'),
+  cave_mycelium_hollow: () => import('./levels/interiors/cave_mycelium_hollow.json'),
+  cave_basalt_vault: () => import('./levels/interiors/cave_basalt_vault.json'),
+  cave_astral_sanctum: () => import('./levels/interiors/cave_astral_sanctum.json')
+};
+
 /** @type {Map<string, Object>} Caché acotada solo al nivel activo o solicitado */
 const _loadedLevelsCache = new Map();
 
@@ -118,11 +128,12 @@ export async function loadWorldData(worldKey, evictOthers = true) {
     return pinned;
   }
 
-  if (!LEVEL_IMPORTERS[worldKey]) return null;
+  const importer = LEVEL_IMPORTERS[worldKey] || INTERIOR_IMPORTERS[worldKey];
+  if (!importer) return null;
   if (_loadedLevelsCache.has(worldKey)) {
     return _loadedLevelsCache.get(worldKey);
   }
-  const mod = await LEVEL_IMPORTERS[worldKey]();
+  const mod = await importer();
   const data = (mod && mod.default) ? mod.default : mod;
   if (evictOthers) {
     _loadedLevelsCache.clear();
@@ -229,3 +240,61 @@ export const WORLDS_LIST = [
   WORLDS_CATALOG.ash_caldera,
   WORLDS_CATALOG.astral_citadel
 ];
+
+/** Catálogo ligero de Interiores y Cuevas visitables */
+export const INTERIORS_CATALOG = {
+  interior_tarak_cabin: {
+    id: 'interior_tarak_cabin',
+    isInterior: true,
+    name: 'Cabaña de Tarak',
+    subtitle: 'Interior · Aldea del Alba',
+    biome: 'interior_wood',
+    weather: 'none',
+    accentColor: '#C99B63'
+  },
+  interior_forge_workshop: {
+    id: 'interior_forge_workshop',
+    isInterior: true,
+    name: 'Taller del Herrero',
+    subtitle: 'Interior · Forja del Alba',
+    biome: 'interior_forge',
+    weather: 'embers',
+    accentColor: '#C96A42'
+  },
+  cave_ember_grotto: {
+    id: 'cave_ember_grotto',
+    isInterior: true,
+    name: 'Cueva de las Brasas',
+    subtitle: 'Gruta Secreta · Mundo 1',
+    biome: 'cave_grotto',
+    weather: 'embers',
+    accentColor: '#E06D3B'
+  },
+  cave_mycelium_hollow: {
+    id: 'cave_mycelium_hollow',
+    isInterior: true,
+    name: 'Caverna Micelar',
+    subtitle: 'Gruta Secreta · Mundo 2',
+    biome: 'cave_mycelium',
+    weather: 'spores',
+    accentColor: '#34D399'
+  },
+  cave_basalt_vault: {
+    id: 'cave_basalt_vault',
+    isInterior: true,
+    name: 'Bóveda de Basalto',
+    subtitle: 'Gruta Secreta · Mundo 3',
+    biome: 'cave_basalt',
+    weather: 'embers',
+    accentColor: '#38BDF8'
+  },
+  cave_astral_sanctum: {
+    id: 'cave_astral_sanctum',
+    isInterior: true,
+    name: 'Gruta del Observatorio',
+    subtitle: 'Gruta Secreta · Mundo 4',
+    biome: 'cave_astral',
+    weather: 'stardust',
+    accentColor: '#A855F7'
+  }
+};

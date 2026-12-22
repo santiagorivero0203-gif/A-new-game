@@ -212,4 +212,12 @@ Para evitar migraciones rotas o balances inflados de versiones antiguas, el moto
   * `solar_seal` (`48×56`): se activa en su `requiredPhase` (`night`/`forge`/`eclipse`) o con `requiredElement`, otorga `+24 ✦` y dispara `triggerSeamlessBeat`.
 * **Etiquetas químicas en props:** `flammable`, `metallic`, `breakable`, `rootable`, `light_reflective`.
 
+---
+
+## 9. Interiores/Cuevas, Nuevos Props Animados e Ilustraciones de Diario
+
+* **Sub-zonas (`src/data/levels/interiors/*.json`):** `layoutPreset: 'interior_room' | 'cave_grotto'` con `isInterior: true` y paletas `interior_wood`, `interior_forge`, `cave_grotto`, `cave_mycelium`, `cave_basalt`, `cave_astral`.
+* **Props añadidos en `InteractableProp.js`:** `signpost`, `banner_pole`, `stone_lantern` (encendido nocturno automático vía `WorldClock`), `water_fountain`, `treasure_chest` (recompensa por `#hud-reward-feed`) y `door_portal` (`house_door | cave_entrance | exit_mat`).
+* **Assets recortados `2×2`:** `public/assets/journal/*.png` (8 ilustraciones a lápiz grafito para el Diario `[O]` sobre pergamino `#EAE2D3`) y `public/assets/icons/*.png` (8 íconos 2D mate de armas, escudo y núcleos elementales).
+
 

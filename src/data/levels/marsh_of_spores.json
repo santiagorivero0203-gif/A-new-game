@@ -462,6 +462,81 @@
       "runeColor": "#2dd4bf",
       "essenceReward": 24,
       "optional": true
+    },
+    {
+      "id": "ov2_cave_door",
+      "propType": "door_portal",
+      "doorStyle": "cave_entrance",
+      "targetInterior": "cave_mycelium_hollow",
+      "label": "Caverna Micelar",
+      "x": 2048,
+      "y": 320,
+      "optional": true
+    },
+    {
+      "id": "ov2_sign_a",
+      "propType": "signpost",
+      "label": "Poste del Cruce",
+      "directionsText": "→ Poblado Velo Hongar · ↑ Caverna Micelar · ↓ Pasarela de las Esporas",
+      "x": 640,
+      "y": 896,
+      "optional": true
+    },
+    {
+      "id": "ov2_sign_b",
+      "propType": "signpost",
+      "label": "Poste de la Ruta",
+      "directionsText": "← Poblado Central · ↑ Mirador Norte · → Santuario de la Matriarca",
+      "x": 2016,
+      "y": 608,
+      "optional": true
+    },
+    {
+      "id": "ov2_fountain",
+      "propType": "water_fountain",
+      "label": "Fuente de la Plaza",
+      "x": 1248,
+      "y": 608,
+      "optional": true
+    },
+    {
+      "id": "ov2_banner_1",
+      "propType": "banner_pole",
+      "bannerColor": "#2E7A74",
+      "x": 832,
+      "y": 384,
+      "optional": true
+    },
+    {
+      "id": "ov2_banner_2",
+      "propType": "banner_pole",
+      "bannerColor": "#2E7A74",
+      "x": 2624,
+      "y": 576,
+      "optional": true
+    },
+    {
+      "id": "ov2_lantern_1",
+      "propType": "stone_lantern",
+      "x": 1344,
+      "y": 608,
+      "optional": true
+    },
+    {
+      "id": "ov2_lantern_2",
+      "propType": "stone_lantern",
+      "x": 2080,
+      "y": 480,
+      "optional": true
+    },
+    {
+      "id": "ov2_chest_south",
+      "propType": "treasure_chest",
+      "label": "Cofre del Sendero Sur",
+      "essenceReward": 45,
+      "x": 2048,
+      "y": 1120,
+      "optional": true
     }
   ],
   "entities": [

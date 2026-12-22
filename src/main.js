@@ -48,7 +48,7 @@ import { WorldClock } from './systems/WorldClock.js';
 import { JournalSystem } from './systems/JournalSystem.js';
 import { CelSpriteAtlas } from './render/CelSpriteAtlas.js';
 import { PerfOverlay } from './render/PerfOverlay.js';
-import { WORLDS_CATALOG, loadWorldData, releaseWorldData, getCustomWorld, pinWorldData } from './data/worlds.js';
+import { WORLDS_CATALOG, INTERIORS_CATALOG, loadWorldData, releaseWorldData, getCustomWorld, pinWorldData } from './data/worlds.js';
 import { levelRepository } from './editor/LevelRepository.js';
 import { formatControlPrompts } from './utils/textFormatter.js';
 import assetsManifest from './data/assets.json';
@@ -74,6 +74,10 @@ const btnLevelEditor = document.getElementById('btn-level-editor');
 const btnEditorReturn = document.getElementById('btn-editor-return');
 const btnQuickTalents = document.getElementById('btn-quick-talents');
 const btnQuickArsenal = document.getElementById('btn-quick-arsenal');
+const btnGuidePulse = document.getElementById('btn-guide-pulse');
+const interiorFadeVeil = document.getElementById('interior-fade-veil');
+/** Pila de retorno para salir de cabañas y cuevas exactamente frente a la puerta de origen */
+const exteriorReturnStack = [];
 const btnQuickPause = document.getElementById('btn-quick-pause');
 const btnResume = document.getElementById('btn-resume');
 const btnToMainMenu = document.getElementById('btn-to-main-menu');
@@ -1066,7 +1070,8 @@ function ensureWorldInitialized() {
  */
 async function loadWorld(worldKey, options = {}) {
   const custom = getCustomWorld(worldKey);
-  const worldMeta = WORLDS_CATALOG[worldKey] || (custom ? {
+  const interiorMeta = INTERIORS_CATALOG[worldKey] || null;
+  const worldMeta = WORLDS_CATALOG[worldKey] || interiorMeta || (custom ? {
     id: worldKey,
     name: custom.name || 'Zona Personalizada',
     subtitle: custom.worldId && WORLDS_CATALOG[custom.worldId]
@@ -1151,13 +1156,17 @@ async function loadWorld(worldKey, options = {}) {
       }
     }
 
+    if (options.overrideSpawn && typeof options.overrideSpawn.x === 'number' && typeof options.overrideSpawn.y === 'number') {
+      targetSpawn = { x: options.overrideSpawn.x, y: options.overrideSpawn.y };
+    }
     player.pos.set(targetSpawn.x, targetSpawn.y);
     player.spawnX = targetSpawn.x;
     player.spawnY = targetSpawn.y;
     player.velocity.set(0, 0);
 
-    const isFirstWorldVisit = !isPlaytestSession && !progressionManager.hasSeenWorldReveal(worldKey);
-    if (!isPlaytestSession) {
+    const isInteriorSession = Boolean(interiorMeta || nextLevelData.isInterior);
+    const isFirstWorldVisit = !isPlaytestSession && !isInteriorSession && !progressionManager.hasSeenWorldReveal(worldKey);
+    if (!isPlaytestSession && !isInteriorSession) {
       progressionManager.markWorldVisited(worldKey, stateManager);
     }
     progressionManager.syncPlayerFromCampaign(player, stateManager, {
@@ -1262,7 +1271,7 @@ const teleportState = {
  */
 function startTeleportTransition(targetWorld, opts = {}) {
   const custom = getCustomWorld(targetWorld);
-  const destMeta = WORLDS_CATALOG[targetWorld] || custom;
+  const destMeta = WORLDS_CATALOG[targetWorld] || INTERIORS_CATALOG[targetWorld] || custom;
   if (!destMeta || _isTransitioningWorld || teleportState.active) return;
 
   if (!opts.animated || !worldInitialized || !player) {
@@ -1397,6 +1406,96 @@ window.addEventListener('resize', resizeCanvases);
 window.addEventListener('orientationchange', resizeCanvases);
 resizeCanvases();
 
+/**
+ * Transición suave con fundido para entrar a una cabaña, taller o cueva subterránea.
+ * Guarda la posición exterior en `exteriorReturnStack` para retornar exactamente a la puerta.
+ * @param {string} interiorId
+ * @param {{x: number, y: number}|null} [returnPos=null]
+ */
+async function enterInterior(interiorId, returnPos = null) {
+  if (!interiorId || _isTransitioningWorld || !INTERIORS_CATALOG[interiorId]) return;
+  if (player && currentWorldKey && !INTERIORS_CATALOG[currentWorldKey]) {
+    exteriorReturnStack.push({
+      worldKey: currentWorldKey,
+      x: returnPos?.x ?? player.pos.x,
+      y: returnPos?.y ?? player.pos.y,
+      facing: player.facing || 'down'
+    });
+  }
+  if (interiorFadeVeil) interiorFadeVeil.classList.add('is-fading');
+  if (audioManager && typeof audioManager.playPageTurn === 'function') audioManager.playPageTurn();
+  await new Promise((r) => setTimeout(r, 220));
+  await loadWorld(interiorId, { skipIntro: true });
+  if (uiManager && typeof uiManager.showSubRegionBanner === 'function') {
+    const meta = INTERIORS_CATALOG[interiorId];
+    uiManager.showSubRegionBanner(meta.name, meta.subtitle || 'INTERIOR');
+  }
+  if (interiorFadeVeil) setTimeout(() => interiorFadeVeil.classList.remove('is-fading'), 60);
+}
+
+/**
+ * Sale de la cabaña/cueva actual restaurando la posición exacta en el mundo exterior.
+ */
+async function exitInterior() {
+  if (_isTransitioningWorld) return;
+  const ret = exteriorReturnStack.pop();
+  const targetKey = ret?.worldKey || 'cave_exit_intro';
+  const overrideSpawn = ret ? { x: ret.x, y: ret.y } : null;
+  if (interiorFadeVeil) interiorFadeVeil.classList.add('is-fading');
+  if (audioManager && typeof audioManager.playPageTurn === 'function') audioManager.playPageTurn();
+  await new Promise((r) => setTimeout(r, 220));
+  await loadWorld(targetKey, { skipIntro: true, overrideSpawn });
+  if (player && ret?.facing) player.facing = ret.facing;
+  if (interiorFadeVeil) setTimeout(() => interiorFadeVeil.classList.remove('is-fading'), 60);
+}
+
+/**
+ * Hilo Guía de la Reliquia (`[G]` o botón HUD): emite una estela luminosa curva hacia
+ * el objetivo activo o la baliza personalizada sin llenar la pantalla de flechas.
+ */
+function triggerGuidingTrail() {
+  if (!player || !vfxRenderer || stateManager.get('game_state') !== 'STATE_PLAYING') return;
+  const px = player.pos.x + player.width * 0.5;
+  const py = player.pos.y + player.height * 0.5;
+  const target = (typeof _resolveActiveCompassTarget === 'function')
+    ? _resolveActiveCompassTarget(px, py)
+    : null;
+  const tx = target?.x ?? (levelInfo?.arenaCenter?.x ?? px + 180);
+  const ty = target?.y ?? (levelInfo?.arenaCenter?.y ?? py);
+  const dx = tx - px;
+  const dy = ty - py;
+  const dist = Math.hypot(dx, dy) || 1;
+  const nx = dx / dist;
+  const ny = dy / dist;
+
+  for (let i = 1; i <= 8; i++) {
+    const step = i * 24;
+    const perpX = -ny * Math.sin(i * 0.8) * 10;
+    const perpY = nx * Math.sin(i * 0.8) * 10;
+    vfxRenderer.addParticle({
+      x: px + nx * step + perpX,
+      y: py + ny * step + perpY,
+      vx: nx * 36,
+      vy: ny * 36,
+      size: i <= 2 ? 4 : 3,
+      life: 1.4 + i * 0.14,
+      color: i % 2 === 0 ? '#E6D3A3' : '#38BDF8'
+    });
+  }
+  if (audioManager && typeof audioManager.playRunicResonance === 'function') {
+    audioManager.playRunicResonance();
+  }
+  if (uiManager && typeof uiManager.pushRewardFeed === 'function') {
+    const meters = Math.max(1, Math.round(dist / 32));
+    uiManager.pushRewardFeed({
+      id: 'guide_trail',
+      label: target?.label || 'Rumbo de la Reliquia',
+      text: `${meters}m`,
+      accent: '#38BDF8'
+    });
+  }
+}
+
 /** Objeto de contexto reutilizable Zero-GC para sistemas, entidades e interacciones */
 const _gameContext = {
   deltaTime: 0.016,
@@ -1425,6 +1524,9 @@ const _gameContext = {
   worldMemoryStore,
   openWorldMap: () => openWorldMapModal(),
   openArtisanShop: (npc) => openArtisanShop(npc),
+  enterInterior: (interiorId, returnPos) => void enterInterior(interiorId, returnPos),
+  exitInterior: () => void exitInterior(),
+  triggerGuidingTrail: () => triggerGuidingTrail(),
   engine: null,
   tilemap: null,
   surfaceSlideFactor: 1.0,
@@ -3350,6 +3452,7 @@ if (hudRelicBadge) {
 addTouchClick(btnSettings, () => openSanctuary('system'));
 addTouchClick(btnQuickTalents, () => toggleSanctuaryTab('skills'));
 addTouchClick(btnQuickArsenal, () => toggleSanctuaryTab('arsenal'));
+if (btnGuidePulse) addTouchClick(btnGuidePulse, () => triggerGuidingTrail());
 addTouchClick(btnQuickPause, () => toggleSanctuaryTab('system'));
 addTouchClick(btnResume, () => closeSanctuary());
 addTouchClick(btnCloseTalents, () => closeSanctuary());
@@ -3843,6 +3946,11 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyI' && !isWorldMapOpen()) {
       e.preventDefault();
       toggleSanctuaryTab('arsenal');
+      return;
+    }
+    if (e.code === 'KeyG' && currentState === 'STATE_PLAYING') {
+      e.preventDefault();
+      triggerGuidingTrail();
       return;
     }
     if (e.code === 'KeyO' && !isWorldMapOpen()) {

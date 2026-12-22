@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 2,
+  "id": "interior_forge_workshop",
+  "worldId": "interior_forge_workshop",
+  "zoneId": "interior_forge_workshop",
+  "name": "Taller del Herrero",
+  "worldTitle": "Interior · Forja del Alba",
+  "biome": "interior_forge",
+  "layoutPreset": "interior_room",
+  "weather": "embers",
+  "cols": 20,
+  "rows": 14,
+  "tileSize": 32,
+  "startDormant": false,
+  "enableStealth": false,
+  "isInterior": true,
+  "ambientColor": "rgba(32, 20, 16, 0.28)",
+  "initialObjective": "Refuerza tu equipo en el yunque o sal hacia la aldea",
+  "playerSpawn": { "x": 304, "y": 304 },
+  "spawnPoints": [{ "id": "default", "label": "Entrada", "x": 304, "y": 304 }],
+  "arenaCenter": { "x": 320, "y": 224 },
+  "perimeterConfig": { "enabled": false },
+  "corridorZones": [],
+  "solidColliders": [],
+  "stealthZones": [],
+  "lights": [
+    { "x": 320, "y": 160, "radius": 230, "color": "#E06D3B", "intensity": 0.78, "flickerSpeed": 2.6 },
+    { "x": 460, "y": 180, "radius": 140, "color": "#D4A349", "intensity": 0.60, "flickerSpeed": 1.8 }
+  ],
+  "props": [
+    { "id": "forge_exit", "propType": "door_portal", "doorStyle": "exit_mat", "x": 292, "y": 344, "returnToExterior": true, "label": "Salida" },
+    { "id": "forge_campfire", "propType": "campfire_clock", "x": 148, "y": 144, "label": "Hogar de la Forja" },
+    { "id": "forge_mural", "propType": "ancient_mural", "x": 448, "y": 132, "label": "Diseño de la Corona", "sketchKind": "forge_crown", "loreText": "Boceto de aleaciones de basalto y latón antiguo empleadas en la Caldera de Ceniza.", "essenceReward": 0, "runeColor": "#C96A42" },
+    { "id": "forge_chest", "propType": "treasure_chest", "x": 448, "y": 264, "label": "Arcón de Temple", "essenceReward": 40 }
+  ],
+  "entities": [
+    {
+      "id": "forge_interior_smith",
+      "type": "npc",
+      "role": "blacksmith",
+      "variant": "blacksmith",
+      "name": "Maestro Borin",
+      "x": 296,
+      "y": 152,
+      "shopTitle": "FORJA INTERIOR · TEMPLE",
+      "shopSubtitle": "Pule tu acero y fortalece tu guardia lejos del viento exterior."
+    }
+  ],
+  "clearingTrees": [],
+  "foliage": []
+}

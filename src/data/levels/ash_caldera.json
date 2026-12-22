@@ -557,6 +557,81 @@
       "runeColor": "#fb923c",
       "essenceReward": 24,
       "optional": true
+    },
+    {
+      "id": "ov3_cave_door",
+      "propType": "door_portal",
+      "doorStyle": "cave_entrance",
+      "targetInterior": "cave_basalt_vault",
+      "label": "Bóveda de Basalto",
+      "x": 2144,
+      "y": 320,
+      "optional": true
+    },
+    {
+      "id": "ov3_sign_a",
+      "propType": "signpost",
+      "label": "Poste del Cruce",
+      "directionsText": "→ Bastión Forjaceniza · ↑ Bóveda de Basalto · ↓ Puente del Magma",
+      "x": 800,
+      "y": 864,
+      "optional": true
+    },
+    {
+      "id": "ov3_sign_b",
+      "propType": "signpost",
+      "label": "Poste de la Ruta",
+      "directionsText": "← Bastión Central · → Fragua del Coloso · Pulsa [G] para el Hilo Guía",
+      "x": 2048,
+      "y": 576,
+      "optional": true
+    },
+    {
+      "id": "ov3_fountain",
+      "propType": "water_fountain",
+      "label": "Fuente de la Plaza",
+      "x": 1184,
+      "y": 704,
+      "optional": true
+    },
+    {
+      "id": "ov3_banner_1",
+      "propType": "banner_pole",
+      "bannerColor": "#B85A3A",
+      "x": 832,
+      "y": 512,
+      "optional": true
+    },
+    {
+      "id": "ov3_banner_2",
+      "propType": "banner_pole",
+      "bannerColor": "#B85A3A",
+      "x": 2592,
+      "y": 576,
+      "optional": true
+    },
+    {
+      "id": "ov3_lantern_1",
+      "propType": "stone_lantern",
+      "x": 1312,
+      "y": 608,
+      "optional": true
+    },
+    {
+      "id": "ov3_lantern_2",
+      "propType": "stone_lantern",
+      "x": 2112,
+      "y": 544,
+      "optional": true
+    },
+    {
+      "id": "ov3_chest_south",
+      "propType": "treasure_chest",
+      "label": "Cofre del Sendero Sur",
+      "essenceReward": 45,
+      "x": 1952,
+      "y": 1120,
+      "optional": true
     }
   ],
   "entities": [

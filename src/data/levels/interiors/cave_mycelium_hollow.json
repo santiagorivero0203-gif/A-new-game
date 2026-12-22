@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 2,
+  "id": "cave_mycelium_hollow",
+  "worldId": "cave_mycelium_hollow",
+  "zoneId": "cave_mycelium_hollow",
+  "name": "Caverna Micelar",
+  "worldTitle": "Gruta Secreta · Mundo 2",
+  "biome": "cave_mycelium",
+  "layoutPreset": "cave_grotto",
+  "weather": "spores",
+  "cols": 24,
+  "rows": 18,
+  "tileSize": 32,
+  "startDormant": false,
+  "enableStealth": false,
+  "isInterior": true,
+  "ambientColor": "rgba(12, 28, 30, 0.34)",
+  "initialObjective": "Investiga la caverna bioluminiscente y reclama su tesoro",
+  "playerSpawn": { "x": 368, "y": 424 },
+  "spawnPoints": [{ "id": "default", "label": "Entrada", "x": 368, "y": 424 }],
+  "arenaCenter": { "x": 384, "y": 288 },
+  "perimeterConfig": { "enabled": false },
+  "corridorZones": [],
+  "solidColliders": [],
+  "stealthZones": [],
+  "lights": [
+    { "x": 384, "y": 170, "radius": 240, "color": "#34D399", "intensity": 0.72, "flickerSpeed": 1.4 },
+    { "x": 220, "y": 300, "radius": 150, "color": "#818CF8", "intensity": 0.56, "flickerSpeed": 1.8 }
+  ],
+  "props": [
+    { "id": "grotto2_exit", "propType": "door_portal", "doorStyle": "exit_mat", "x": 356, "y": 468, "returnToExterior": true, "label": "Salida al Pantano" },
+    { "id": "grotto2_totem", "propType": "root_totem", "x": 248, "y": 180, "label": "Tótem de la Caverna" },
+    { "id": "grotto2_mural", "propType": "ancient_mural", "x": 456, "y": 132, "label": "Mural Micelar", "sketchKind": "root_spiral", "loreText": "Las raíces subterráneas conectan todo el pantano como una red viva.", "essenceReward": 0, "runeColor": "#34D399" },
+    { "id": "grotto2_chest", "propType": "treasure_chest", "x": 360, "y": 132, "label": "Cofre de Esporas", "essenceReward": 75 }
+  ],
+  "entities": [
+    { "id": "grotto2_art", "type": "enemy", "archetype": "spore_alchemist", "element": "plantas", "name": "Alquimista de Cueva", "x": 268, "y": 260 },
+    { "id": "grotto2_stalk", "type": "enemy", "archetype": "stalker_ambusher", "element": "plantas", "name": "Rastreador del Cieno", "x": 476, "y": 268 }
+  ],
+  "clearingTrees": [],
+  "foliage": []
+}

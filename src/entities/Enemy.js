@@ -677,6 +677,14 @@ export class Enemy extends Entity {
     }
     if (context && context.skillTreeManager) {
       context.skillTreeManager.addEssence(reward);
+      if (context.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
+        context.uiManager.pushRewardFeed({
+          id: 'essence_gain',
+          label: 'Esencia Ancestral',
+          amount: reward,
+          accent: '#C8A25A'
+        });
+      }
       // Otorgar Sello de Maestría único por derrota de Subjefe, Jefe Regional o Eco de Acero
       if (!this._sealGranted && (this.isMiniBoss || this.isBoss || this.hasTag('echo_champion'))) {
         this._sealGranted = true;
@@ -689,12 +697,14 @@ export class Enemy extends Entity {
             if (typeof prog._scheduleSave === 'function') prog._scheduleSave();
           }
           if (typeof context.skillTreeManager.addMasterySeals === 'function') {
-            context.skillTreeManager.addMasterySeals(this._echoSealReward || 1);
-            if (context.state) {
-              context.state.set('active_dialogue', {
-                speaker: this.hasTag('echo_champion') ? 'ECO CONQUISTADO' : 'SELLO DE MAESTRÍA',
-                text: `¡Has obtenido +1 Sello de Maestría y +${reward} ✦ Esencia! Úsalo en el Árbol [U] para despertar una Keystone.`,
-                timer: 4.0
+            const seals = this._echoSealReward || 1;
+            context.skillTreeManager.addMasterySeals(seals);
+            if (context.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
+              context.uiManager.pushRewardFeed({
+                id: 'mastery_seal',
+                label: this.hasTag('echo_champion') ? 'Eco Conquistado · Sello' : 'Sello de Maestría',
+                amount: seals,
+                accent: '#D4A349'
               });
             }
           }

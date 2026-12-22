@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 2,
+  "id": "cave_basalt_vault",
+  "worldId": "cave_basalt_vault",
+  "zoneId": "cave_basalt_vault",
+  "name": "Bóveda de Basalto",
+  "worldTitle": "Gruta Secreta · Mundo 3",
+  "biome": "cave_basalt",
+  "layoutPreset": "cave_grotto",
+  "weather": "embers",
+  "cols": 24,
+  "rows": 18,
+  "tileSize": 32,
+  "startDormant": false,
+  "enableStealth": false,
+  "isInterior": true,
+  "ambientColor": "rgba(22, 16, 18, 0.36)",
+  "initialObjective": "Supera la bóveda volcánica y abre el cofre sellado",
+  "playerSpawn": { "x": 368, "y": 424 },
+  "spawnPoints": [{ "id": "default", "label": "Entrada", "x": 368, "y": 424 }],
+  "arenaCenter": { "x": 384, "y": 288 },
+  "perimeterConfig": { "enabled": false },
+  "corridorZones": [],
+  "solidColliders": [],
+  "stealthZones": [],
+  "lights": [
+    { "x": 384, "y": 170, "radius": 230, "color": "#E06D3B", "intensity": 0.78, "flickerSpeed": 2.2 },
+    { "x": 520, "y": 300, "radius": 160, "color": "#38BDF8", "intensity": 0.56, "flickerSpeed": 1.6 }
+  ],
+  "props": [
+    { "id": "grotto3_exit", "propType": "door_portal", "doorStyle": "exit_mat", "x": 356, "y": 468, "returnToExterior": true, "label": "Salida a la Caldera" },
+    { "id": "grotto3_pillar", "propType": "kinetic_pillar", "x": 248, "y": 180, "label": "Pilar de Basalto" },
+    { "id": "grotto3_mural", "propType": "ancient_mural", "x": 456, "y": 132, "label": "Relieve del Yunque", "sketchKind": "forge_crown", "loreText": "Inscripción de los antiguos herreros: la cinética parte aquello que el fuego no funde.", "essenceReward": 0, "runeColor": "#38BDF8" },
+    { "id": "grotto3_chest", "propType": "treasure_chest", "x": 360, "y": 132, "label": "Cofre Volcánico", "essenceReward": 85 }
+  ],
+  "entities": [
+    { "id": "grotto3_pyro", "type": "enemy", "archetype": "pyro_smith", "element": "fuego", "name": "Forjador de Bóveda", "x": 280, "y": 264, "hasMetalArmor": true },
+    { "id": "grotto3_duel", "type": "enemy", "archetype": "duelist", "element": "kinetic", "name": "Guardián Cinético", "x": 472, "y": 260 }
+  ],
+  "clearingTrees": [],
+  "foliage": []
+}

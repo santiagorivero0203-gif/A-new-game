@@ -3257,6 +3257,202 @@ export class CelSpriteAtlas {
   }
 
   /**
+   * Horneado limpio Cel-Shaded del Poste Indicador (`signpost`, 40x52).
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getSignpostSprite() {
+    if (typeof document === 'undefined') return null;
+    return CelSpriteAtlas.getOrBake('signpost_v1', 40, 52, (ctx) => {
+      ctx.fillStyle = 'rgba(13, 19, 28, 0.34)';
+      ctx.fillRect(10, 44, 20, 6);
+      ctx.fillStyle = INK;
+      ctx.fillRect(16, 10, 8, 38);
+      ctx.fillStyle = '#6B4423';
+      ctx.fillRect(17, 11, 6, 36);
+      ctx.fillStyle = '#8A5A32';
+      ctx.fillRect(18, 12, 3, 34);
+      // Tabla derecha
+      ctx.fillStyle = INK;
+      ctx.fillRect(12, 13, 24, 10);
+      ctx.fillStyle = '#9A6B41';
+      ctx.fillRect(13, 14, 20, 8);
+      ctx.fillStyle = '#C8A25A';
+      ctx.fillRect(29, 17, 3, 2);
+      // Tabla izquierda
+      ctx.fillStyle = INK;
+      ctx.fillRect(4, 25, 24, 10);
+      ctx.fillStyle = '#825733';
+      ctx.fillRect(6, 26, 21, 8);
+      ctx.fillStyle = '#E6D3A3';
+      ctx.fillRect(8, 29, 3, 2);
+    }, true);
+  }
+
+  /**
+   * Horneado limpio del mástil para Estandarte ondeante (`banner_pole`, 36x76).
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getBannerPoleSprite() {
+    if (typeof document === 'undefined') return null;
+    return CelSpriteAtlas.getOrBake('banner_pole_v1', 36, 76, (ctx) => {
+      ctx.fillStyle = 'rgba(13, 19, 28, 0.34)';
+      ctx.fillRect(8, 66, 20, 6);
+      ctx.fillStyle = INK;
+      ctx.fillRect(12, 6, 6, 66);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(13, 7, 4, 64);
+      ctx.fillStyle = '#C8A25A';
+      ctx.fillRect(11, 4, 8, 5);
+    }, true);
+  }
+
+  /**
+   * Horneado limpio del Farol de Piedra (`stone_lantern`, 36x64).
+   * @param {boolean} [lit=false]
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getStoneLanternSprite(lit = false) {
+    if (typeof document === 'undefined') return null;
+    const key = `stone_lantern_v1_${lit ? 'lit' : 'off'}`;
+    return CelSpriteAtlas.getOrBake(key, 36, 64, (ctx) => {
+      ctx.fillStyle = 'rgba(13, 19, 28, 0.32)';
+      ctx.fillRect(8, 54, 20, 6);
+      ctx.fillStyle = INK;
+      ctx.fillRect(10, 48, 16, 10);
+      ctx.fillRect(14, 26, 8, 24);
+      ctx.fillRect(8, 12, 20, 16);
+      ctx.fillRect(6, 6, 24, 8);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(11, 49, 14, 8);
+      ctx.fillRect(15, 27, 6, 22);
+      ctx.fillStyle = '#64748B';
+      ctx.fillRect(7, 7, 22, 6);
+      ctx.fillStyle = '#1E293B';
+      ctx.fillRect(10, 14, 16, 12);
+      ctx.fillStyle = lit ? '#E6D3A3' : '#334155';
+      ctx.fillRect(13, 16, 10, 8);
+      if (lit) {
+        ctx.fillStyle = '#C8A25A';
+        ctx.fillRect(15, 18, 6, 4);
+      }
+    }, true);
+  }
+
+  /**
+   * Horneado limpio de la Fuente de Agua (`water_fountain`, 64x64).
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getWaterFountainSprite() {
+    if (typeof document === 'undefined') return null;
+    return CelSpriteAtlas.getOrBake('water_fountain_v1', 64, 64, (ctx) => {
+      ctx.fillStyle = 'rgba(13, 19, 28, 0.34)';
+      ctx.fillRect(4, 48, 56, 12);
+      ctx.fillStyle = INK;
+      ctx.fillRect(4, 18, 56, 36);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(6, 20, 52, 32);
+      ctx.fillStyle = '#64748B';
+      ctx.fillRect(8, 20, 48, 6);
+      // Agua base
+      ctx.fillStyle = '#1D5E78';
+      ctx.fillRect(10, 26, 44, 20);
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillRect(14, 28, 36, 14);
+      // Columna central
+      ctx.fillStyle = INK;
+      ctx.fillRect(25, 10, 14, 26);
+      ctx.fillStyle = '#64748B';
+      ctx.fillRect(27, 12, 10, 22);
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillRect(28, 12, 4, 20);
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillRect(26, 8, 12, 4);
+    }, true);
+  }
+
+  /**
+   * Horneado limpio del Cofre del Tesoro (`treasure_chest`, 44x44).
+   * @param {boolean} [opened=false]
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getTreasureChestSprite(opened = false) {
+    if (typeof document === 'undefined') return null;
+    const key = `treasure_chest_v1_${opened ? 'open' : 'closed'}`;
+    return CelSpriteAtlas.getOrBake(key, 44, 44, (ctx) => {
+      ctx.fillStyle = 'rgba(13, 19, 28, 0.35)';
+      ctx.fillRect(4, 34, 36, 7);
+      ctx.fillStyle = INK;
+      ctx.fillRect(6, opened ? 10 : 16, 32, opened ? 28 : 22);
+      ctx.fillStyle = '#6B4423';
+      ctx.fillRect(8, 22, 28, 14);
+      if (opened) {
+        ctx.fillStyle = '#1E1510';
+        ctx.fillRect(8, 12, 28, 10);
+        ctx.fillStyle = '#8A5A32';
+        ctx.fillRect(8, 10, 28, 4);
+      } else {
+        ctx.fillStyle = '#8A5A32';
+        ctx.fillRect(8, 18, 28, 6);
+        ctx.fillStyle = '#C8A25A';
+        ctx.fillRect(19, 21, 6, 6);
+      }
+      ctx.fillStyle = '#C8A25A';
+      ctx.fillRect(10, 22, 3, 14);
+      ctx.fillRect(31, 22, 3, 14);
+    }, true);
+  }
+
+  /**
+   * Horneado limpio de la Puerta/Entrada a Interior o Cueva (`door_portal`, 56x56).
+   * @param {'house_door'|'cave_entrance'|'exit_mat'} [style='cave_entrance']
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getDoorPortalSprite(style = 'cave_entrance') {
+    if (typeof document === 'undefined') return null;
+    const key = `door_portal_v1_${style}`;
+    return CelSpriteAtlas.getOrBake(key, 56, 56, (ctx) => {
+      if (style === 'exit_mat') {
+        ctx.fillStyle = '#2F4054';
+        ctx.fillRect(8, 26, 40, 20);
+        ctx.fillStyle = '#C8A25A';
+        ctx.fillRect(10, 28, 36, 16);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(12, 30, 32, 12);
+        return;
+      }
+      if (style === 'house_door') {
+        ctx.fillStyle = INK;
+        ctx.fillRect(10, 8, 36, 44);
+        ctx.fillStyle = '#5D4037';
+        ctx.fillRect(13, 11, 30, 39);
+        ctx.fillStyle = '#795548';
+        ctx.fillRect(16, 14, 11, 33);
+        ctx.fillRect(29, 14, 11, 33);
+        ctx.fillStyle = '#C8A25A';
+        ctx.fillRect(34, 30, 4, 4);
+        return;
+      }
+      // cave_entrance
+      ctx.fillStyle = 'rgba(13, 19, 28, 0.35)';
+      ctx.fillRect(2, 44, 52, 10);
+      ctx.fillStyle = INK;
+      ctx.fillRect(4, 6, 48, 44);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(6, 8, 44, 40);
+      ctx.fillStyle = '#64748B';
+      ctx.fillRect(8, 8, 40, 10);
+      ctx.fillStyle = '#0D131C';
+      ctx.fillRect(14, 18, 28, 30);
+      ctx.fillStyle = '#192330';
+      ctx.fillRect(16, 20, 24, 6);
+      // Pequeña marca cristalina de guía
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillRect(8, 32, 4, 6);
+      ctx.fillRect(44, 30, 4, 6);
+    }, true);
+  }
+
+  /**
    * Pre-hornea los 4 fotogramas base de Santi al iniciar la aventura y encola
    * sus variantes despiertas junto con proyectiles comunes para eliminar horneados en combate.
    */

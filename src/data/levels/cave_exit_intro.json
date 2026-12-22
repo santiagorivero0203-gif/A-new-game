@@ -514,6 +514,101 @@
       "runeColor": "#D4A349",
       "essenceReward": 24,
       "optional": true
+    },
+    {
+      "id": "ov1_cave_door",
+      "propType": "door_portal",
+      "doorStyle": "cave_entrance",
+      "targetInterior": "cave_ember_grotto",
+      "label": "Cueva de las Brasas",
+      "x": 2144,
+      "y": 192,
+      "optional": true
+    },
+    {
+      "id": "ov1_tarak_door",
+      "propType": "door_portal",
+      "doorStyle": "house_door",
+      "targetInterior": "interior_tarak_cabin",
+      "label": "Cabaña de Tarak",
+      "x": 928,
+      "y": 608,
+      "optional": true
+    },
+    {
+      "id": "ov1_forge_door",
+      "propType": "door_portal",
+      "doorStyle": "house_door",
+      "targetInterior": "interior_forge_workshop",
+      "label": "Taller del Herrero",
+      "x": 1408,
+      "y": 576,
+      "optional": true
+    },
+    {
+      "id": "ov1_sign_a",
+      "propType": "signpost",
+      "label": "Poste del Cruce",
+      "directionsText": "→ Aldea del Alba y Calzada Principal · ↑ Sendero Norte (Atalaya y Cueva de las Brasas) · ↓ Laguna del Núcleo",
+      "x": 480,
+      "y": 256,
+      "optional": true
+    },
+    {
+      "id": "ov1_sign_b",
+      "propType": "signpost",
+      "label": "Poste de la Ruta",
+      "directionsText": "← Aldea del Alba · ↑ Cresta Norte (Cueva Secreta) · → Viaducto del Guardián Zarza",
+      "x": 1952,
+      "y": 576,
+      "optional": true
+    },
+    {
+      "id": "ov1_fountain",
+      "propType": "water_fountain",
+      "label": "Fuente de la Plaza",
+      "x": 1408,
+      "y": 352,
+      "optional": true
+    },
+    {
+      "id": "ov1_banner_1",
+      "propType": "banner_pole",
+      "bannerColor": "#3B6E5C",
+      "x": 864,
+      "y": 608,
+      "optional": true
+    },
+    {
+      "id": "ov1_banner_2",
+      "propType": "banner_pole",
+      "bannerColor": "#3B6E5C",
+      "x": 2496,
+      "y": 576,
+      "optional": true
+    },
+    {
+      "id": "ov1_lantern_1",
+      "propType": "stone_lantern",
+      "x": 1024,
+      "y": 576,
+      "optional": true
+    },
+    {
+      "id": "ov1_lantern_2",
+      "propType": "stone_lantern",
+      "x": 1952,
+      "y": 480,
+      "optional": true
+    },
+    {
+      "id": "ov1_chest_south",
+      "propType": "treasure_chest",
+      "label": "Cofre del Sendero Sur",
+      "essenceReward": 45,
+      "x": 2080,
+      "y": 1120,
+      "optional": true
     }
   ],
   "entities": [

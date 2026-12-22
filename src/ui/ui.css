@@ -29,7 +29,7 @@
   --ui-text: #E6ECF2;
   --ui-text-muted: #94A3B8;
   --ui-accent: #D4A349;
-  --ui-accent-bright: #EAB308;
+  --ui-accent-bright: #B99249;
 
   /* Tokens heredados remapeados a pizarra fría coherente */
   --ink-black: #090E16;
@@ -538,7 +538,7 @@
   border-color: #D4A349;
   box-shadow:
     0 2.5px 0 var(--ink-black),
-    0 0 12px rgba(250, 204, 21, 0.65),
+    0 2px 6px rgba(0, 0, 0, 0.28),
     inset 0 0 0 1.5px rgba(74, 222, 128, 0.72);
   animation: hp-shield-aura 1.45s ease-in-out infinite;
 }
@@ -547,7 +547,7 @@
   0%, 100% {
     box-shadow:
       0 2.5px 0 var(--ink-black),
-      0 0 10px rgba(250, 204, 21, 0.58),
+      0 2px 6px rgba(0, 0, 0, 0.28),
       inset 0 0 0 1.5px rgba(74, 222, 128, 0.72);
   }
   50% {
@@ -576,7 +576,7 @@
 }
 
 .energy-strong-tick {
-  background: rgba(250, 204, 21, 0.78) !important;
+  background: rgba(200, 162, 90, 0.45) !important;
   width: 1.5px !important;
 }
 
@@ -718,7 +718,7 @@
 }
 
 .hud-posture-fill.posture-warning {
-  background: linear-gradient(90deg, #D4A349 0%, #facc15 100%);
+  background: linear-gradient(90deg, #D4A349 0%, #C8A25A 100%);
 }
 
 .hud-posture-fill.posture-danger {
@@ -837,7 +837,7 @@ body.dialogue-open .combo-hud {
 .combo-rank-badge.rank-c { background: #38bdf8; }
 .combo-rank-badge.rank-b { background: #4ade80; }
 .combo-rank-badge.rank-a { background: #fb923c; }
-.combo-rank-badge.rank-s { background: #facc15; }
+.combo-rank-badge.rank-s { background: #C8A25A; }
 
 .combo-details {
   display: flex;
@@ -1009,11 +1009,11 @@ body.dialogue-open .combo-hud {
 }
 
 .essence-pill-btn.can-upgrade {
-  border-color: rgba(250, 204, 21, 0.85);
+  border-color: rgba(200, 162, 90, 0.45);
   box-shadow:
     0 3.5px 0 var(--ink-black),
-    0 0 12px rgba(250, 204, 21, 0.38),
-    inset 0 0 0 1px rgba(250, 204, 21, 0.45);
+    0 2px 6px rgba(0, 0, 0, 0.28),
+    inset 0 0 0 1px rgba(200, 162, 90, 0.29);
 }
 
 .talent-upgrade-dot {
@@ -1023,9 +1023,9 @@ body.dialogue-open .combo-hud {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #facc15;
+  background: #C8A25A;
   border: 1.5px solid var(--ink-black);
-  box-shadow: 0 0 8px rgba(250, 204, 21, 0.9);
+  box-shadow: 0 0 8px rgba(200, 162, 90, 0.45);
   animation: talent-dot-pulse 1.3s ease-in-out infinite;
   pointer-events: none;
 }
@@ -1301,7 +1301,7 @@ body.dialogue-open .combo-hud {
   border-radius: 14px;
   box-shadow:
     0 5px 0 var(--ink-black),
-    inset 0 0 0 1.5px rgba(250, 204, 21, 0.48);
+    inset 0 0 0 1.5px rgba(200, 162, 90, 0.31);
   text-align: center;
 }
 
@@ -1375,7 +1375,7 @@ body.dialogue-open .combo-hud {
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
   box-shadow:
     0 4px 0 var(--ink-black),
-    0 0 18px rgba(250, 204, 21, 0.25),
+    0 2px 6px rgba(0, 0, 0, 0.28),
     inset 0 0 0 1px rgba(212, 163, 73, 0.55);
   color: #fef9c3;
   font-family: 'Outfit', sans-serif;
@@ -1399,7 +1399,7 @@ body.dialogue-open .combo-hud {
   min-width: 24px;
   padding: 2px 7px;
   border-radius: 4px;
-  background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+  background: linear-gradient(180deg, #C8A25A 0%, #ca8a04 100%);
   border: 1.5px solid var(--ink-black);
   color: var(--ink-black);
   font-size: 10px;
@@ -1561,7 +1561,7 @@ body.dialogue-open .combo-hud {
 .radial-sector.active {
   border-color: var(--cel-gold);
   color: var(--cel-gold);
-  box-shadow: 0 3px 0 var(--ink-black), 0 0 16px rgba(250, 204, 21, 0.35), inset 0 0 0 1px rgba(250, 204, 21, 0.65);
+  box-shadow: 0 3px 0 var(--ink-black), 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(200, 162, 90, 0.42);
   transform: scale(1.08);
 }
 
@@ -1659,7 +1659,7 @@ body.dialogue-open .combo-hud {
 
 .touch-action-btn,
 .touch-mini-btn {
-  --skill-accent: #facc15;
+  --skill-accent: #C8A25A;
   position: absolute;
   pointer-events: auto;
   border-radius: 50%;
@@ -1705,7 +1705,7 @@ body.dialogue-open .combo-hud {
 .touch-mini-btn.interact-btn.is-available {
   opacity: 1;
   border-color: #D4A349;
-  box-shadow: 0 3.5px 0 var(--ink-black), 0 0 14px rgba(250, 204, 21, 0.55);
+  box-shadow: 0 3.5px 0 var(--ink-black), 0 2px 6px rgba(0, 0, 0, 0.28);
 }
 
 .touch-mini-btn.heal-btn.is-urgent {
@@ -1986,7 +1986,7 @@ body.dialogue-open .combo-hud {
 }
 
 .st-tab-item.active {
-  background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+  background: linear-gradient(180deg, #C8A25A 0%, #B99249 100%);
   border-color: var(--ink-black);
   box-shadow: 0 2.5px 0 var(--ink-black);
   color: var(--ink-black);
@@ -2132,7 +2132,7 @@ body.dialogue-open .combo-hud {
 
 .st-respec-btn:hover:not(:disabled) {
   transform: scale(1.04);
-  border-color: #facc15;
+  border-color: #C8A25A;
 }
 
 .st-respec-btn.is-empty,
@@ -2179,9 +2179,9 @@ body.dialogue-open .combo-hud {
 }
 
 .st-diamond-slot.active {
-  background: linear-gradient(135deg, #facc15 0%, #e08d1a 100%);
+  background: linear-gradient(135deg, #C8A25A 0%, #e08d1a 100%);
   color: var(--ink-black);
-  box-shadow: 0 2px 0 var(--ink-black), 0 0 14px rgba(250, 204, 21, 0.38);
+  box-shadow: 0 2px 0 var(--ink-black), 0 2px 6px rgba(0, 0, 0, 0.28);
 }
 
 .st-discipline-heading {
@@ -2311,7 +2311,7 @@ body.dialogue-open .combo-hud {
   width: 100%;
   height: 100%;
   transform-origin: left center;
-  background: linear-gradient(90deg, #9A6F26 0%, #facc15 100%);
+  background: linear-gradient(90deg, #9A6F26 0%, #C8A25A 100%);
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -2402,8 +2402,8 @@ body.dialogue-open .combo-hud {
 }
 
 .st-node-connector.owned {
-  background: linear-gradient(180deg, #facc15 0%, #ea580c 100%);
-  box-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
+  background: linear-gradient(180deg, #C8A25A 0%, #ea580c 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
 }
 
 .st-node-connector.just-energized {
@@ -2486,7 +2486,7 @@ body.dialogue-open .combo-hud {
   inset: -6px;
   border-radius: 50%;
   opacity: 0;
-  background: radial-gradient(circle, rgba(250, 204, 21, 0.48) 0%, rgba(245, 158, 11, 0.22) 52%, transparent 72%);
+  background: radial-gradient(circle, rgba(200, 162, 90, 0.31) 0%, rgba(245, 158, 11, 0.22) 52%, transparent 72%);
   pointer-events: none;
   transition: opacity 0.2s ease;
 }
@@ -2507,7 +2507,7 @@ body.dialogue-open .combo-hud {
 
 @keyframes node-unlock-burst {
   0% { transform: scale(1); filter: brightness(1); }
-  40% { transform: scale(1.26); filter: brightness(1.55) drop-shadow(0 0 16px #facc15); }
+  40% { transform: scale(1.26); filter: brightness(1.55) brightness(1.18); }
   100% { transform: scale(1); filter: brightness(1); }
 }
 
@@ -2537,12 +2537,12 @@ body.dialogue-open .combo-hud {
 }
 
 .st-octa-node.is-selected .st-node-spurs {
-  border-color: rgba(250, 204, 21, 0.55);
+  border-color: rgba(200, 162, 90, 0.36);
   animation: rune-spurs-spin 3.2s linear infinite;
 }
 
 .st-octa-node.mastery-node .st-node-spurs {
-  border-color: rgba(250, 204, 21, 0.42);
+  border-color: rgba(200, 162, 90, 0.27);
 }
 
 .st-node-bezel {
@@ -2597,8 +2597,8 @@ body.dialogue-open .combo-hud {
 }
 
 .st-octa-node.is-selected .st-node-bezel {
-  background: #facc15;
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.7);
+  background: #C8A25A;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
 }
 
 /* Panel Inspector Derecho (Pestaña 1) */
@@ -2620,7 +2620,7 @@ body.dialogue-open .combo-hud {
 }
 
 @keyframes inspector-pulse-border {
-  0% { border-color: #facc15; box-shadow: 0 4px 0 var(--ink-black), 0 0 16px rgba(250, 204, 21, 0.45); }
+  0% { border-color: #C8A25A; box-shadow: 0 4px 0 var(--ink-black), 0 2px 6px rgba(0, 0, 0, 0.28); }
   100% { border-color: var(--ink-black); box-shadow: 0 4px 0 var(--ink-black); }
 }
 
@@ -2713,7 +2713,7 @@ body.dialogue-open .combo-hud {
 }
 
 .st-buy-action-btn.can-buy {
-  background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+  background: linear-gradient(180deg, #C8A25A 0%, #B99249 100%);
   color: var(--ink-black);
 }
 
@@ -2818,7 +2818,7 @@ body.dialogue-open .combo-hud {
 }
 
 .st-world-card.is-active {
-  box-shadow: inset 0 0 0 1.5px rgba(250, 204, 21, 0.65);
+  box-shadow: inset 0 0 0 1.5px rgba(200, 162, 90, 0.42);
 }
 
 .st-world-card.is-locked {
@@ -2855,7 +2855,7 @@ body.dialogue-open .combo-hud {
 }
 
 .st-world-travel-btn.is-current {
-  background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+  background: linear-gradient(180deg, #C8A25A 0%, #ca8a04 100%);
 }
 
 .st-inspector-bonus-box {
@@ -3001,7 +3001,7 @@ body.dialogue-open .combo-hud {
 
 .st-equip-card.equipped {
   border-color: var(--cel-gold);
-  box-shadow: 0 3px 0 var(--ink-black), inset 0 0 0 1px rgba(250, 204, 21, 0.35);
+  box-shadow: 0 3px 0 var(--ink-black), inset 0 0 0 1px rgba(200, 162, 90, 0.23);
 }
 
 .st-equip-info h4 {
@@ -3059,7 +3059,7 @@ body.dialogue-open .combo-hud {
 .cel-action-btn:active { transform: scale(0.95); }
 
 .cel-action-btn.primary {
-  background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+  background: linear-gradient(180deg, #C8A25A 0%, #B99249 100%);
   color: var(--ink-black);
 }
 
@@ -3176,8 +3176,8 @@ body.dialogue-open .combo-hud {
 }
 
 .st-setting-card.card-just-toggled {
-  border-color: #facc15;
-  box-shadow: 0 0 16px rgba(250, 204, 21, 0.35), inset 0 0 0 1px rgba(250, 204, 21, 0.45);
+  border-color: #C8A25A;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(200, 162, 90, 0.29);
   animation: setting-card-pop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -3239,7 +3239,7 @@ body.dialogue-open .combo-hud {
 }
 
 .st-switch-btn.is-on {
-  border-color: rgba(250, 204, 21, 0.78);
+  border-color: rgba(200, 162, 90, 0.45);
   color: #D4A349;
 }
 
@@ -3558,7 +3558,7 @@ kbd {
 }
 
 .cel-title-btn.primary {
-  background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+  background: linear-gradient(180deg, #C8A25A 0%, #B99249 100%);
   color: var(--ink-black);
 }
 
@@ -3603,7 +3603,7 @@ kbd {
   padding: 10px 16px;
   background: linear-gradient(155deg, rgba(34, 48, 65, 0.94), rgba(13, 19, 28, 0.97));
   border: 2.5px solid #050811;
-  box-shadow: 0 5px 0 #050811, inset 0 1px 0 rgba(250, 204, 21, 0.25);
+  box-shadow: 0 5px 0 #050811, inset 0 1px 0 rgba(200, 162, 90, 0.16);
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
   color: #f8fafc;
   font-family: 'Outfit', sans-serif;
@@ -3616,14 +3616,14 @@ kbd {
 }
 
 .title-corner-settings-btn svg {
-  color: #facc15;
+  color: #C8A25A;
   transition: transform 220ms ease;
 }
 
 .title-corner-settings-btn:hover {
   transform: scale(1.05);
   color: #E6ECF2;
-  box-shadow: 0 5px 0 #050811, 0 0 18px rgba(250, 204, 21, 0.3), inset 0 1px 0 rgba(250, 204, 21, 0.45);
+  box-shadow: 0 5px 0 #050811, 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(200, 162, 90, 0.29);
 }
 
 .title-corner-settings-btn:hover svg {
@@ -3640,7 +3640,7 @@ kbd {
   padding: 10px 22px;
   background: rgba(13, 19, 28, 0.86);
   border: 2px solid #050811;
-  box-shadow: 0 4px 0 #050811, inset 0 1px 0 rgba(250, 204, 21, 0.28);
+  box-shadow: 0 4px 0 #050811, inset 0 1px 0 rgba(200, 162, 90, 0.18);
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
   color: #f8fafc;
   font-size: clamp(11px, 1.4vw, 13px);
@@ -4594,7 +4594,7 @@ body.touch-controls-active .st-nav-key {
   border: 2px solid #050811;
   box-shadow: 0 3px 0 #050811;
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
-  color: #facc15;
+  color: #C8A25A;
   font-size: 11px;
   font-weight: 900;
   letter-spacing: 0.1em;
@@ -4823,8 +4823,8 @@ body.touch-controls-active .st-nav-key {
 
 .editor-cat-tab.active {
   background: #1e293b;
-  color: #facc15;
-  border-color: #facc15;
+  color: #C8A25A;
+  border-color: #C8A25A;
 }
 
 .editor-palette-dock {
@@ -4947,7 +4947,7 @@ body.touch-controls-active .st-nav-key {
   margin: 0;
   font-size: 13px;
   font-weight: 900;
-  color: #facc15;
+  color: #C8A25A;
   letter-spacing: 0.06em;
 }
 
@@ -5236,7 +5236,7 @@ body.touch-controls-active .st-nav-key {
   font-size: 14px;
   font-weight: 900;
   letter-spacing: 0.08em;
-  color: #facc15;
+  color: #C8A25A;
 }
 
 .editor-levels-body {
@@ -5464,7 +5464,7 @@ body.touch-controls-active .st-nav-key {
   opacity: 0;
   pointer-events: auto;
   transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-  --teleport-accent: #facc15;
+  --teleport-accent: #C8A25A;
 }
 
 .world-teleport-overlay.active {
@@ -5560,16 +5560,16 @@ body.touch-controls-active .st-nav-key {
   gap: 12px;
   padding: 24px 26px;
   background: linear-gradient(170deg, #211914 0%, #100c09 100%);
-  border: 3px solid #facc15;
+  border: 3px solid #C8A25A;
   border-radius: 18px;
-  box-shadow: 0 10px 0 #050811, 0 0 48px rgba(250, 204, 21, 0.22);
+  box-shadow: 0 10px 0 #050811, 0 2px 6px rgba(0, 0, 0, 0.28);
 }
 
 .victory-crest-badge {
   width: 54px;
   height: 54px;
   border-radius: 50%;
-  background: radial-gradient(circle, #E6ECF2 0%, #eab308 100%);
+  background: radial-gradient(circle, #E6ECF2 0%, #B99249 100%);
   color: #050811;
   display: flex;
   align-items: center;
@@ -5736,7 +5736,7 @@ body.touch-controls-active .st-nav-key {
 
 .tutorial-skip-link:hover {
   color: #E6ECF2;
-  border-color: #facc15;
+  border-color: #C8A25A;
 }
 
 .tutorial-guide-title {
@@ -5780,8 +5780,8 @@ body.touch-controls-active .st-nav-key {
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  background: rgba(250, 204, 21, 0.16);
-  border: 1.5px solid rgba(250, 204, 21, 0.55);
+  background: rgba(200, 162, 90, 0.10);
+  border: 1.5px solid rgba(200, 162, 90, 0.36);
   color: #D4A349;
   font-family: 'Outfit', sans-serif;
   font-size: 11px;
@@ -5840,7 +5840,7 @@ body.touch-controls-active .st-nav-key {
 }
 
 .tutorial-dot.active {
-  background: #facc15;
+  background: #C8A25A;
   border-color: #E6ECF2;
   transform: rotate(45deg) scale(1.25);
 }
@@ -5886,11 +5886,11 @@ body.tutorial-active #hud-gameplay-layer *:not(.tutorial-spotlight-active) {
 
 /* Resaltado luminoso sobre las barras y botones reales del HUD durante las pausas del tutorial */
 .tutorial-spotlight-active {
-  outline: 3px solid #facc15 !important;
+  outline: 3px solid #C8A25A !important;
   outline-offset: 3px !important;
   box-shadow:
     0 0 0 4px rgba(5, 8, 17, 0.92),
-    0 0 24px rgba(250, 204, 21, 0.95),
+    0 2px 6px rgba(0, 0, 0, 0.28),
     0 0 42px rgba(212, 163, 73, 0.65) !important;
   z-index: 65 !important;
   animation: tutorial-spotlight-pulse 1.05s ease-in-out infinite !important;
@@ -6769,6 +6769,444 @@ body.tutorial-active #hud-gameplay-layer *:not(.tutorial-spotlight-active) {
   border: 1px solid #2F4054;
   color: #D4A349;
 }
+
+/* =========================================================================
+   OVERHAUL VISUAL: Identidad Material por Pantalla, Diario Nathan Drake,
+   Feed Lateral de Recompensas, Visor Animado y Adaptación Móvil 9:16
+   ========================================================================= */
+
+/* 1. Feed Lateral Derecho de Recompensas (acumulativo, cero cajas de diálogo) */
+.hud-reward-feed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  width: 210px;
+  max-width: 52vw;
+  margin-top: 8px;
+  pointer-events: none;
+  transform-origin: top right;
+  z-index: 30;
+}
+
+.reward-feed-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 11px;
+  background: rgba(18, 26, 36, 0.90);
+  border: 1px solid #2F4054;
+  border-right: 3px solid var(--rf-accent, #C8A25A);
+  border-radius: 8px;
+  color: #E6ECF2;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.32);
+  transform-origin: top right;
+  animation: rfSlideIn 0.24s ease-out;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.reward-feed-card.is-pulse {
+  animation: rfPulse 0.22s ease-out;
+}
+
+.reward-feed-card.is-leaving {
+  opacity: 0;
+  transform: translateX(18px);
+}
+
+.reward-feed-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: #121A24;
+  border: 1px solid #2F4054;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--rf-accent, #C8A25A);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.reward-feed-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.reward-feed-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.18;
+  text-align: right;
+}
+
+.reward-feed-amount {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--rf-accent, #E6D3A3);
+}
+
+.reward-feed-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #CBD5E1;
+  text-transform: uppercase;
+}
+
+@keyframes rfSlideIn {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes rfPulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+/* 2. Visor animado de habilidades (`AbilityPreviewCanvas`) */
+.st-preview-img.is-hidden-under-demo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.st-skill-demo-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: #121A24;
+  border-radius: 6px;
+}
+
+/* 3. Identidad Material Diferenciada por Pestaña y Taller */
+.st-tab-pane[data-sanctuary-pane="skills"] .st-constellation-board {
+  background: radial-gradient(circle at 20% 10%, rgba(143, 163, 184, 0.06), transparent 55%), #111A28;
+  border-color: #2A3B52;
+}
+
+.st-tab-pane[data-sanctuary-pane="arsenal"] {
+  background: linear-gradient(180deg, rgba(27, 32, 39, 0.96), rgba(18, 22, 28, 0.96));
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.st-tab-pane[data-sanctuary-pane="arsenal"] .st-equip-card {
+  background: #1E252D;
+  border: 1px solid #394656;
+  gap: 12px;
+  align-items: center;
+}
+
+.st-tab-pane[data-sanctuary-pane="arsenal"] .st-equip-card.equipped {
+  border-color: #9CB3C9;
+  background: #222B36;
+}
+
+.st-equip-real-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: #121A24;
+  border: 1px solid #394656;
+  object-fit: contain;
+  flex-shrink: 0;
+  padding: 3px;
+}
+
+/* Talleres diferenciados: Herrero (piedra + terracota) vs Alquimista (cedro + salvia) */
+#artisan-shop-modal[data-artisan-role="blacksmith"] .artisan-shop-window {
+  background: linear-gradient(160deg, #241D1B 0%, #191413 100%);
+  border-color: #6B4132;
+}
+#artisan-shop-modal[data-artisan-role="blacksmith"] .artisan-role-badge,
+#artisan-shop-modal[data-artisan-role="blacksmith"] .artisan-card-badge {
+  color: #D9855F;
+}
+#artisan-shop-modal[data-artisan-role="alchemist"] .artisan-shop-window {
+  background: linear-gradient(160deg, #16231F 0%, #101A17 100%);
+  border-color: #365C50;
+}
+#artisan-shop-modal[data-artisan-role="alchemist"] .artisan-role-badge,
+#artisan-shop-modal[data-artisan-role="alchemist"] .artisan-card-badge {
+  color: #6CC2A4;
+}
+
+/* 4. Diario de Campo estilo Nathan Drake (Cuaderno abierto en pergamino cálido + grafito) */
+.st-tab-pane[data-sanctuary-pane="codex"] {
+  background: #2A231E;
+  border: 1px solid #59493B;
+  border-radius: 12px;
+  padding: 12px;
+  color: #2B241D;
+}
+
+.st-tab-pane[data-sanctuary-pane="codex"] .st-codex-map-banner {
+  background: #1F2833;
+  border: 1px solid #3B4C60;
+  color: #E6ECF2;
+}
+
+.st-tab-pane[data-sanctuary-pane="codex"] .st-journal-subtabs {
+  background: #201A16;
+  border: 1px solid #4E3E31;
+}
+
+.st-tab-pane[data-sanctuary-pane="codex"] .st-journal-tab {
+  color: #D8CBB8;
+  font-family: Georgia, 'Times New Roman', serif;
+  letter-spacing: 0.06em;
+}
+
+.st-tab-pane[data-sanctuary-pane="codex"] .st-journal-tab.is-active {
+  background: #EAE2D3;
+  color: #2B241D;
+  border-color: #B59F7E;
+}
+
+.st-tab-pane[data-sanctuary-pane="codex"] .st-journal-phase-pill {
+  background: #3A3028;
+  border-color: #6E5B49;
+  color: #EAE2D3;
+}
+
+.drake-journal-book {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  background: #EAE2D3;
+  background-image:
+    radial-gradient(rgba(92, 79, 65, 0.08) 1px, transparent 0),
+    linear-gradient(90deg, rgba(60, 46, 34, 0.04) 0%, transparent 18%, transparent 82%, rgba(60, 46, 34, 0.09) 100%);
+  background-size: 18px 18px, 100% 100%;
+  border: 2px solid #5D4A3A;
+  border-radius: 10px;
+  box-shadow: inset 0 0 26px rgba(92, 72, 52, 0.18), 0 8px 22px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  min-height: 310px;
+  color: #2B241D;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+.drake-journal-page {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.drake-journal-page.is-left {
+  border-right: 2px dashed rgba(92, 72, 52, 0.35);
+  box-shadow: inset -14px 0 18px -12px rgba(43, 36, 29, 0.25);
+}
+
+.drake-journal-page.is-right {
+  background: linear-gradient(90deg, rgba(43, 36, 29, 0.10) 0%, transparent 12%);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.drake-journal-date {
+  font-family: Outfit, sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #6B5744;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(92, 72, 52, 0.28);
+  padding-bottom: 4px;
+}
+
+.drake-journal-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  color: #261E17;
+  line-height: 1.2;
+}
+
+.drake-journal-body {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #3A3027;
+  font-style: italic;
+}
+
+.drake-journal-margin-note {
+  margin-top: auto;
+  padding: 8px 10px;
+  border-left: 2px solid #8A6F52;
+  background: rgba(138, 111, 82, 0.08);
+  font-size: 12px;
+  color: #544537;
+  line-height: 1.4;
+}
+
+.drake-journal-illustration-wrap {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.drake-journal-illustration {
+  width: min(260px, 100%);
+  max-height: 250px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  filter: contrast(1.06);
+}
+
+.drake-journal-caption {
+  font-size: 11px;
+  font-style: italic;
+  color: #5C4F41;
+  text-align: center;
+}
+
+.drake-journal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.drake-journal-entry-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(92, 72, 52, 0.25);
+  background: rgba(255, 250, 240, 0.45);
+  color: #2B241D;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.drake-journal-entry-btn:hover {
+  background: rgba(198, 156, 83, 0.16);
+}
+
+.drake-journal-entry-btn.is-active {
+  background: rgba(92, 72, 52, 0.14);
+  border-color: #6B5744;
+  font-weight: 700;
+}
+
+/* Atlas dentro del diario mantiene alto contraste editorial */
+.st-tab-pane[data-sanctuary-pane="codex"] .st-codex-layout .st-pane-section {
+  background: #DFD5C3;
+  border: 1px solid #B5A187;
+  border-radius: 8px;
+  padding: 12px;
+  color: #2B241D;
+}
+.st-tab-pane[data-sanctuary-pane="codex"] .st-codex-layout .st-pane-heading,
+.st-tab-pane[data-sanctuary-pane="codex"] .st-codex-layout h4 {
+  color: #261E17;
+}
+.st-tab-pane[data-sanctuary-pane="codex"] .st-codex-layout .st-pane-sub,
+.st-tab-pane[data-sanctuary-pane="codex"] .st-codex-layout p,
+.st-tab-pane[data-sanctuary-pane="codex"] .st-milestone-item {
+  color: #3A3027;
+}
+.st-tab-pane[data-sanctuary-pane="codex"] .st-world-card {
+  background: #1B232D;
+  color: #E6ECF2;
+}
+.st-tab-pane[data-sanctuary-pane="codex"] .st-world-card h4,
+.st-tab-pane[data-sanctuary-pane="codex"] .st-world-card p {
+  color: #E6ECF2;
+}
+
+/* 5. Adaptación Móvil Estricta 9:16 (<= 820px o retrato) */
+@media (max-width: 820px), (max-aspect-ratio: 1/1) {
+  .drake-journal-book {
+    grid-template-columns: 1fr;
+  }
+  .drake-journal-page.is-left {
+    border-right: none;
+    border-bottom: 2px dashed rgba(92, 72, 52, 0.35);
+    box-shadow: none;
+  }
+  .drake-journal-page.is-right {
+    background: none;
+  }
+  .drake-journal-entry-btn,
+  .st-journal-tab,
+  .cel-action-btn,
+  .artisan-buy-btn,
+  .icon-pill-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .st-sanctuary-window,
+  .artisan-shop-window {
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+  }
+  .st-sanctuary-window .st-header-bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .st-inspector-desc,
+  .artisan-card-desc,
+  .drake-journal-body {
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .hud-reward-feed {
+    width: 168px;
+    max-width: 48vw;
+    margin-top: 6px;
+  }
+  .hud-subregion-banner {
+    left: var(--safe-left, 12px);
+    right: var(--safe-right, 12px);
+    transform: none;
+    width: auto;
+    max-width: 320px;
+    margin-inline: auto;
+  }
+}
+
+/* 6. Transición suave de Interiores / Cuevas */
+#interior-fade-veil {
+  position: fixed;
+  inset: 0;
+  background: #0D131C;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 80;
+  transition: opacity 0.28s ease;
+}
+#interior-fade-veil.is-fading {
+  opacity: 1;
+}
+
 
 
 
