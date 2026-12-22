@@ -3403,52 +3403,99 @@ export class CelSpriteAtlas {
   }
 
   /**
-   * Horneado limpio de la Puerta/Entrada a Interior o Cueva (`door_portal`, 56x56).
-   * @param {'house_door'|'cave_entrance'|'exit_mat'} [style='cave_entrance']
+   * Horneado arquitectónico de entradas a interiores/cuevas (`door_portal`):
+   * - `cave_entrance` (80x68): arco rocoso escalonado para encastrar al ras de un acantilado norte (`tile=2`).
+   * - `house_threshold` / `house_door` (56x56): felpudo/umbral plano bajo la puerta real pintada en `House`.
+   * - `exit_mat` (56x56): tapete de salida dentro de una cabaña o cueva.
+   * @param {'house_door'|'house_threshold'|'cave_entrance'|'exit_mat'} [style='cave_entrance']
+   * @param {string} [biome='cave_exit_intro']
    * @returns {HTMLCanvasElement|null}
    */
-  static getDoorPortalSprite(style = 'cave_entrance') {
+  static getDoorPortalSprite(style = 'cave_entrance', biome = 'cave_exit_intro') {
     if (typeof document === 'undefined') return null;
-    const key = `door_portal_v1_${style}`;
-    return CelSpriteAtlas.getOrBake(key, 56, 56, (ctx) => {
-      if (style === 'exit_mat') {
+    if (style === 'exit_mat') {
+      return CelSpriteAtlas.getOrBake('door_portal_v2_exit_mat', 56, 56, (ctx) => {
+        ctx.fillStyle = 'rgba(13, 19, 28, 0.35)';
+        ctx.fillRect(6, 28, 44, 22);
         ctx.fillStyle = '#2F4054';
         ctx.fillRect(8, 26, 40, 20);
         ctx.fillStyle = '#C8A25A';
         ctx.fillRect(10, 28, 36, 16);
-        ctx.fillStyle = '#475569';
+        ctx.fillStyle = '#3B4B5E';
         ctx.fillRect(12, 30, 32, 12);
-        return;
-      }
-      if (style === 'house_door') {
-        ctx.fillStyle = INK;
-        ctx.fillRect(10, 8, 36, 44);
-        ctx.fillStyle = '#5D4037';
-        ctx.fillRect(13, 11, 30, 39);
-        ctx.fillStyle = '#795548';
-        ctx.fillRect(16, 14, 11, 33);
-        ctx.fillRect(29, 14, 11, 33);
         ctx.fillStyle = '#C8A25A';
-        ctx.fillRect(34, 30, 4, 4);
-        return;
-      }
-      // cave_entrance
-      ctx.fillStyle = 'rgba(13, 19, 28, 0.35)';
-      ctx.fillRect(2, 44, 52, 10);
-      ctx.fillStyle = INK;
-      ctx.fillRect(4, 6, 48, 44);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(6, 8, 44, 40);
-      ctx.fillStyle = '#64748B';
-      ctx.fillRect(8, 8, 40, 10);
-      ctx.fillStyle = '#0D131C';
-      ctx.fillRect(14, 18, 28, 30);
+        ctx.fillRect(24, 34, 8, 4);
+      }, true);
+    }
+    if (style === 'house_threshold' || style === 'house_door') {
+      return CelSpriteAtlas.getOrBake('door_portal_v2_house_threshold', 56, 56, (ctx) => {
+        // Umbral plano de piedra y felpudo tejido (sin puerta flotante duplicada)
+        ctx.fillStyle = 'rgba(13, 19, 28, 0.28)';
+        ctx.fillRect(9, 27, 38, 17);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(10, 25, 36, 16);
+        ctx.fillStyle = '#64748B';
+        ctx.fillRect(12, 26, 32, 4);
+        // Felpudo cálido con remate de latón sobrio
+        ctx.fillStyle = '#6B4C35';
+        ctx.fillRect(14, 28, 28, 12);
+        ctx.fillStyle = '#C8A25A';
+        ctx.fillRect(14, 28, 28, 2);
+        ctx.fillRect(14, 38, 28, 2);
+        ctx.fillStyle = '#8B6544';
+        ctx.fillRect(18, 31, 20, 6);
+      }, true);
+    }
+    // cave_entrance (80x68): arco de roca escalonado por bioma
+    const pal = {
+      marsh_of_spores: { rock: '#334155', hi: '#475569', moss: '#2E6F5E', accent: '#34D399' },
+      ash_caldera: { rock: '#3F3332', hi: '#5C4642', moss: '#4B3734', accent: '#E06D3B' },
+      astral_citadel: { rock: '#3A3E59', hi: '#565D82', moss: '#3B4268', accent: '#A855F7' }
+    }[biome] || { rock: '#475569', hi: '#64748B', moss: '#3D6B4F', accent: '#D4A349' };
+    const key = `door_portal_v2_cave_${biome || 'cave_exit_intro'}`;
+    return CelSpriteAtlas.getOrBake(key, 80, 68, (ctx) => {
+      // Sombra de apoyo sobre la losa de entrada
+      ctx.fillStyle = 'rgba(13, 19, 28, 0.36)';
+      ctx.fillRect(6, 56, 68, 10);
+      // Macizo rocoso escalonado para fundirse con el muro norte (tile === 2)
+      const rockBands = [
+        [2, 9, 14, 52],
+        [10, 19, 8, 64],
+        [20, 35, 4, 72],
+        [36, 59, 2, 76]
+      ];
+      CelSpriteAtlas._fillRowBands(ctx, rockBands, pal.rock, INK);
+      // Relieves superiores y juntas de piedra
+      ctx.fillStyle = pal.hi;
+      ctx.fillRect(16, 4, 48, 8);
+      ctx.fillRect(10, 12, 60, 6);
+      ctx.fillRect(6, 22, 16, 10);
+      ctx.fillRect(58, 22, 16, 10);
+      // Musgo/liquen en hombros superiores y base
+      ctx.fillStyle = pal.moss;
+      ctx.fillRect(14, 2, 18, 4);
+      ctx.fillRect(48, 2, 16, 4);
+      ctx.fillRect(4, 52, 16, 7);
+      ctx.fillRect(60, 52, 16, 7);
+      // Boca oscura arqueada con peldaños descendentes
+      const archBands = [
+        [22, 27, 28, 24],
+        [28, 35, 22, 36],
+        [36, 61, 18, 44]
+      ];
+      CelSpriteAtlas._fillRowBands(ctx, archBands, '#0D131C', '#192330');
       ctx.fillStyle = '#192330';
-      ctx.fillRect(16, 20, 24, 6);
-      // Pequeña marca cristalina de guía
-      ctx.fillStyle = '#38BDF8';
-      ctx.fillRect(8, 32, 4, 6);
-      ctx.fillRect(44, 30, 4, 6);
+      ctx.fillRect(20, 53, 40, 4);
+      ctx.fillStyle = '#243242';
+      ctx.fillRect(22, 57, 36, 4);
+      ctx.fillRect(24, 61, 32, 3);
+      // Faroles/marcas rúnicas contenidas en las jambas
+      ctx.fillStyle = INK;
+      ctx.fillRect(8, 36, 8, 12);
+      ctx.fillRect(64, 36, 8, 12);
+      ctx.fillStyle = pal.accent;
+      ctx.fillRect(10, 39, 4, 6);
+      ctx.fillRect(66, 39, 4, 6);
     }, true);
   }
 

@@ -256,6 +256,7 @@ function _clearTutorialSpotlights() {
 
 function _openTutorialStep(stepKey) {
   if (!tutorialGuideOverlay || tutorialGuideState.active || tutorialGuideState.skippedAll) return;
+  if (_isInteriorFading || _isTransitioningWorld) return;
   if (tutorialGuideState.completedSteps.has(stepKey)) return;
   if (stateManager.get('game_state') !== 'STATE_PLAYING') return;
 
@@ -798,6 +799,9 @@ let currentWorldMeta = WORLDS_CATALOG[currentWorldKey];
 let currentLevelData = null;
 let _pendingInitialLoad = null;
 let _isTransitioningWorld = false;
+let _isInteriorFading = false;
+let _interiorFadeSafetyTimer = null;
+let _isCurrentWorldInterior = false;
 let worldInitialized = false;
 let assetsInitialized = false;
 let levelInfo = null;
@@ -855,6 +859,8 @@ const _combatFocusCache = { x: 0, y: 0 };
  */
 function syncWorldLights(levelData, biomeKey) {
   lightManager.clearLights();
+  // Los interiores y cuevas emplean su ambientColor propio desde JSON con visibilidad nítida (evita penumbra negra 0.86)
+  lightManager.setInterior(false);
   lightManager.setBiomeAtmosphere(levelData.biome || biomeKey, levelData.ambientColor || null);
   lightManager.addLight(playerLight);
 
@@ -1165,6 +1171,7 @@ async function loadWorld(worldKey, options = {}) {
     player.velocity.set(0, 0);
 
     const isInteriorSession = Boolean(interiorMeta || nextLevelData.isInterior);
+    _isCurrentWorldInterior = isInteriorSession;
     const isFirstWorldVisit = !isPlaytestSession && !isInteriorSession && !progressionManager.hasSeenWorldReveal(worldKey);
     if (!isPlaytestSession && !isInteriorSession) {
       progressionManager.markWorldVisited(worldKey, stateManager);
@@ -1407,13 +1414,28 @@ window.addEventListener('orientationchange', resizeCanvases);
 resizeCanvases();
 
 /**
- * Transición suave con fundido para entrar a una cabaña, taller o cueva subterránea.
- * Guarda la posición exterior en `exteriorReturnStack` para retornar exactamente a la puerta.
+ * Restaura inmediatamente la transparencia de `#interior-fade-veil` y cancela cualquier temporizador de seguridad.
+ */
+function _clearInteriorFadeVeil() {
+  if (_interiorFadeSafetyTimer) {
+    clearTimeout(_interiorFadeSafetyTimer);
+    _interiorFadeSafetyTimer = null;
+  }
+  if (interiorFadeVeil) {
+    interiorFadeVeil.classList.remove('is-fading');
+  }
+}
+
+/**
+ * Transición suave con fundido a prueba de fallos para entrar a una cabaña, taller o cueva subterránea.
+ * Garantiza en `finally` que `#interior-fade-veil` jamás quede atascado en pantalla negra.
  * @param {string} interiorId
  * @param {{x: number, y: number}|null} [returnPos=null]
  */
 async function enterInterior(interiorId, returnPos = null) {
-  if (!interiorId || _isTransitioningWorld || !INTERIORS_CATALOG[interiorId]) return;
+  if (!interiorId || _isTransitioningWorld || _isInteriorFading || !INTERIORS_CATALOG[interiorId]) return;
+  _isInteriorFading = true;
+  let pushedReturn = false;
   if (player && currentWorldKey && !INTERIORS_CATALOG[currentWorldKey]) {
     exteriorReturnStack.push({
       worldKey: currentWorldKey,
@@ -1421,32 +1443,60 @@ async function enterInterior(interiorId, returnPos = null) {
       y: returnPos?.y ?? player.pos.y,
       facing: player.facing || 'down'
     });
+    pushedReturn = true;
   }
   if (interiorFadeVeil) interiorFadeVeil.classList.add('is-fading');
+  if (_interiorFadeSafetyTimer) clearTimeout(_interiorFadeSafetyTimer);
+  _interiorFadeSafetyTimer = setTimeout(_clearInteriorFadeVeil, 2400);
   if (audioManager && typeof audioManager.playPageTurn === 'function') audioManager.playPageTurn();
-  await new Promise((r) => setTimeout(r, 220));
-  await loadWorld(interiorId, { skipIntro: true });
-  if (uiManager && typeof uiManager.showSubRegionBanner === 'function') {
-    const meta = INTERIORS_CATALOG[interiorId];
-    uiManager.showSubRegionBanner(meta.name, meta.subtitle || 'INTERIOR');
+  try {
+    await new Promise((r) => setTimeout(r, 200));
+    await loadWorld(interiorId, { skipIntro: true });
+    if (currentWorldKey !== interiorId && pushedReturn) {
+      exteriorReturnStack.pop();
+    } else if (uiManager && typeof uiManager.showSubRegionBanner === 'function') {
+      const meta = INTERIORS_CATALOG[interiorId];
+      uiManager.showSubRegionBanner(meta.name, meta.subtitle || 'INTERIOR');
+    }
+    if (engine && typeof engine.renderOnce === 'function' && engine.isPaused) {
+      engine.renderOnce();
+    }
+  } catch (err) {
+    console.error('[enterInterior] Error al cargar interior:', err);
+    if (pushedReturn) exteriorReturnStack.pop();
+  } finally {
+    _isInteriorFading = false;
+    setTimeout(_clearInteriorFadeVeil, 60);
   }
-  if (interiorFadeVeil) setTimeout(() => interiorFadeVeil.classList.remove('is-fading'), 60);
 }
 
 /**
- * Sale de la cabaña/cueva actual restaurando la posición exacta en el mundo exterior.
+ * Sale de la cabaña/cueva actual restaurando la posición exacta frente a la puerta exterior.
+ * Garantiza en `finally` que `#interior-fade-veil` jamás quede atascado en pantalla negra.
  */
 async function exitInterior() {
-  if (_isTransitioningWorld) return;
+  if (_isTransitioningWorld || _isInteriorFading) return;
+  _isInteriorFading = true;
   const ret = exteriorReturnStack.pop();
   const targetKey = ret?.worldKey || 'cave_exit_intro';
   const overrideSpawn = ret ? { x: ret.x, y: ret.y } : null;
   if (interiorFadeVeil) interiorFadeVeil.classList.add('is-fading');
+  if (_interiorFadeSafetyTimer) clearTimeout(_interiorFadeSafetyTimer);
+  _interiorFadeSafetyTimer = setTimeout(_clearInteriorFadeVeil, 2400);
   if (audioManager && typeof audioManager.playPageTurn === 'function') audioManager.playPageTurn();
-  await new Promise((r) => setTimeout(r, 220));
-  await loadWorld(targetKey, { skipIntro: true, overrideSpawn });
-  if (player && ret?.facing) player.facing = ret.facing;
-  if (interiorFadeVeil) setTimeout(() => interiorFadeVeil.classList.remove('is-fading'), 60);
+  try {
+    await new Promise((r) => setTimeout(r, 200));
+    await loadWorld(targetKey, { skipIntro: true, overrideSpawn });
+    if (player && ret?.facing) player.facing = ret.facing;
+    if (engine && typeof engine.renderOnce === 'function' && engine.isPaused) {
+      engine.renderOnce();
+    }
+  } catch (err) {
+    console.error('[exitInterior] Error al regresar al exterior:', err);
+  } finally {
+    _isInteriorFading = false;
+    setTimeout(_clearInteriorFadeVeil, 60);
+  }
 }
 
 /**
@@ -1626,7 +1676,7 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
   cinematicDirector.update(rawDeltaTime, gameContext);
   worldClock.update(deltaTime);
   const phaseInfo = worldClock.getPhaseInfo();
-  if (phaseInfo && lightManager && typeof lightManager.setDynamicAmbient === 'function') {
+  if (!_isCurrentWorldInterior && phaseInfo && lightManager && typeof lightManager.setDynamicAmbient === 'function') {
     lightManager.setDynamicAmbient(phaseInfo.tint, phaseInfo.glowMult);
   }
   if (tilemap) {
@@ -1722,6 +1772,8 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
   // Evaluar pausas del Tutorial Guiado durante el tramo inicial del Mundo 1
   if (
     currentWorldKey === 'cave_exit_intro' &&
+    !_isInteriorFading &&
+    !_isTransitioningWorld &&
     !introSequenceState.active &&
     !worldPowerRevealState.active &&
     !teleportState.active &&

@@ -84,6 +84,7 @@ export class InteractableProp extends Entity {
     this.doorStyle = config.doorStyle || 'cave_entrance';
     this.targetInterior = config.targetInterior || '';
     this.returnToExterior = Boolean(config.returnToExterior);
+    this.attachedToHouse = Boolean(config.attachedToHouse || this.doorStyle === 'house_threshold' || this.doorStyle === 'house_door');
     this.heightScale = typeof config.heightScale === 'number' ? config.heightScale : 1.0;
     this._lanternLit = false;
     this.timedGroup = config.timedGroup || null;
@@ -221,7 +222,10 @@ export class InteractableProp extends Entity {
       case 'stone_lantern': return { w: 36, h: 64 };
       case 'water_fountain': return { w: 64, h: 64 };
       case 'treasure_chest': return { w: 44, h: 44 };
-      case 'door_portal': return { w: 56, h: 56 };
+      case 'door_portal': {
+        const st = config?.doorStyle || 'cave_entrance';
+        return st === 'cave_entrance' ? { w: 80, h: 68 } : { w: 56, h: 56 };
+      }
       case 'custom_env_prop':
         return {
           w: Math.max(16, Math.min(384, Number(config?.width) || 64)),
@@ -965,10 +969,11 @@ export class InteractableProp extends Entity {
         return null;
       }
       if (this.targetInterior && context && typeof context.enterInterior === 'function') {
-        context.enterInterior(this.targetInterior, {
-          x: this.pos.x + this.width * 0.5,
-          y: this.pos.y + this.height + 16
-        });
+        const retX = this.pos.x + this.width * 0.5 - 16;
+        const retY = this.attachedToHouse
+          ? (this.pos.y + 42)
+          : (this.pos.y + this.height + 10);
+        context.enterInterior(this.targetInterior, { x: retX, y: retY });
         return null;
       }
       return 'La puerta permanece sellada por ahora.';
@@ -1780,10 +1785,11 @@ export class InteractableProp extends Entity {
         return null;
       }
       if (this.targetInterior && context && typeof context.enterInterior === 'function') {
-        context.enterInterior(this.targetInterior, {
-          x: this.pos.x + this.width * 0.5,
-          y: this.pos.y + this.height + 16
-        });
+        const retX = this.pos.x + this.width * 0.5 - 16;
+        const retY = this.attachedToHouse
+          ? (this.pos.y + 42)
+          : (this.pos.y + this.height + 10);
+        context.enterInterior(this.targetInterior, { x: retX, y: retY });
         return null;
       }
       return 'La puerta permanece sellada por ahora.';
@@ -2190,7 +2196,8 @@ export class InteractableProp extends Entity {
       if (!open) CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTreasureChestSprite(true), false);
     } else if (t === 'door_portal') {
       const st = this.doorStyle || 'cave_entrance';
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getDoorPortalSprite(st), true);
+      const bm = this.biome || 'cave_exit_intro';
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getDoorPortalSprite(st, bm), true);
     }
   }
 
@@ -2425,12 +2432,19 @@ export class InteractableProp extends Entity {
         }
       }
     } else if (this.propType === 'door_portal') {
-      const spr = CelSpriteAtlas.getDoorPortalSprite(this.doorStyle || 'cave_entrance');
+      const st = this.doorStyle || 'cave_entrance';
+      const spr = CelSpriteAtlas.getDoorPortalSprite(st, this.biome || 'cave_exit_intro');
       if (spr) ctx.drawImage(spr, x, y);
       const clk = CelSpriteAtlas.renderClockSec + this.animClock;
-      if (this.doorStyle !== 'exit_mat') {
-        ctx.fillStyle = `rgba(56, 189, 248, ${0.22 + Math.sin(clk * 2.5) * 0.14})`;
-        ctx.fillRect(x + 20, y + 26, 16, 16);
+      if (st === 'cave_entrance') {
+        const glowA = 0.14 + Math.sin(clk * 2.2) * 0.08;
+        ctx.fillStyle = `rgba(212, 163, 73, ${glowA})`;
+        ctx.fillRect(x + 9, y + 38, 6, 8);
+        ctx.fillRect(x + 65, y + 38, 6, 8);
+      } else if (st === 'house_threshold' || st === 'house_door') {
+        const spillA = 0.12 + Math.sin(clk * 1.8) * 0.06;
+        ctx.fillStyle = `rgba(230, 211, 163, ${spillA})`;
+        ctx.fillRect(x + 14, y + 28, 28, 12);
       }
     } else if (this.propType === 'custom_env_prop') {
       const customImg = CelSpriteAtlas.getCustomTextureImage(this.textureUrl);
@@ -2676,8 +2690,8 @@ export class InteractableProp extends Entity {
     const w = Math.max(48, ctx.measureText(label).width + 14);
     const bx = Math.round(cx - w / 2);
 
-    ctx.fillStyle = 'rgba(11, 16, 29, 0.92)';
-    ctx.strokeStyle = '#facc15';
+    ctx.fillStyle = 'rgba(13, 19, 28, 0.92)';
+    ctx.strokeStyle = '#C8A25A';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.roundRect(bx, by, w, 16, 5);

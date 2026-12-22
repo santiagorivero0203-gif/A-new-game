@@ -564,8 +564,8 @@
       "doorStyle": "cave_entrance",
       "targetInterior": "cave_basalt_vault",
       "label": "Bóveda de Basalto",
-      "x": 2144,
-      "y": 320,
+      "x": 2216,
+      "y": 74,
       "optional": true
     },
     {

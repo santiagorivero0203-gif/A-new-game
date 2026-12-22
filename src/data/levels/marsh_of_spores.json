@@ -469,8 +469,8 @@
       "doorStyle": "cave_entrance",
       "targetInterior": "cave_mycelium_hollow",
       "label": "Caverna Micelar",
-      "x": 2048,
-      "y": 320,
+      "x": 2144,
+      "y": 42,
       "optional": true
     },
     {

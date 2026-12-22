@@ -521,28 +521,30 @@
       "doorStyle": "cave_entrance",
       "targetInterior": "cave_ember_grotto",
       "label": "Cueva de las Brasas",
-      "x": 2144,
-      "y": 192,
+      "x": 2116,
+      "y": 74,
       "optional": true
     },
     {
       "id": "ov1_tarak_door",
       "propType": "door_portal",
-      "doorStyle": "house_door",
+      "doorStyle": "house_threshold",
+      "attachedToHouse": true,
       "targetInterior": "interior_tarak_cabin",
       "label": "Cabaña de Tarak",
-      "x": 928,
-      "y": 608,
+      "x": 987,
+      "y": 486,
       "optional": true
     },
     {
       "id": "ov1_forge_door",
       "propType": "door_portal",
-      "doorStyle": "house_door",
+      "doorStyle": "house_threshold",
+      "attachedToHouse": true,
       "targetInterior": "interior_forge_workshop",
       "label": "Taller del Herrero",
-      "x": 1408,
-      "y": 576,
+      "x": 1218,
+      "y": 486,
       "optional": true
     },
     {
@@ -590,8 +592,8 @@
     {
       "id": "ov1_lantern_1",
       "propType": "stone_lantern",
-      "x": 1024,
-      "y": 576,
+      "x": 968,
+      "y": 526,
       "optional": true
     },
     {
@@ -693,8 +695,8 @@
       "biome": "cave_exit_intro",
       "shopTitle": "Yunque de Aldea del Alba",
       "shopSubtitle": "«El acero del Alba merece un buen temple antes de enfrentar a los guardianes del valle.»",
-      "x": 1276,
-      "y": 524,
+      "x": 1318,
+      "y": 534,
       "dialogues": {
         "lines": [
           "¡Saludos, portador! Con Esencia Ancestral puedo afilar tu Espada del Alba y reforzar tu guardia."

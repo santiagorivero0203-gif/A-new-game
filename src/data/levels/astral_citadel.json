@@ -492,8 +492,8 @@
       "doorStyle": "cave_entrance",
       "targetInterior": "cave_astral_sanctum",
       "label": "Gruta del Observatorio",
-      "x": 2144,
-      "y": 352,
+      "x": 1944,
+      "y": 106,
       "optional": true
     },
     {

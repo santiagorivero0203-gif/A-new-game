@@ -91,19 +91,23 @@ export class LevelLoader {
     const nextUid = (prefix) => `${prefix}_${uidCounter++}`;
 
     // 3. Props Interactivos, Puertas Elementales y Arquitectura
+    const levelBiome = levelData.biome || levelData.layoutPreset || 'cave_exit_intro';
     if (Array.isArray(levelData.props)) {
       for (const propCfg of levelData.props) {
+        const finalPropCfg = (propCfg && propCfg.propType === 'door_portal' && !propCfg.biome)
+          ? { ...propCfg, biome: levelBiome }
+          : propCfg;
         if (chunkManager) {
           chunkManager.registerBlueprint({
-            uid: propCfg.id || nextUid(`prop_${propCfg.propType}`),
+            uid: finalPropCfg.id || nextUid(`prop_${finalPropCfg.propType}`),
             kind: 'prop',
-            propType: InteractableProp._normalizePropType(propCfg.propType),
-            x: propCfg.x,
-            y: propCfg.y,
-            propConfig: propCfg
+            propType: InteractableProp._normalizePropType(finalPropCfg.propType),
+            x: finalPropCfg.x,
+            y: finalPropCfg.y,
+            propConfig: finalPropCfg
           });
         } else {
-          entityManager.addEntity(new InteractableProp(propCfg));
+          entityManager.addEntity(new InteractableProp(finalPropCfg));
         }
       }
     }
