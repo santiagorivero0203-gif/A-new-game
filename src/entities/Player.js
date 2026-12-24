@@ -517,8 +517,20 @@ export class Player extends Entity {
       return;
     }
 
-    // 2. Aplicar daño real (1 corazón por golpe estándar para legibilidad táctica limpia)
-    const heartLoss = (attack && attack.heartDamage) ? attack.heartDamage : 1;
+    // 2. Aplicar daño real (honrando mitigación de Bastión Consagrado `_consecratedTimer > 0`)
+    let heartLoss = (attack && attack.heartDamage) ? attack.heartDamage : 1;
+    if (this._consecratedTimer > 0) {
+      if (heartLoss > 1) {
+        heartLoss = Math.max(1, Math.floor(heartLoss * 0.8));
+      } else if (Math.random() < 0.20) {
+        this.applyEffect('iframe', 0.45);
+        if (context.audioManager) context.audioManager.playGuardBlock();
+        if (context.uiManager && context.camera) {
+          context.uiManager.spawnDamageNumber(this.pos.x + 16, this.pos.y - 8, '¡BASTIÓN!', '#D4A349');
+        }
+        return;
+      }
+    }
     this.health = Math.max(0, this.health - heartLoss);
     this.hurtTimer = 0.32;
     this.scaleX = 0.78;
@@ -1826,6 +1838,33 @@ export class Player extends Entity {
     } else {
       this.pos.set(nextX, nextY);
     }
+
+    // Física parabólica 2.5D al saltar desde una cornisa elevada con Dash/Dive
+    if (this._ledgeDropZ > 0 || this._ledgeDropVz !== 0) {
+      this._ledgeDropVz -= 460 * deltaTime;
+      this._ledgeDropZ += this._ledgeDropVz * deltaTime;
+      if (this._ledgeDropZ <= 0) {
+        this._ledgeDropZ = 0;
+        this._ledgeDropVz = 0;
+        this.scaleX = 1.18;
+        this.scaleY = 0.84;
+        if (context && context.vfxRenderer) {
+          context.vfxRenderer.spawnImpact('dust', this.pos.x + 16, this.pos.y + 28, { radius: 14, duration: 0.22, color: '#cbd5e1' });
+        }
+      }
+    }
+  }
+
+  /**
+   * Callback 2.5D invocado por `PhysicsSystem` cuando el jugador salta desde una terraza
+   * elevada hacia un nivel inferior durante un Dash o Dive.
+   * @param {number} fromElev
+   * @param {number} toElev
+   */
+  onLedgeDrop(fromElev, toElev) {
+    const dropPx = Math.max(1, fromElev - toElev) * 10;
+    this._ledgeDropZ = Math.max(this._ledgeDropZ || 0, dropPx);
+    this._ledgeDropVz = 68;
   }
 
   /**
@@ -1899,16 +1938,19 @@ export class Player extends Entity {
       return;
     }
 
-    // 1. Sombra pixel-art propia bajo los pies de Santi
-    ctx.fillStyle = this.isStealthHidden ? 'rgba(20, 83, 45, 0.35)' : 'rgba(11, 16, 29, 0.32)';
-    ctx.fillRect(x + 8, y + 28, 16, 3);
-    ctx.fillRect(x + 10, y + 27, 12, 5);
+    // 1. Sombra pixel-art propia bajo los pies de Santi (se contrae suavemente al saltar desde cornisas 2.5D)
+    const airZ = Math.max(0, this._ledgeDropZ || 0);
+    const shadowShrink = airZ > 1 ? Math.min(4, Math.round(airZ * 0.25)) : 0;
+    ctx.fillStyle = this.isStealthHidden ? 'rgba(20, 83, 45, 0.35)' : 'rgba(11, 16, 29, 0.34)';
+    ctx.fillRect(x + 8 + shadowShrink, y + 28, Math.max(8, 16 - shadowShrink * 2), 3);
+    ctx.fillRect(x + 10 + shadowShrink, y + 27, Math.max(6, 12 - shadowShrink * 2), 5);
 
     const isMoving = this.fsmState === 'STATE_MOVE';
     const bobY = isMoving ? Math.round(Math.abs(Math.sin(this.walkCycle)) * -2) : 0;
     const isLowManeuver = this.fsmState === 'STATE_SLIDE' || this.fsmState === 'STATE_DIVE';
     const proneYOffset = this.fsmState === 'STATE_DIVE' ? 7 : (this.isProne || isLowManeuver) ? 4 : 0;
     const awakeLiftY = this.awakeningTimer > 0 ? Math.round(-5 * Math.sin(Math.min(1, this.awakeningTimer / 1.6) * Math.PI)) : 0;
+    const ledgeLiftY = airZ > 0 ? -Math.round(airZ) : 0;
     const stepPhase = Math.floor(this.walkCycle * 1.35) & 3;
     const stepFrame = isMoving ? (stepPhase === 0 ? 1 : stepPhase === 2 ? 3 : 0) : 0;
 
@@ -1926,9 +1968,9 @@ export class Player extends Entity {
       ctx.restore();
     }
 
-    // Pivote pixel-art entero para bob vertical, levitación de despertar y postura baja
+    // Pivote pixel-art entero para bob vertical, salto 2.5D, levitación de despertar y postura baja
     ctx.save();
-    ctx.translate(0, bobY + proneYOffset + awakeLiftY);
+    ctx.translate(0, bobY + proneYOffset + awakeLiftY + ledgeLiftY);
 
     if (this.isProne && !isLowManeuver) {
       ctx.globalAlpha = this.isStealthHidden ? 0.68 : 0.90;

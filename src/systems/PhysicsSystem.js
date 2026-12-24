@@ -48,11 +48,15 @@ export class PhysicsSystem {
 
   /**
    * Comprueba si un rectángulo AABB solapa alguna loseta sólida o letal del Tilemap
-   * (`tile === 2` acantilado o `tile === 3` agua/lava/vacío), excluyendo puentes (`tile === 4`).
+   * (`tile === 2` acantilado o `tile === 3` agua/lava/vacío), o intenta cruzar un desnivel
+   * 2.5D sin usar escaleras (`tile === 6`) ni puentes (`tile === 4`).
    * @param {{x: number, y: number, width: number, height: number}} rect
+   * @param {number|null} [originElev=null] - Elevación discreta de partida de la entidad
+   * @param {boolean} [originOnBridgeOrStair=false] - True si parte desde una escalera o puente
+   * @param {boolean} [allowLedgeDrop=false] - True si puede saltar hacia un nivel inmediatamente inferior (Dash/Dive)
    * @returns {boolean}
    */
-  isRectBlockedByTilemap(rect) {
+  isRectBlockedByTilemap(rect, originElev = null, originOnBridgeOrStair = false, allowLedgeDrop = false) {
     if (!this.tilemap || !Array.isArray(this.tilemap.grid) || this.tilemap.grid.length === 0) {
       return false;
     }
@@ -63,6 +67,7 @@ export class PhysicsSystem {
     const maxCol = Math.min(this.tilemap.cols - 1, Math.floor((rect.x + rect.width - inset) / ts));
     const minRow = Math.max(0, Math.floor((rect.y + inset) / ts));
     const maxRow = Math.min(this.tilemap.rows - 1, Math.floor((rect.y + rect.height - inset) / ts));
+    const hasElev = Boolean(this.tilemap.elevationGrid && originElev !== null && !originOnBridgeOrStair);
 
     for (let r = minRow; r <= maxRow; r++) {
       const row = this.tilemap.grid[r];
@@ -71,6 +76,16 @@ export class PhysicsSystem {
         const tile = row[c];
         if (tile === 2 || tile === 3) {
           return true;
+        }
+        // Colisión 2.5D contra muros de contención entre terrazas (salvo escaleras tile=6 o puentes tile=4)
+        if (hasElev && tile !== 6 && tile !== 4) {
+          const targetElev = this.tilemap.getElevation(c, r);
+          if (targetElev > originElev) {
+            return true;
+          }
+          if (targetElev < originElev && !(allowLedgeDrop && (originElev - targetElev) === 1 && targetElev >= 1)) {
+            return true;
+          }
         }
       }
     }
@@ -131,6 +146,9 @@ export class PhysicsSystem {
     if ((!solids || solids.length === 0) && !hasTilemap) return true;
 
     const tileSize = hasTilemap ? (this.tilemap.tileSize || 32) : 32;
+    const originElev = (hasTilemap && typeof this.tilemap.getElevationAtWorld === 'function')
+      ? this.tilemap.getElevationAtWorld(x1, y1)
+      : 1;
 
     const steps = Math.ceil(dist / 16);
     const stepX = dx / steps;
@@ -140,12 +158,18 @@ export class PhysicsSystem {
       const cx = x1 + stepX * i;
       const cy = y1 + stepY * i;
 
-      // Los acantilados elevados (tile === 2) bloquean la visión, mientras el agua/puentes no
+      // Los acantilados (tile === 2) y terrazas más altas que el observador bloquean la línea de visión 2.5D
       if (hasTilemap) {
         const col = Math.floor(cx / tileSize);
         const row = Math.floor(cy / tileSize);
-        if (this.tilemap.getTile(col, row) === 2) {
+        const tile = this.tilemap.getTile(col, row);
+        if (tile === 2) {
           return false;
+        }
+        if (tile !== 6 && tile !== 4 && typeof this.tilemap.getElevation === 'function') {
+          if (this.tilemap.getElevation(col, row) > originElev) {
+            return false;
+          }
         }
       }
 
@@ -207,10 +231,10 @@ export class PhysicsSystem {
   }
 
   /**
-   * Evalúa si el hitbox de `entity` ubicado en `(candX, candY)` choca contra sólidos o losetas 2/3.
+   * Evalúa si el hitbox de `entity` ubicado en `(candX, candY)` choca contra sólidos, losetas 2/3 o desniveles 2.5D.
    * @private
    */
-  _isBoxBlocked(entity, candX, candY, hbWidth, hbHeight, solids, minSweepX, minSweepY, maxSweepX, maxSweepY) {
+  _isBoxBlocked(entity, candX, candY, hbWidth, hbHeight, solids, minSweepX, minSweepY, maxSweepX, maxSweepY, originElev = null, originOnStair = false, allowLedgeDrop = false) {
     const testBox = this._testBox;
     testBox.x = candX + entity.hitbox.offsetX;
     testBox.y = candY + entity.hitbox.offsetY;
@@ -234,7 +258,7 @@ export class PhysicsSystem {
         return true;
       }
     }
-    return this.isRectBlockedByTilemap(testBox);
+    return this.isRectBlockedByTilemap(testBox, originElev, originOnStair, allowLedgeDrop);
   }
 
   /**
@@ -370,14 +394,33 @@ export class PhysicsSystem {
     const steps = maxDelta > 8 ? Math.min(16, Math.ceil(maxDelta / 8)) : 1;
     const stepX = totalDx / steps;
     const stepY = totalDy / steps;
+    const allowLedgeDrop = Boolean(entity._isPlayer && entity.isDashing);
+    const ts = (this.tilemap && this.tilemap.tileSize) ? this.tilemap.tileSize : 32;
+    const hasElevGrid = Boolean(this.tilemap && this.tilemap.elevationGrid);
+    const startElev = hasElevGrid
+      ? this.tilemap.getElevation(
+        Math.floor((curX + entity.hitbox.offsetX + hbWidth * 0.5) / ts),
+        Math.floor((curY + entity.hitbox.offsetY + hbHeight * 0.5) / ts)
+      )
+      : 1;
 
     for (let s = 0; s < steps; s++) {
+      let curElev = null;
+      let curOnStairOrBridge = false;
+      if (hasElevGrid) {
+        const fc = Math.floor((curX + entity.hitbox.offsetX + hbWidth * 0.5) / ts);
+        const fr = Math.floor((curY + entity.hitbox.offsetY + hbHeight * 0.5) / ts);
+        const ft = this.tilemap.getTile(fc, fr);
+        curElev = this.tilemap.getElevation(fc, fr);
+        curOnStairOrBridge = (ft === 6 || ft === 4);
+      }
+
       let collidedX = false;
       if (stepX !== 0) {
         const candX = curX + stepX;
-        if (!this._isBoxBlocked(entity, candX, curY, hbWidth, hbHeight, solids, minSweepX, minSweepY, maxSweepX, maxSweepY)) {
+        if (!this._isBoxBlocked(entity, candX, curY, hbWidth, hbHeight, solids, minSweepX, minSweepY, maxSweepX, maxSweepY, curElev, curOnStairOrBridge, allowLedgeDrop)) {
           curX = candX;
-        } else if (Math.abs(stepX) > 2 && !this._isBoxBlocked(entity, curX + stepX * 0.5, curY, hbWidth, hbHeight, solids, minSweepX, minSweepY, maxSweepX, maxSweepY)) {
+        } else if (Math.abs(stepX) > 2 && !this._isBoxBlocked(entity, curX + stepX * 0.5, curY, hbWidth, hbHeight, solids, minSweepX, minSweepY, maxSweepX, maxSweepY, curElev, curOnStairOrBridge, allowLedgeDrop)) {
           curX += stepX * 0.5;
         } else {
           collidedX = true;
@@ -387,9 +430,9 @@ export class PhysicsSystem {
       let collidedY = false;
       if (stepY !== 0) {
         const candY = curY + stepY;
-        if (!this._isBoxBlocked(entity, curX, candY, hbWidth, hbHeight, solids, minSweepX, minSweepY, maxSweepX, maxSweepY)) {
+        if (!this._isBoxBlocked(entity, curX, candY, hbWidth, hbHeight, solids, minSweepX, minSweepY, maxSweepX, maxSweepY, curElev, curOnStairOrBridge, allowLedgeDrop)) {
           curY = candY;
-        } else if (Math.abs(stepY) > 2 && !this._isBoxBlocked(entity, curX, curY + stepY * 0.5, hbWidth, hbHeight, solids, minSweepX, minSweepY, maxSweepX, maxSweepY)) {
+        } else if (Math.abs(stepY) > 2 && !this._isBoxBlocked(entity, curX, curY + stepY * 0.5, hbWidth, hbHeight, solids, minSweepX, minSweepY, maxSweepX, maxSweepY, curElev, curOnStairOrBridge, allowLedgeDrop)) {
           curY += stepY * 0.5;
         } else {
           collidedY = true;
@@ -397,6 +440,18 @@ export class PhysicsSystem {
       }
 
       if (collidedX && collidedY) break;
+    }
+
+    // Sincronizar elevación actual y notificar salto desde cornisa 2.5D si descendió en Dash/Dive
+    if (hasElevGrid) {
+      const endC = Math.floor((curX + entity.hitbox.offsetX + hbWidth * 0.5) / ts);
+      const endR = Math.floor((curY + entity.hitbox.offsetY + hbHeight * 0.5) / ts);
+      const endTile = this.tilemap.getTile(endC, endR);
+      const endElev = this.tilemap.getElevation(endC, endR);
+      entity._currentElevation = endElev;
+      if (allowLedgeDrop && endTile !== 6 && endTile !== 4 && endElev < startElev && typeof entity.onLedgeDrop === 'function') {
+        entity.onLedgeDrop(startElev, endElev);
+      }
     }
 
     this._resultPos.x = curX;

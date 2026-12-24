@@ -560,6 +560,7 @@ export class CombatManager {
                 attack.dx = -attack.dx;
                 attack.dy = -attack.dy;
               }
+              attack.aimAngle = Math.atan2(attack.dy || 0, attack.dx || 1);
 
               const reflectedSpeed = (attack.speed || 230) * 1.85;
               const reflectedDamage = Math.round((attack.damage || 24) * 2.6);

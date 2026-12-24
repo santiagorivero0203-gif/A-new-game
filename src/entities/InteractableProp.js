@@ -893,147 +893,6 @@ export class InteractableProp extends Entity {
     }
 
     // Caso 4: Tótem Silvestre (`root_totem`) — responde a Raíces / Plantas
-    if (this.propType === 'campfire_clock') {
-      const nextPhase = context?.worldClock && typeof context.worldClock.advanceToNextPhase === 'function'
-        ? context.worldClock.advanceToNextPhase()
-        : null;
-      const pl = player || context?.player;
-      if (pl && typeof pl.heal === 'function') {
-        pl.heal(1);
-      } else if (pl && pl.health < pl.max_health) {
-        pl.health = Math.min(pl.max_health, pl.health + 1);
-      }
-      if (context?.audioManager && typeof context.audioManager.playHeal === 'function') {
-        context.audioManager.playHeal();
-      }
-      if (context?.vfxRenderer) {
-        context.vfxRenderer.spawnImpact('fire_burst', this.pos.x + 24, this.pos.y + 20, { radius: 28, duration: 0.36 });
-      }
-      const worldId = (stateManager && stateManager.get('current_world')) || 'cave_exit_intro';
-      const phaseLabel = nextPhase?.label || nextPhase?.name || 'Nueva Fase';
-      if (context?.journalSystem && typeof context.journalSystem.addChronicle === 'function') {
-        context.journalSystem.addChronicle(
-          `campfire_${worldId}`,
-          `Descanso en ${this.label || 'Fogata de Campamento'}`,
-          `El cielo cambió a ${phaseLabel}. El calor de la fogata templó mis heridas y despejó el rumbo.`,
-          worldId
-        );
-      }
-      if (context?.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
-        context.uiManager.pushRewardFeed({
-          id: 'campfire_rest',
-          label: `Descanso · ${phaseLabel}`,
-          text: '+1 Vida',
-          accent: '#34D399'
-        });
-        return null;
-      }
-      return `Descansaste junto a la fogata (+1 ♥). El ciclo avanza a: ${phaseLabel}.`;
-    }
-
-    if (this.propType === 'signpost') {
-      return this.directionsText || this.loreText || 'Sigue la calzada principal empedrada hacia el siguiente santuario o explora los senderos secundarios.';
-    }
-
-    if (this.propType === 'treasure_chest') {
-      if (this.isConsumed) {
-        return null;
-      }
-      this.isConsumed = true;
-      this.isActivated = true;
-      const reward = this.essenceReward > 0 ? this.essenceReward : 35;
-      if (context?.skillTreeManager) {
-        context.skillTreeManager.addEssence(reward);
-      }
-      if (context?.audioManager && typeof context.audioManager.playHeal === 'function') {
-        context.audioManager.playHeal();
-      }
-      if (context?.vfxRenderer) {
-        context.vfxRenderer.spawnImpact('parry_spark', this.pos.x + 22, this.pos.y + 18, { radius: 28, duration: 0.34 });
-      }
-      if (context?.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
-        context.uiManager.pushRewardFeed({
-          id: 'essence_gain',
-          label: this.label || 'Cofre hallado',
-          amount: reward,
-          accent: '#C8A25A'
-        });
-        return null;
-      }
-      return `Has abierto ${this.label || 'un cofre antiguo'} (+${reward} Esencia).`;
-    }
-
-    if (this.propType === 'door_portal') {
-      if (this.returnToExterior && context && typeof context.exitInterior === 'function') {
-        context.exitInterior();
-        return null;
-      }
-      if (this.targetInterior && context && typeof context.enterInterior === 'function') {
-        const retX = this.pos.x + this.width * 0.5 - 16;
-        const retY = this.attachedToHouse
-          ? (this.pos.y + 42)
-          : (this.pos.y + this.height + 10);
-        context.enterInterior(this.targetInterior, { x: retX, y: retY });
-        return null;
-      }
-      return 'La puerta permanece sellada por ahora.';
-    }
-
-    if (this.propType === 'solar_seal') {
-      if (this.isActivated) {
-        return `${this.label || 'Sello Solar'} ya irradia en armonía con el cielo.`;
-      }
-      const phaseInfo = context?.worldClock && typeof context.worldClock.getPhaseInfo === 'function'
-        ? context.worldClock.getPhaseInfo()
-        : null;
-      const reqPhase = String(this.requiredPhase || '').toLowerCase();
-      const phaseMatches = Boolean(
-        phaseInfo && reqPhase && (
-          String(phaseInfo.id || '').toLowerCase() === reqPhase ||
-          (reqPhase === 'night' && phaseInfo.isNight) ||
-          (reqPhase === 'forge' && phaseInfo.isForge) ||
-          (reqPhase === 'eclipse' && phaseInfo.isEclipse)
-        )
-      );
-      if (phaseMatches) {
-        return this._activateSolarSeal(stateManager, context);
-      }
-      return `Sello Solar dormido: espera a la fase "${this.requiredPhase || 'Noche'}" en una Fogata o golpéalo con ${this.requiredElement || 'tu Reliquia'}.`;
-    }
-
-    if (this.propType === 'ancient_mural') {
-      const worldId = (stateManager && stateManager.get('current_world')) || 'cave_exit_intro';
-      const isNew = !this.isActivated;
-      this.isActivated = true;
-      this.isConsumed = true;
-      if (isNew && context?.skillTreeManager && this.essenceReward > 0) {
-        context.skillTreeManager.addEssence(this.essenceReward);
-      }
-      if (context?.journalSystem && typeof context.journalSystem.unlockSketch === 'function') {
-        context.journalSystem.unlockSketch(
-          this.propId,
-          this.label || this.loreTitle || 'Mural Antiguo',
-          this.sketchKind || 'sun_seal',
-          this.loreText || 'Grabado geométrico de la antigua orden del Vínculo.',
-          worldId
-        );
-      }
-      if (context?.audioManager && typeof context.audioManager.playPageTurn === 'function') {
-        context.audioManager.playPageTurn();
-      }
-      if (context?.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
-        context.uiManager.pushRewardFeed({
-          id: `mural_${this.propId}`,
-          label: isNew ? 'Boceto copiado [O]' : 'Boceto en Diario [O]',
-          text: this.label || 'Mural Antiguo',
-          accent: '#C69C53'
-        });
-        return null;
-      }
-      return isNew
-        ? `Has copiado "${this.label || this.loreTitle || 'Mural Antiguo'}" en tu Diario [O].`
-        : `${this.loreText || 'El boceto de este mural ya reposa en tu Diario [O].'}`;
-    }
 
     if (this.propType === 'root_totem') {
       if (attackElem === 'plantas' || attackElem === 'tierra' || attackElem === 'raices') {
@@ -1656,15 +1515,30 @@ export class InteractableProp extends Entity {
               x: this.pos.x + this.width * 0.5,
               y: this.pos.y + 40
             });
-            // Evaluar si ya están sincronizadas las 3 Atalayas del mundo (Bono de Cartógrafo Regional)
-            if (context.entityManager && typeof context.progressionManager.markCartographyCompleted === 'function') {
-              const allProps = context.entityManager.getByTag('prop');
+            // Evaluar si ya están sincronizadas las 3 Atalayas del mundo (consultando todos los blueprints, no solo chunks montados)
+            if (typeof context.progressionManager.markCartographyCompleted === 'function') {
               let totalT = 0;
               let activeT = 0;
-              for (let i = 0; i < allProps.length; i++) {
-                if (allProps[i]?.propType === 'watchtower') {
-                  totalT++;
-                  if (allProps[i].isActivated || context.progressionManager.areRequirementsMet(wId, [allProps[i].propId])) activeT++;
+              if (context.chunkManager && context.chunkManager.chunkBlueprints) {
+                for (const list of context.chunkManager.chunkBlueprints.values()) {
+                  for (let i = 0; i < list.length; i++) {
+                    const bp = list[i];
+                    if (bp && bp.kind === 'prop' && bp.propType === 'watchtower') {
+                      totalT++;
+                      const tid = bp.propConfig?.id || bp.uid;
+                      if (tid === this.propId || context.progressionManager.areRequirementsMet(wId, [tid])) {
+                        activeT++;
+                      }
+                    }
+                  }
+                }
+              } else if (context.entityManager) {
+                const allProps = context.entityManager.getByTag('prop');
+                for (let i = 0; i < allProps.length; i++) {
+                  if (allProps[i]?.propType === 'watchtower') {
+                    totalT++;
+                    if (allProps[i].isActivated || context.progressionManager.areRequirementsMet(wId, [allProps[i].propId])) activeT++;
+                  }
                 }
               }
               if (totalT >= 3 && activeT >= totalT && context.progressionManager.markCartographyCompleted(wId)) {
@@ -1988,10 +1862,20 @@ export class InteractableProp extends Entity {
     }
     if (typeof onVisualActivate === 'function') onVisualActivate();
 
-    // Si pertenece a un grupo temporal y todos los miembros están activos, sellar solución permanente
+    // Si pertenece a un grupo temporal y TODOS los miembros del mundo (incluso en otros chunks) están activos, sellar solución
     if (this.timedGroup && context?.entityManager && worldId && context?.progressionManager?.resolvedLinks) {
       const mates = context.entityManager.getByTag('prop').filter((p) => p.timedGroup === this.timedGroup);
-      if (mates.length > 0 && mates.every((m) => m.isActivated)) {
+      let expectedTotal = mates.length;
+      if (context.chunkManager && context.chunkManager.chunkBlueprints) {
+        let bpCount = 0;
+        for (const list of context.chunkManager.chunkBlueprints.values()) {
+          for (let i = 0; i < list.length; i++) {
+            if (list[i]?.propConfig?.timedGroup === this.timedGroup) bpCount++;
+          }
+        }
+        if (bpCount > expectedTotal) expectedTotal = bpCount;
+      }
+      if (mates.length >= expectedTotal && mates.length > 0 && mates.every((m) => m.isActivated)) {
         context.progressionManager.resolvedLinks.add(`${worldId}:${this.timedGroup}_solved`);
       }
     }

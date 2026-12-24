@@ -92,7 +92,7 @@ export class MinimapRenderer {
   }
 
   /**
-   * Construye una tabla LUT plana de colores (tiles 0..5) reciclando la paleta activa del bioma.
+   * Construye una tabla LUT plana de colores (tiles 0..6) reciclando la paleta activa del bioma.
    * @private
    */
   _buildPaletteLut(palette = null) {
@@ -103,20 +103,23 @@ export class MinimapRenderer {
       this._hexToRgb(pal.cliffFace, [51, 65, 85]),    // 2: Acantilado / Muro sólido
       this._hexToRgb(pal.waterBase, [14, 116, 194]),  // 3: Agua / Magma / Vacío
       this._hexToRgb(pal.bridgeBase, [146, 64, 14]),  // 4: Puente / Pasarela
-      this._hexToRgb(pal.plazaBase, [148, 163, 184])  // 5: Plaza / Cristal
+      this._hexToRgb(pal.plazaBase, [148, 163, 184]), // 5: Plaza / Cristal
+      this._hexToRgb(pal.plazaGold, [212, 163, 73])   // 6: Escalinata / Rampa 2.5D
     ];
   }
 
   /**
-   * Hornea una sola vez el bitmap estático del terreno (1 píxel por tile) e inicializa Niebla de Guerra.
+   * Hornea una sola vez el bitmap estático del terreno (1 píxel por tile) con relieve topográfico 2.5D
+   * e inicializa la Niebla de Guerra.
    * @param {Array<Array<number>>} grid - Matriz 2D de tiles
    * @param {number} cols
    * @param {number} rows
    * @param {number} [tileSize=32]
    * @param {Object|null} [palette=null] - Paleta plana reciclada (`Tilemap.getActivePalette()`)
    * @param {Uint32Array|Array<number>|null} [restoredMask=null]
+   * @param {Uint8Array|null} [elevationGrid=null] - Capa opcional de alturas 2.5D (`0..3`) para sombreado topográfico
    */
-  setMapData(grid, cols, rows, tileSize = 32, palette = null, restoredMask = null) {
+  setMapData(grid, cols, rows, tileSize = 32, palette = null, restoredMask = null, elevationGrid = null) {
     this.cols = Math.max(1, cols | 0);
     this.rows = Math.max(1, rows | 0);
     this.tileSize = Math.max(8, tileSize || 32);
@@ -143,15 +146,26 @@ export class MinimapRenderer {
         const lut = this._buildPaletteLut(palette);
         const img = this._terrainCtx.createImageData(this.cols, this.rows);
         const data = img.data;
+        const hasElev = Boolean(elevationGrid && elevationGrid.length === this.cols * this.rows);
         for (let r = 0; r < this.rows; r++) {
           const rowArr = grid[r];
           for (let c = 0; c < this.cols; c++) {
             const tileId = rowArr ? (rowArr[c] ?? 0) : 0;
             const rgb = lut[tileId] || lut[0];
+            let boost = 0;
+            if (hasElev && tileId !== 2 && tileId !== 3 && tileId !== 6) {
+              const e = elevationGrid[r * this.cols + c];
+              if (e === 2) boost = 18;
+              else if (e >= 3) boost = 34;
+              // Oscurecer borde sur del desnivel para lectura topográfica instantánea
+              if (e >= 2 && r < this.rows - 1 && elevationGrid[(r + 1) * this.cols + c] < e) {
+                boost = -22;
+              }
+            }
             const idx = (r * this.cols + c) * 4;
-            data[idx] = rgb[0];
-            data[idx + 1] = rgb[1];
-            data[idx + 2] = rgb[2];
+            data[idx] = Math.max(0, Math.min(255, rgb[0] + boost));
+            data[idx + 1] = Math.max(0, Math.min(255, rgb[1] + boost));
+            data[idx + 2] = Math.max(0, Math.min(255, rgb[2] + boost));
             data[idx + 3] = 255;
           }
         }

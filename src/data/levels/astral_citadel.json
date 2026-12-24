@@ -10,172 +10,166 @@
   "biome": "astral_citadel",
   "layoutPreset": "astral_citadel",
   "weather": "stardust",
-  "cols": 120,
-  "rows": 56,
+  "cols": 88,
+  "rows": 84,
   "tileSize": 32,
   "startDormant": false,
   "enableStealth": false,
   "ambientColor": "rgba(19, 14, 48, 0.34)",
   "initialObjective": "Cruza al Enclave del Prisma, despierta Éter Magnético al norte y purga al Segador Astral al sur",
   "playerSpawn": {
-    "x": 312,
-    "y": 668
+    "x": 1408,
+    "y": 2336
   },
   "spawnPoints": [
     {
       "id": "default",
-      "label": "Terraza Oeste",
-      "x": 208,
-      "y": 688
+      "label": "Terraza Estelar Sur",
+      "x": 1408,
+      "y": 2336
     },
     {
       "id": "eastern_spires",
-      "label": "Anillo de Agujas Estelares",
-      "x": 2144,
-      "y": 688
+      "label": "Concourse de las Agujas",
+      "x": 1408,
+      "y": 960
     }
   ],
   "arenaCenter": {
-    "x": 3312,
-    "y": 672
+    "x": 1408,
+    "y": 416
   },
-  "perimeterConfig": null,
+  "perimeterConfig": {
+    "enabled": false
+  },
   "corridorZones": [
     {
-      "id": "m4_void_skybridge",
-      "x": 1184,
-      "y": 656,
-      "width": 384,
-      "height": 84,
+      "id": "m4_south_bridge",
+      "x": 1344,
+      "y": 1984,
+      "width": 128,
+      "height": 192,
+      "label": "Pasarela de Llegada"
+    },
+    {
+      "id": "m4_zenith_bridge",
+      "x": 1344,
+      "y": 1152,
+      "width": 128,
+      "height": 256,
       "label": "Pasarela del Vacío"
     },
     {
-      "id": "m4_north_observatory_span",
-      "x": 832,
-      "y": 352,
-      "width": 96,
-      "height": 128,
-      "label": "Puente del Observatorio"
-    },
-    {
-      "id": "m4_spire_north_span",
-      "x": 2112,
-      "y": 384,
-      "width": 96,
-      "height": 128,
-      "label": "Puente de la Aguja Norte"
-    },
-    {
-      "id": "m4_zenith_skybridge",
-      "x": 2688,
-      "y": 656,
-      "width": 288,
-      "height": 84,
-      "label": "Pasarela Estelar al Cenit"
+      "id": "m4_starlight_viaduct",
+      "x": 1344,
+      "y": 608,
+      "width": 128,
+      "height": 192,
+      "label": "Viaducto del Cenit"
     }
   ],
   "solidColliders": [],
   "stealthZones": [],
   "lights": [
     {
-      "x": 208,
-      "y": 688,
+      "x": 1387,
+      "y": 2335,
       "radius": 190,
       "color": "#c084fc",
       "intensity": 0.72,
       "flickerSpeed": 1.8
     },
     {
-      "x": 864,
-      "y": 688,
+      "x": 1313,
+      "y": 1686,
       "radius": 320,
       "color": "#38bdf8",
       "intensity": 0.76,
       "flickerSpeed": 1.9
     },
     {
-      "x": 880,
-      "y": 240,
+      "x": 497,
+      "y": 1606,
       "radius": 255,
       "color": "#e879f9",
       "intensity": 0.84,
       "flickerSpeed": 2.2
     },
     {
-      "x": 832,
-      "y": 1184,
+      "x": 2203,
+      "y": 1581,
       "radius": 255,
       "color": "#fde047",
       "intensity": 0.74,
       "flickerSpeed": 1.7
     },
     {
-      "x": 1360,
-      "y": 1168,
+      "x": 2427,
+      "y": 1566,
       "radius": 255,
       "color": "#e879f9",
       "intensity": 0.8,
       "flickerSpeed": 2.3
     },
     {
-      "x": 1824,
-      "y": 600,
+      "x": 943,
+      "y": 920,
       "radius": 240,
       "color": "#38bdf8",
       "intensity": 0.76,
       "flickerSpeed": 1.9
     },
     {
-      "x": 2144,
-      "y": 240,
+      "x": 1309,
+      "y": 848,
       "radius": 260,
       "color": "#e879f9",
       "intensity": 0.82,
       "flickerSpeed": 2.2
     },
     {
-      "x": 2144,
-      "y": 1280,
+      "x": 1309,
+      "y": 1056,
       "radius": 260,
       "color": "#D4A349",
       "intensity": 0.74,
       "flickerSpeed": 1.8
     },
     {
-      "x": 3312,
-      "y": 672,
+      "x": 1398,
+      "y": 411,
       "radius": 360,
       "color": "#a855f7",
       "intensity": 0.86,
       "flickerSpeed": 2.1
     },
     {
-      "x": 3600,
-      "y": 688,
+      "x": 1593,
+      "y": 421,
       "radius": 220,
       "color": "#fde047",
       "intensity": 0.82,
       "flickerSpeed": 1.9
     },
     {
-      "x": 3448,
-      "y": 500,
+      "x": 1490,
+      "y": 313,
       "radius": 180,
       "color": "#a78bfa",
       "intensity": 0.58,
       "flickerSpeed": 1.9
     },
     {
-      "x": 1840,
-      "y": 1312,
+      "x": 961,
+      "y": 1062,
       "radius": 180,
       "color": "#a78bfa",
       "intensity": 0.58,
       "flickerSpeed": 1.9
     },
     {
-      "x": 2334,
-      "y": 1362,
+      "x": 1527,
+      "y": 1072,
       "radius": 180,
       "color": "#a78bfa",
       "intensity": 0.58,
@@ -190,14 +184,14 @@
       "targetSpawnId": "east_crucible",
       "worldLabel": "Caldera de Ceniza",
       "portalColor": "#f97316",
-      "x": 170,
-      "y": 650
+      "x": 1376,
+      "y": 2336
     },
     {
       "id": "m4_broken_statue",
       "propType": "broken_statue",
-      "x": 752,
-      "y": 532,
+      "x": 1246,
+      "y": 1570,
       "biomeTint": "forest",
       "loreTitle": "Efigie del Primer Portador",
       "loreText": "En el Enclave del Prisma yacen los ecos de quien forjó la Reliquia con estrellas y acero.",
@@ -206,8 +200,8 @@
     {
       "id": "m4_runic_obelisk",
       "propType": "runic_obelisk",
-      "x": 920,
-      "y": 732,
+      "x": 1347,
+      "y": 1719,
       "runeColor": "#e879f9",
       "loreTitle": "Obelisco del Cenit",
       "loreText": "Las cuatro afinidades convergen aquí: Fuego, Raíces, Embestida y Éter Magnético vibran al unísono.",
@@ -216,8 +210,8 @@
     {
       "id": "m4_rusted_greatsword",
       "propType": "rusted_greatsword",
-      "x": 984,
-      "y": 620,
+      "x": 1385,
+      "y": 1635,
       "loreTitle": "Reliquia de los Vientos Altos",
       "loreText": "Una hoja ceremonial que sobrevivió mil eclipses protegiendo la Gran Plaza.",
       "essenceReward": 10
@@ -225,39 +219,39 @@
     {
       "id": "m4_north_bridge_cry_l",
       "propType": "crystal_rock",
-      "x": 776,
-      "y": 388
+      "x": 443,
+      "y": 1748
     },
     {
       "id": "m4_north_bridge_vines",
       "propType": "burnable_vines",
-      "x": 828,
-      "y": 368
+      "x": 896,
+      "y": 1536
     },
     {
       "id": "m4_north_bridge_cry_r",
       "propType": "crystal_rock",
-      "x": 900,
-      "y": 388
+      "x": 508,
+      "y": 1748
     },
     {
       "id": "m4_south_bridge_cry_l",
       "propType": "crystal_rock",
-      "x": 776,
-      "y": 954
+      "x": 1261,
+      "y": 1884
     },
     {
       "id": "m4_south_bridge_barrier",
       "propType": "kinetic_barrier",
       "label": "Bloque Astral de Basalto",
-      "x": 832,
-      "y": 950
+      "x": 1856,
+      "y": 1536
     },
     {
       "id": "m4_south_bridge_cry_r",
       "propType": "crystal_rock",
-      "x": 900,
-      "y": 954
+      "x": 1335,
+      "y": 1884
     },
     {
       "id": "m4_relic_eter",
@@ -265,40 +259,40 @@
       "grantsElement": "Éter",
       "essenceReward": 25,
       "label": "Núcleo de Éter Magnético",
-      "x": 852,
-      "y": 206
+      "x": 452,
+      "y": 1536
     },
     {
       "id": "astral_pylon_a",
       "propType": "ether_pylon",
       "label": "Pilón Voltaico Norte",
       "runeColor": "#c084fc",
-      "x": 1024,
-      "y": 204
+      "x": 572,
+      "y": 1572
     },
     {
       "id": "astral_pylon_b",
       "propType": "ether_pylon",
       "label": "Pilón Voltaico Sur",
       "runeColor": "#c084fc",
-      "x": 996,
-      "y": 1140
+      "x": 2273,
+      "y": 1541
     },
     {
       "id": "astral_root_totem",
       "propType": "root_totem",
       "label": "Tótem de Convergencia Silvestre",
       "runeColor": "#4ade80",
-      "x": 584,
-      "y": 616
+      "x": 1146,
+      "y": 1632
     },
     {
       "id": "m4_shrine_relic_blade",
       "propType": "weapon_shrine",
       "grantsWeapon": "relic_blade",
       "label": "Cenit Astral del Alba",
-      "x": 644,
-      "y": 1140
+      "x": 2168,
+      "y": 1518
     },
     {
       "id": "m4_zenith_gate",
@@ -312,22 +306,22 @@
       "runeColor": "#c084fc",
       "label": "Sello del Cenit",
       "sealedHint": "Ancla el Tótem Silvestre, energiza ambos Pilones Voltaicos y vence al Segador Astral al sureste.",
-      "x": 1544,
-      "y": 666
+      "x": 1392,
+      "y": 1280
     },
     {
       "id": "m4_sanctuary_altar",
       "propType": "sanctuary_altar",
-      "x": 3104,
-      "y": 500,
+      "x": 1152,
+      "y": 384,
       "biomeTint": "astral",
       "label": "Altar de Luz Unificada"
     },
     {
       "id": "m4_zenith_obelisk",
       "propType": "runic_obelisk",
-      "x": 3424,
-      "y": 468,
+      "x": 1474,
+      "y": 295,
       "biomeTint": "astral",
       "runeColor": "#fde047",
       "essenceReward": 5,
@@ -338,16 +332,16 @@
     {
       "id": "m4_horde_totem",
       "propType": "horde_totem",
-      "x": 3104,
-      "y": 840,
+      "x": 1258,
+      "y": 507,
       "label": "Estela de Pruebas Astrales"
     },
     {
       "id": "m4_storm_coil_1",
       "propType": "hazard_vent",
       "hazardKind": "astral_storm",
-      "x": 3232,
-      "y": 540,
+      "x": 1344,
+      "y": 336,
       "cycleTime": 3.6,
       "activeTime": 0.9,
       "hazardRadius": 48,
@@ -358,8 +352,8 @@
       "id": "m4_storm_coil_2",
       "propType": "hazard_vent",
       "hazardKind": "astral_storm",
-      "x": 3392,
-      "y": 800,
+      "x": 1452,
+      "y": 485,
       "cycleTime": 3.6,
       "activeTime": 0.9,
       "hazardRadius": 48,
@@ -369,8 +363,8 @@
     {
       "id": "m4_portal_master",
       "propType": "world_portal",
-      "x": 3562,
-      "y": 650,
+      "x": 1376,
+      "y": 180,
       "portalColor": "#fde047",
       "targetWorld": "cave_exit_intro",
       "isVictoryPortal": true,
@@ -383,8 +377,8 @@
     {
       "id": "m4_watchtower_west",
       "propType": "watchtower",
-      "x": 1792,
-      "y": 540,
+      "x": 768,
+      "y": 864,
       "biomeTint": "astral_citadel",
       "runeColor": "#38bdf8",
       "essenceReward": 6,
@@ -393,8 +387,8 @@
     {
       "id": "m4_watchtower_north",
       "propType": "watchtower",
-      "x": 2112,
-      "y": 170,
+      "x": 1376,
+      "y": 896,
       "biomeTint": "astral_citadel",
       "runeColor": "#e879f9",
       "essenceReward": 7,
@@ -403,8 +397,8 @@
     {
       "id": "m4_watchtower_south",
       "propType": "watchtower",
-      "x": 2112,
-      "y": 1210,
+      "x": 1984,
+      "y": 864,
       "biomeTint": "astral_citadel",
       "runeColor": "#D4A349",
       "essenceReward": 7,
@@ -413,8 +407,8 @@
     {
       "id": "astral_pylon_c",
       "propType": "ether_pylon",
-      "x": 2224,
-      "y": 236,
+      "x": 1401,
+      "y": 847,
       "runeColor": "#e879f9",
       "essenceReward": 6,
       "label": "Pilón Voltaico de la Aguja Norte"
@@ -422,8 +416,8 @@
     {
       "id": "m4_outer_obelisk",
       "propType": "runic_obelisk",
-      "x": 1816,
-      "y": 1280,
+      "x": 933,
+      "y": 1056,
       "biomeTint": "astral",
       "runeColor": "#38bdf8",
       "essenceReward": 5,
@@ -434,8 +428,8 @@
     {
       "id": "m4_citadel_gate",
       "propType": "runic_gate",
-      "x": 2864,
-      "y": 666,
+      "x": 1392,
+      "y": 672,
       "biomeTint": "astral",
       "runeColor": "#e879f9",
       "sealedBy": [
@@ -446,8 +440,8 @@
     {
       "id": "m4_shrine_astral_crest",
       "propType": "weapon_shrine",
-      "x": 1224,
-      "y": 1248,
+      "x": 2369,
+      "y": 1639,
       "isBacktrackSecret": true,
       "optional": true,
       "grantsShield": "astral_crest",
@@ -457,16 +451,16 @@
     {
       "id": "m4_campfire",
       "propType": "campfire_clock",
-      "x": 3328,
-      "y": 512,
+      "x": 1409,
+      "y": 320,
       "label": "Fuego del Eclipse",
       "optional": true
     },
     {
       "id": "m4_mural",
       "propType": "ancient_mural",
-      "x": 1664,
-      "y": 672,
+      "x": 759,
+      "y": 934,
       "label": "Mural del Cenit Astral",
       "sketchKind": "sun_seal",
       "loreText": "Los tres anillos celestes se alinean en el Eclipse para restaurar el Vínculo completo.",
@@ -477,8 +471,8 @@
     {
       "id": "m4_solar_seal",
       "propType": "solar_seal",
-      "x": 1120,
-      "y": 192,
+      "x": 622,
+      "y": 1560,
       "label": "Sello del Cenit",
       "requiredPhase": "eclipse",
       "requiredElement": "eter",
@@ -492,8 +486,8 @@
       "doorStyle": "cave_entrance",
       "targetInterior": "cave_astral_sanctum",
       "label": "Gruta del Observatorio",
-      "x": 1944,
-      "y": 106,
+      "x": 2240,
+      "y": 1312,
       "optional": true
     },
     {
@@ -501,8 +495,8 @@
       "propType": "signpost",
       "label": "Poste del Cruce",
       "directionsText": "→ Enclave del Prisma · ↑ Gruta del Observatorio · ↓ Anillo Sur",
-      "x": 448,
-      "y": 672,
+      "x": 1547,
+      "y": 2324,
       "optional": true
     },
     {
@@ -510,46 +504,46 @@
       "propType": "signpost",
       "label": "Poste de la Ruta",
       "directionsText": "← Plaza Central · → Altar del Cenit · Pulsa [O] para revisar tu Diario",
-      "x": 1952,
-      "y": 608,
+      "x": 1089,
+      "y": 922,
       "optional": true
     },
     {
       "id": "ov4_fountain",
       "propType": "water_fountain",
       "label": "Fuente de la Plaza",
-      "x": 1184,
-      "y": 672,
+      "x": 1504,
+      "y": 1674,
       "optional": true
     },
     {
       "id": "ov4_banner_1",
       "propType": "banner_pole",
       "bannerColor": "#6D4FA8",
-      "x": 928,
-      "y": 608,
+      "x": 1351,
+      "y": 1627,
       "optional": true
     },
     {
       "id": "ov4_banner_2",
       "propType": "banner_pole",
       "bannerColor": "#6D4FA8",
-      "x": 2624,
-      "y": 576,
+      "x": 1860,
+      "y": 915,
       "optional": true
     },
     {
       "id": "ov4_lantern_1",
       "propType": "stone_lantern",
-      "x": 1280,
-      "y": 672,
+      "x": 1561,
+      "y": 1674,
       "optional": true
     },
     {
       "id": "ov4_lantern_2",
       "propType": "stone_lantern",
-      "x": 2112,
-      "y": 448,
+      "x": 1273,
+      "y": 890,
       "optional": true
     },
     {
@@ -557,8 +551,8 @@
       "propType": "treasure_chest",
       "label": "Cofre del Sendero Sur",
       "essenceReward": 45,
-      "x": 2016,
-      "y": 1120,
+      "x": 1248,
+      "y": 960,
       "optional": true
     }
   ],
@@ -568,32 +562,32 @@
       "biome": "astral_citadel",
       "buildingType": "cottage",
       "label": "Pabellón del Alba",
-      "x": 568,
-      "y": 420
+      "x": 1137,
+      "y": 1487
     },
     {
       "type": "house",
       "biome": "astral_citadel",
       "buildingType": "forge",
       "label": "Forja Estelar",
-      "x": 920,
-      "y": 420
+      "x": 1347,
+      "y": 1487
     },
     {
       "type": "house",
       "biome": "astral_citadel",
       "buildingType": "alchemist",
       "label": "Botica del Cenit",
-      "x": 568,
-      "y": 740
+      "x": 1137,
+      "y": 1725
     },
     {
       "type": "house",
       "biome": "astral_citadel",
       "buildingType": "civic",
       "label": "Observatorio Cívico",
-      "x": 920,
-      "y": 740
+      "x": 1347,
+      "y": 1725
     },
     {
       "type": "npc",
@@ -601,8 +595,8 @@
       "name": "Sabio Tarak",
       "variant": "tarak",
       "role": "sage",
-      "x": 332,
-      "y": 608,
+      "x": 1469,
+      "y": 2284,
       "dialogues": {
         "highKarma": "Tu compasión en cada bioma ha forjado un portador digno del Cuarto Núcleo, Santi.",
         "lowKarma": "Has llegado al Cenit por puro ímpetu, Santi. Aquí los guardianes astrales castigarán cada error.",
@@ -621,8 +615,8 @@
       "biome": "astral_citadel",
       "shopTitle": "Forja Estelar del Prisma",
       "shopSubtitle": "«Templo polvo estelar sobre la Espada del Alba para el duelo final.»",
-      "x": 1004,
-      "y": 576,
+      "x": 1397,
+      "y": 1603,
       "dialogues": {
         "lines": [
           "El Arconte del Eclipse posee un escudo arcano colosal. Deja tu espada en su máximo esplendor."
@@ -638,8 +632,8 @@
       "biome": "astral_citadel",
       "shopTitle": "Botica del Cenit",
       "shopSubtitle": "«Elixires de néctar cósmico para sostener tu energía durante el Eclipse.»",
-      "x": 644,
-      "y": 896,
+      "x": 1182,
+      "y": 1840,
       "dialogues": {
         "lines": [
           "Prepara tus reservas vitales y bebe un frasco de Furia Arcana antes de desafiar al Segador en la galería sur."
@@ -653,16 +647,16 @@
       "variant": "guard",
       "role": "guard",
       "biome": "astral_citadel",
-      "x": 864,
-      "y": 592,
+      "x": 1313,
+      "y": 1615,
       "patrolPoints": [
         {
-          "x": 864,
-          "y": 592
+          "x": 1313,
+          "y": 1615
         },
         {
-          "x": 864,
-          "y": 720
+          "x": 1313,
+          "y": 1710
         }
       ],
       "dialogues": {
@@ -680,8 +674,8 @@
       "role": "villager",
       "biome": "astral_citadel",
       "wanderRadius": 44,
-      "x": 736,
-      "y": 756,
+      "x": 1237,
+      "y": 1736,
       "dialogues": {
         "lines": [
           "Las constelaciones vibran con fuerza alrededor del Tótem de Convergencia."
@@ -699,8 +693,8 @@
       "karmaEventId": "astral_guard_m4",
       "rewardShield": "astral_crest",
       "rewardEssence": 35,
-      "x": 820,
-      "y": 1220,
+      "x": 2198,
+      "y": 1614,
       "dialogues": {
         "underThreat": "¡Ayúdame, portador! Los guardianes corruptos de la Galería Sur me mantienen acorralada.",
         "rescueComplete": "¡Mi gratitud eterna, Santi! Recibe el Blasón del Cenit Astral en tu Arsenal [I]: disipa los impactos del Arconte.",
@@ -717,8 +711,8 @@
       "archetype": "sentinel_ether",
       "element": "astral",
       "name": "Centinela de Éter",
-      "x": 1096,
-      "y": 644
+      "x": 1451,
+      "y": 1653
     },
     {
       "type": "enemy",
@@ -726,8 +720,8 @@
       "archetype": "sentinel_ether",
       "element": "astral",
       "name": "Guardián del Observatorio",
-      "x": 664,
-      "y": 240
+      "x": 385,
+      "y": 1606
     },
     {
       "type": "enemy",
@@ -738,8 +732,8 @@
       "customTags": [
         "ambush_astral_guard"
       ],
-      "x": 740,
-      "y": 1152
+      "x": 2165,
+      "y": 1552
     },
     {
       "type": "enemy",
@@ -750,8 +744,8 @@
       "customTags": [
         "ambush_astral_guard"
       ],
-      "x": 896,
-      "y": 1152
+      "x": 2230,
+      "y": 1552
     },
     {
       "type": "enemy",
@@ -759,8 +753,8 @@
       "archetype": "void_blinker",
       "element": "astral",
       "name": "Errante del Vacío",
-      "x": 1244,
-      "y": 1112
+      "x": 2378,
+      "y": 1515
     },
     {
       "id": "m4_tank_atrium",
@@ -768,8 +762,8 @@
       "archetype": "tank",
       "element": "astral",
       "name": "Bastión del Anillo Estelar",
-      "x": 1960,
-      "y": 680
+      "x": 1099,
+      "y": 936
     },
     {
       "type": "enemy",
@@ -780,8 +774,8 @@
       "isMiniBoss": true,
       "bossId": "miniboss_m4",
       "noRespawn": true,
-      "x": 1356,
-      "y": 1168
+      "x": 2425,
+      "y": 1566
     },
     {
       "id": "m4_zenith_guard_1",
@@ -789,8 +783,8 @@
       "archetype": "duelist",
       "element": "astral",
       "name": "Caballero del Eclipse",
-      "x": 3180,
-      "y": 620
+      "x": 1309,
+      "y": 382
     },
     {
       "id": "m4_zenith_guard_2",
@@ -798,8 +792,8 @@
       "archetype": "sentinel_ether",
       "element": "astral",
       "name": "Oráculo de Vacío",
-      "x": 3180,
-      "y": 740
+      "x": 1309,
+      "y": 450
     },
     {
       "id": "m4_boss_astral",
@@ -807,8 +801,8 @@
       "archetype": "boss_astral",
       "element": "astral",
       "name": "Arconte del Eclipse",
-      "x": 3296,
-      "y": 672,
+      "x": 1388,
+      "y": 411,
       "bossId": "boss_m4",
       "worldSeal": true
     },
@@ -817,8 +811,8 @@
       "type": "house",
       "biome": "astral_citadel",
       "buildingType": "alchemist",
-      "x": 1910,
-      "y": 1200,
+      "x": 1312,
+      "y": 896,
       "label": "Astrolabio de la Nave Sur"
     },
     {
@@ -826,8 +820,8 @@
       "type": "house",
       "biome": "astral_citadel",
       "buildingType": "civic",
-      "x": 2250,
-      "y": 1200,
+      "x": 1431,
+      "y": 1040,
       "label": "Sanctum del Anillo Astral"
     },
     {
@@ -835,8 +829,8 @@
       "type": "npc",
       "name": "Cronista Vael",
       "role": "guard",
-      "x": 2200,
-      "y": 716,
+      "x": 1374,
+      "y": 943,
       "questText": "Antes de enfrentar al Arconte en el Cenit, sincroniza las tres Agujas Atalayas y energiza el Pilón de la Aguja Norte con Éter.",
       "dialogueLines": [
         "Cada Aguja Atalaya proyecta la constelación completa de plataformas flotantes en tu Mapa [M].",
@@ -856,8 +850,8 @@
       "archetype": "void_blinker",
       "element": "astral",
       "name": "Telépata de las Agujas",
-      "x": 2410,
-      "y": 688
+      "x": 1614,
+      "y": 938
     },
     {
       "id": "m4_outer_sentinel_n",
@@ -865,8 +859,8 @@
       "archetype": "sentinel_ether",
       "element": "astral",
       "name": "Centinela de la Aguja Norte",
-      "x": 2020,
-      "y": 250
+      "x": 1120,
+      "y": 826
     },
     {
       "id": "m4_outer_duelist_s",
@@ -874,8 +868,8 @@
       "archetype": "duelist",
       "element": "astral",
       "name": "Custodio de la Nave Sur",
-      "x": 2020,
-      "y": 1410
+      "x": 1120,
+      "y": 1050
     },
     {
       "id": "m4_outer_blinker_s",
@@ -883,330 +877,314 @@
       "archetype": "void_blinker",
       "element": "astral",
       "name": "Sombra Estelar Sur",
-      "x": 2320,
-      "y": 1410
+      "x": 1511,
+      "y": 1082
     }
   ],
   "clearingTrees": [
     {
-      "x": 3584,
-      "y": 448,
+      "x": 1582,
+      "y": 283,
       "variant": 0
     },
     {
-      "x": 2240,
-      "y": 512,
+      "x": 833,
+      "y": 954,
+      "variant": 3
+    },
+    {
+      "x": 1786,
+      "y": 954,
+      "variant": 0
+    },
+    {
+      "x": 833,
+      "y": 1018,
+      "variant": 2
+    },
+    {
+      "x": 1713,
+      "y": 1018,
+      "variant": 3
+    },
+    {
+      "x": 1713,
+      "y": 1056,
+      "variant": 0
+    },
+    {
+      "x": 1546,
+      "y": 823,
+      "variant": 0
+    },
+    {
+      "x": 1175,
+      "y": 249,
       "variant": 1
     },
     {
-      "x": 2496,
-      "y": 512,
+      "x": 661,
+      "y": 903,
       "variant": 2
     },
     {
-      "x": 1728,
-      "y": 768,
+      "x": 1465,
+      "y": 1790,
       "variant": 3
     },
     {
-      "x": 2560,
-      "y": 768,
+      "x": 1516,
+      "y": 533,
       "variant": 0
     },
     {
-      "x": 1728,
-      "y": 1088,
-      "variant": 2
-    },
-    {
-      "x": 2496,
-      "y": 1088,
-      "variant": 3
-    },
-    {
-      "x": 2496,
-      "y": 1280,
-      "variant": 0
-    },
-    {
-      "x": 2350,
-      "y": 116,
-      "variant": 0
-    },
-    {
-      "x": 2982,
-      "y": 388,
+      "x": 807,
+      "y": 1042,
       "variant": 1
     },
     {
-      "x": 1578,
-      "y": 516,
+      "x": 1248,
+      "y": 1080,
       "variant": 2
     },
     {
-      "x": 1118,
-      "y": 828,
+      "x": 1532,
+      "y": 1093,
       "variant": 3
     },
     {
-      "x": 3486,
-      "y": 884,
+      "x": 1385,
+      "y": 1018,
+      "variant": 2
+    },
+    {
+      "x": 2137,
+      "y": 1665,
+      "variant": 3
+    },
+    {
+      "x": 1165,
+      "y": 965,
       "variant": 0
     },
     {
-      "x": 1706,
-      "y": 1212,
-      "variant": 1
-    },
-    {
-      "x": 2090,
-      "y": 1400,
+      "x": 1617,
+      "y": 1888,
       "variant": 2
     },
     {
-      "x": 2338,
-      "y": 1464,
-      "variant": 3
-    },
-    {
-      "x": 2014,
-      "y": 320,
-      "variant": 0
-    },
-    {
-      "x": 1950,
-      "y": 452,
+      "x": 1472,
+      "y": 1502,
       "variant": 1
     },
     {
-      "x": 2210,
-      "y": 1088,
+      "x": 1692,
+      "y": 966,
       "variant": 2
-    },
-    {
-      "x": 674,
-      "y": 1276,
-      "variant": 3
-    },
-    {
-      "x": 2018,
-      "y": 824,
-      "variant": 0
-    },
-    {
-      "x": 3246,
-      "y": 888,
-      "variant": 1
-    },
-    {
-      "x": 1374,
-      "y": 960,
-      "variant": 2
-    },
-    {
-      "x": 1002,
-      "y": 1024,
-      "variant": 3
-    },
-    {
-      "x": 1698,
-      "y": 504,
-      "variant": 0
-    },
-    {
-      "x": 1130,
-      "y": 440,
-      "variant": 1
-    },
-    {
-      "x": 2478,
-      "y": 832,
-      "variant": 2
-    },
-    {
-      "x": 302,
-      "y": 700,
-      "variant": 3
     }
   ],
   "foliage": [
     {
-      "x": 1968,
-      "y": 808
+      "x": 356,
+      "y": 1535
     },
     {
-      "x": 610,
-      "y": 166
+      "x": 1202,
+      "y": 833
     },
     {
-      "x": 2050,
-      "y": 166
+      "x": 1715,
+      "y": 833
     },
     {
-      "x": 2498,
-      "y": 166
+      "x": 1055,
+      "y": 840
     },
     {
-      "x": 1922,
-      "y": 198
+      "x": 356,
+      "y": 1628
     },
     {
-      "x": 610,
-      "y": 262
+      "x": 440,
+      "y": 1658
     },
     {
-      "x": 770,
-      "y": 294
+      "x": 573,
+      "y": 1689
     },
     {
-      "x": 1026,
-      "y": 326
+      "x": 356,
+      "y": 1720
     },
     {
-      "x": 610,
-      "y": 358
+      "x": 945,
+      "y": 872
     },
     {
-      "x": 1826,
-      "y": 358
+      "x": 1422,
+      "y": 872
     },
     {
-      "x": 2242,
-      "y": 358
+      "x": 1128,
+      "y": 878
     },
     {
-      "x": 1986,
-      "y": 390
+      "x": 1324,
+      "y": 269
     },
     {
-      "x": 3202,
-      "y": 422
+      "x": 1495,
+      "y": 904
     },
     {
-      "x": 3426,
-      "y": 422
+      "x": 1562,
+      "y": 323
     },
     {
-      "x": 1730,
-      "y": 518
+      "x": 1463,
+      "y": 2246
     },
     {
-      "x": 2306,
-      "y": 518
+      "x": 1505,
+      "y": 1583
     },
     {
-      "x": 3554,
-      "y": 518
+      "x": 1642,
+      "y": 910
     },
     {
-      "x": 322,
-      "y": 550
+      "x": 1194,
+      "y": 342
     },
     {
-      "x": 1186,
-      "y": 550
+      "x": 1238,
+      "y": 916
     },
     {
-      "x": 2434,
-      "y": 550
-    },
-    {
-      "x": 3010,
-      "y": 550
-    },
-    {
-      "x": 1666,
-      "y": 582
-    },
-    {
-      "x": 2082,
-      "y": 582
-    },
-    {
-      "x": 2370,
-      "y": 614
+      "x": 1568,
+      "y": 923
     }
   ],
   "subRegions": [
     {
       "id": "sr_m4_atrium",
-      "name": "Atrio Estelar",
-      "x1": 0,
-      "y1": 0,
-      "x2": 780,
-      "y2": 1080
+      "name": "Terraza Estelar Sur",
+      "x1": 1024,
+      "y1": 2080,
+      "x2": 1792,
+      "y2": 2688
     },
     {
       "id": "sr_m4_nave",
-      "name": "Nave de Cristal",
-      "x1": 780,
-      "y1": 360,
-      "x2": 1760,
-      "y2": 1120
-    },
-    {
-      "id": "sr_m4_north_gallery",
-      "name": "Galería del Éter",
-      "x1": 780,
-      "y1": 0,
-      "x2": 2640,
-      "y2": 360
+      "name": "Enclave del Prisma (Hub)",
+      "x1": 960,
+      "y1": 1344,
+      "x2": 1888,
+      "y2": 2080
     },
     {
       "id": "sr_m4_observatory",
-      "name": "Observatorio Sur",
+      "name": "Observatorio del Ocaso (Oeste)",
       "x1": 0,
-      "y1": 1080,
-      "x2": 2640,
-      "y2": 1792
+      "y1": 1216,
+      "x2": 960,
+      "y2": 2016
+    },
+    {
+      "id": "sr_m4_north_gallery",
+      "name": "Galería del Segador y Agujas",
+      "x1": 1888,
+      "y1": 672,
+      "x2": 2816,
+      "y2": 2016
     },
     {
       "id": "sr_m4_zenith",
-      "name": "Cámara del Cenit",
-      "x1": 2640,
+      "name": "Gran Plaza del Cenit (Norte)",
+      "x1": 896,
       "y1": 0,
-      "x2": 3840,
-      "y2": 1792
+      "x2": 1920,
+      "y2": 672
     }
   ],
   "cameraVolumes": [
     {
-      "id": "astral_citadel_arrival_vista",
+      "id": "cv_m4_prism_vista",
       "type": "vista",
-      "x1": 152,
-      "y1": 508,
-      "x2": 572,
-      "y2": 868,
-      "offsetX": 32,
-      "offsetY": -12
+      "x1": 1280,
+      "y1": 1984,
+      "x2": 1536,
+      "y2": 2112,
+      "offsetX": 0,
+      "offsetY": -48
     },
     {
-      "id": "astral_citadel_boss_arena",
-      "type": "arena",
-      "x1": 3056,
-      "y1": 472,
-      "x2": 3576,
-      "y2": 912,
+      "id": "cv_m4_zenith_vista",
+      "type": "vista",
+      "x1": 1280,
+      "y1": 640,
+      "x2": 1536,
+      "y2": 768,
       "offsetX": 0,
-      "offsetY": -16
+      "offsetY": -52
     }
   ],
   "elevationZones": [
     {
-      "id": "astral_citadel_tower_plateau",
-      "x1": 1696,
-      "y1": 476,
-      "x2": 1952,
-      "y2": 700,
+      "id": "m4_elev_prism_hub",
+      "x1": 1024,
+      "y1": 1408,
+      "x2": 1824,
+      "y2": 1984,
       "level": 2
     },
     {
-      "id": "astral_citadel_shrine_plateau",
-      "x1": 772,
-      "y1": 142,
-      "x2": 996,
-      "y2": 334,
+      "id": "m4_elev_obs_west",
+      "x1": 224,
+      "y1": 1280,
+      "x2": 832,
+      "y2": 1888,
       "level": 2
+    },
+    {
+      "id": "m4_elev_obs_dais",
+      "x1": 320,
+      "y1": 1408,
+      "x2": 672,
+      "y2": 1728,
+      "level": 3
+    },
+    {
+      "id": "m4_elev_gal_east",
+      "x1": 2016,
+      "y1": 1280,
+      "x2": 2624,
+      "y2": 1888,
+      "level": 2
+    },
+    {
+      "id": "m4_elev_reaver_dais",
+      "x1": 2144,
+      "y1": 1408,
+      "x2": 2496,
+      "y2": 1760,
+      "level": 3
+    },
+    {
+      "id": "m4_elev_upper_ring",
+      "x1": 512,
+      "y1": 736,
+      "x2": 2336,
+      "y2": 1184,
+      "level": 2
+    },
+    {
+      "id": "m4_elev_zenith_apex",
+      "x1": 1024,
+      "y1": 160,
+      "x2": 1824,
+      "y2": 608,
+      "level": 3
     }
   ]
 }

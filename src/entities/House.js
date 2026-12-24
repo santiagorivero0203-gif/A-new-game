@@ -100,6 +100,10 @@ export class House extends Entity {
       ctx.drawImage(img, x, y, this.width, this.height);
     }
 
+    // Escala proporcional respecto al plano base 168x152 para alinear ventanas/chimeneas en perfiles low/tall
+    const sx = this.width / 168;
+    const sy = this.height / 152;
+
     // 1. Calidez pulsante en ventanas y buhardillas (Zero-GC hex + globalAlpha)
     const winAlpha = 0.14 + Math.sin(t * 2.6) * 0.08;
     ctx.fillStyle = this.biome === 'marsh_of_spores'
@@ -109,23 +113,23 @@ export class House extends Entity {
         : '#fde047';
     ctx.globalAlpha = winAlpha;
     if (this.buildingType === 'civic') {
-      ctx.fillRect(x + 38, y + 90, 18, 18);
-      ctx.fillRect(x + 112, y + 90, 18, 18);
+      ctx.fillRect(Math.round(x + 38 * sx), Math.round(y + 90 * sy), Math.round(18 * sx), Math.round(18 * sy));
+      ctx.fillRect(Math.round(x + 112 * sx), Math.round(y + 90 * sy), Math.round(18 * sx), Math.round(18 * sy));
     } else if (this.buildingType === 'forge') {
-      ctx.fillRect(x + 76, y + 90, 24, 18);
+      ctx.fillRect(Math.round(x + 76 * sx), Math.round(y + 90 * sy), Math.round(24 * sx), Math.round(18 * sy));
     } else {
-      ctx.fillRect(x + 98, y + 90, 28, 18);
+      ctx.fillRect(Math.round(x + 98 * sx), Math.round(y + 90 * sy), Math.round(28 * sx), Math.round(18 * sy));
       if (this.buildingType === 'cottage') {
-        ctx.fillRect(x + 78, y + 44, 12, 10);
+        ctx.fillRect(Math.round(x + 78 * sx), Math.round(y + 44 * sy), Math.round(12 * sx), Math.round(10 * sy));
       } else if (this.buildingType === 'alchemist') {
-        ctx.fillRect(x + 75, y + 38, 18, 14);
+        ctx.fillRect(Math.round(x + 75 * sx), Math.round(y + 38 * sy), Math.round(18 * sx), Math.round(14 * sy));
       }
     }
 
     // 2. Volutas de humo o vapor alquímico desde chimeneas integradas
     if (this.buildingType === 'cottage' || this.buildingType === 'forge' || this.buildingType === 'alchemist') {
-      const chimX = this.buildingType === 'forge' ? x + 130 : this.buildingType === 'alchemist' ? x + 127 : x + 125;
-      const chimY = this.buildingType === 'forge' ? y + 4 : this.buildingType === 'alchemist' ? y + 7 : y + 6;
+      const chimX = x + Math.round((this.buildingType === 'forge' ? 130 : this.buildingType === 'alchemist' ? 127 : 125) * sx);
+      const chimY = y + Math.round((this.buildingType === 'forge' ? 4 : this.buildingType === 'alchemist' ? 7 : 6) * sy);
       for (let i = 0; i < 3; i++) {
         const cycle = (t * 0.55 + i * 0.33) % 1;
         const px = Math.round(chimX + Math.sin(cycle * 6.28 + i) * 3.2);
@@ -146,27 +150,27 @@ export class House extends Entity {
       const sparkOn = Math.floor(t * 5) % 2 === 0;
       ctx.globalAlpha = 1;
       ctx.fillStyle = sparkOn ? '#fde047' : '#f97316';
-      ctx.fillRect(x + 124, y + 11, 14, 3);
+      ctx.fillRect(Math.round(x + 124 * sx), Math.round(y + 11 * sy), Math.round(14 * sx), 3);
       ctx.globalAlpha = 0.22 + Math.sin(t * 4.2) * 0.1;
       ctx.fillStyle = '#fb923c';
-      ctx.fillRect(x + 122, y + 104, 22, 24);
+      ctx.fillRect(Math.round(x + 122 * sx), Math.round(y + 104 * sy), Math.round(22 * sx), Math.round(24 * sy));
       for (let s = 0; s < 2; s++) {
         const sc = (t * 1.4 + s * 0.5) % 1;
-        const sx = Math.round(x + 133 + Math.cos(s * 2 + sc * 3) * 7 * sc);
-        const sy = Math.round(y + 122 - sc * 14);
+        const px = Math.round(x + 133 * sx + Math.cos(s * 2 + sc * 3) * 7 * sc);
+        const py = Math.round(y + 122 * sy - sc * 14);
         ctx.globalAlpha = 1 - sc;
         ctx.fillStyle = '#fde047';
-        ctx.fillRect(sx, sy, 2, 2);
+        ctx.fillRect(px, py, 2, 2);
       }
     } else if (this.buildingType === 'alchemist') {
       const swing = Math.round(Math.sin(t * 3.1) * 1.5);
       ctx.globalAlpha = 1;
       ctx.fillStyle = this.biome === 'astral_citadel' ? '#e879f9' : '#4ade80';
-      ctx.fillRect(x + 81 + swing, y + 83, 6, 4);
+      ctx.fillRect(Math.round(x + 81 * sx) + swing, Math.round(y + 83 * sy), 6, 4);
       const bub = (t * 0.9) % 1;
       ctx.globalAlpha = 1 - bub;
       ctx.fillStyle = '#a855f7';
-      ctx.fillRect(x + 83, Math.round(y + 76 - bub * 10), 2, 2);
+      ctx.fillRect(Math.round(x + 83 * sx), Math.round(y + 76 * sy - bub * 10), 2, 2);
     } else if (this.buildingType === 'civic') {
       const wave = Math.round(Math.sin(t * 3.6) * 1.5);
       const bannerColor = this.biome === 'ash_caldera' ? '#f97316'
@@ -174,20 +178,20 @@ export class House extends Entity {
           : this.biome === 'astral_citadel' ? '#a855f7' : '#b45309';
       ctx.globalAlpha = 1;
       ctx.fillStyle = bannerColor;
-      ctx.fillRect(x + 25 + wave, y + 77, 6, 16);
-      ctx.fillRect(x + 137 + wave, y + 77, 6, 16);
+      ctx.fillRect(Math.round(x + 25 * sx) + wave, Math.round(y + 77 * sy), 6, Math.round(16 * sy));
+      ctx.fillRect(Math.round(x + 137 * sx) + wave, Math.round(y + 77 * sy), 6, Math.round(16 * sy));
       ctx.fillStyle = '#fde047';
-      ctx.fillRect(x + 26 + wave, y + 91, 4, 2);
-      ctx.fillRect(x + 138 + wave, y + 91, 4, 2);
+      ctx.fillRect(Math.round(x + 26 * sx) + wave, Math.round(y + 91 * sy), 4, 2);
+      ctx.fillRect(Math.round(x + 138 * sx) + wave, Math.round(y + 91 * sy), 4, 2);
     }
 
     if (this.biome === 'astral_citadel') {
       const floatY = Math.round(Math.sin(t * 2.4) * 2.2);
       ctx.globalAlpha = 1;
       ctx.fillStyle = '#e879f9';
-      ctx.fillRect(x + 82, y + 5 + floatY, 4, 7);
+      ctx.fillRect(Math.round(x + 82 * sx), Math.round(y + 5 * sy) + floatY, 4, 7);
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(x + 83, y + 7 + floatY, 2, 3);
+      ctx.fillRect(Math.round(x + 83 * sx), Math.round(y + 7 * sy) + floatY, 2, 3);
     }
 
     ctx.globalAlpha = 1;

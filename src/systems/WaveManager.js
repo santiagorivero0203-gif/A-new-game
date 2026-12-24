@@ -181,6 +181,10 @@ export class WaveManager {
     if (!this.entityManager) return { x: rawX, y: rawY };
     const solids = this.entityManager.getSolids();
 
+    const arenaElev = (tilemap && typeof tilemap.getElevationAtWorld === 'function' && this.arenaCenter)
+      ? tilemap.getElevationAtWorld(this.arenaCenter.x, this.arenaCenter.y)
+      : null;
+
     const isClear = (cx, cy) => {
       if (tilemap && typeof tilemap.getTile === 'function') {
         const ts = tilemap.tileSize || 32;
@@ -188,6 +192,9 @@ export class WaveManager {
         const r = Math.floor((cy + 20) / ts);
         const t = tilemap.getTile(c, r);
         if (t === 2 || t === 3) return false;
+        if (arenaElev !== null && tilemap.elevationGrid && tilemap.getElevation(c, r) !== arenaElev) {
+          return false;
+        }
       }
       const boxX = cx + 5;
       const boxY = cy + 14;

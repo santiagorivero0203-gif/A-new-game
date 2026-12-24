@@ -102,13 +102,14 @@ export class Renderer {
   }
 
   /**
-   * Proyecta sombras pixel-art suaves de dosel vegetal en dos tonos bajo cada árbol visible.
-   * Recibe directamente la cubeta pre-indexada de árboles en O(1).
+   * Proyecta sombras pixel-art direccionales 2.5D (luz top-left 35° modulada por ciclo solar)
+   * bajo cada árbol visible escalando según `heightScale`.
    * @param {Array<Object>} treeEntities
    * @param {import('./Camera.js').Camera|null} [camera=null]
    * @param {number} [time=0] - Reloj continuo en segundos.
+   * @param {number} [sunSkewX=6] - Desplazamiento horizontal solar hacia el sureste.
    */
-  drawCanopyShadows(treeEntities, camera = null, time = 0) {
+  drawCanopyShadows(treeEntities, camera = null, time = 0, sunSkewX = 6) {
     if (!treeEntities || treeEntities.length === 0) return;
 
     const bounds = (camera && typeof camera.getVisibleWorldBounds === 'function')
@@ -133,14 +134,15 @@ export class Renderer {
         }
       }
 
-      const cx = Math.round(ent.pos.x + ent.width * 0.5 + sway);
-      const cy = Math.round(ent.pos.y + ent.height - 10);
+      const hScale = ent.heightScale || 1.0;
+      const cx = Math.round(ent.pos.x + ent.width * 0.5 + sway + sunSkewX * hScale);
+      const cy = Math.round(ent.pos.y + ent.height - 8);
       const tv = (ent.variant || 0) & 3;
-      const outerW = tv === 2 ? 48 : tv === 1 ? 54 : 64;
+      const outerW = Math.round((tv === 2 ? 48 : tv === 1 ? 54 : 64) * hScale);
       const midW = outerW - 8;
       const innerW = Math.round(outerW * 0.68);
 
-      // Óvalo pixel-art escalonado exterior adaptado al ancho de la especie
+      // Óvalo pixel-art escalonado exterior adaptado al ancho y altura de la especie
       ctx.fillStyle = 'rgba(12, 20, 48, 0.22)';
       ctx.fillRect(cx - Math.floor(outerW * 0.5), cy - 7, outerW, 14);
       ctx.fillRect(cx - Math.floor(midW * 0.5), cy - 9, midW, 18);
@@ -148,6 +150,47 @@ export class Renderer {
       // Núcleo de sombra interior densa
       ctx.fillStyle = 'rgba(12, 20, 48, 0.14)';
       ctx.fillRect(cx - Math.floor(innerW * 0.5), cy - 5, innerW, 10);
+    }
+  }
+
+  /**
+   * Proyecta sombras arquitectónicas 2.5D direccionales (luz top-left 35° hacia el sureste)
+   * bajo edificios visibles (`House`), reforzando el anclaje volumétrico al suelo.
+   * @param {Array<Object>} houseEntities
+   * @param {import('./Camera.js').Camera|null} [camera=null]
+   * @param {number} [sunSkewX=8]
+   */
+  drawBuildingShadows(houseEntities, camera = null, sunSkewX = 8) {
+    if (!houseEntities || houseEntities.length === 0) return;
+
+    const bounds = (camera && typeof camera.getVisibleWorldBounds === 'function')
+      ? camera.getVisibleWorldBounds(180)
+      : null;
+
+    const ctx = this.ctx;
+    for (let i = 0; i < houseEntities.length; i++) {
+      const h = houseEntities[i];
+      if (!h) continue;
+      if (bounds) {
+        if (
+          h.pos.x + h.width < bounds.minX ||
+          h.pos.x > bounds.maxX ||
+          h.pos.y + h.height < bounds.minY ||
+          h.pos.y > bounds.maxY
+        ) {
+          continue;
+        }
+      }
+      const hb = h.getHitbox();
+      const tallBonus = h.storyProfile === 'tall' ? 6 : (h.storyProfile === 'low' ? -2 : 2);
+      const offX = Math.round(sunSkewX + tallBonus * 0.5);
+      const offY = Math.round(6 + tallBonus * 0.5);
+      // Sombra proyectada hacia el sureste
+      ctx.fillStyle = 'rgba(11, 16, 29, 0.24)';
+      ctx.fillRect(Math.round(hb.x + offX), Math.round(hb.y + offY), Math.round(hb.width), Math.round(hb.height + 4));
+      // Oclusión ambiental inmediata bajo los cimientos
+      ctx.fillStyle = 'rgba(11, 16, 29, 0.18)';
+      ctx.fillRect(Math.round(hb.x - 2), Math.round(hb.y + hb.height - 2), Math.round(hb.width + 6), 6);
     }
   }
 

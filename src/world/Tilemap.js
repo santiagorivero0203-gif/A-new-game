@@ -315,6 +315,9 @@ export class Tilemap {
     } else {
       this.generateLayout();
     }
+
+    // Garantizar que `elevationGrid` exista siempre desde la construcción inicial (Mundo 1 incluido)
+    this._buildElevationGrid(null);
   }
 
   /**
@@ -348,7 +351,8 @@ export class Tilemap {
   }
 
   /**
-   * Construye la capa discreta de altura 2.5D (`0=foso/agua, 1=base, 2-3=mesetas/puentes`).
+   * Construye la capa discreta de altura 2.5D (`0=foso/agua, 1=base, 2=terraza, 3=cumbre`).
+   * Soporta escaleras transitables (`tile === 6`) y puentes (`tile === 4`) con elevación coherente.
    * @param {Array<{x1: number, y1: number, x2: number, y2: number, level: number}>} [elevationZones]
    * @private
    */
@@ -360,7 +364,7 @@ export class Tilemap {
       const base = r * this.cols;
       for (let c = 0; c < this.cols; c++) {
         const t = row ? row[c] : 0;
-        this.elevationGrid[base + c] = t === 3 ? 0 : (t === 2 || t === 4) ? 2 : 1;
+        this.elevationGrid[base + c] = t === 3 ? 0 : (t === 2 ? 3 : 1);
       }
     }
     if (Array.isArray(elevationZones) && elevationZones.length > 0) {
@@ -368,24 +372,69 @@ export class Tilemap {
       for (let i = 0; i < elevationZones.length; i++) {
         const z = elevationZones[i];
         if (!z) continue;
-        const lvl = Math.max(0, Math.min(3, Math.round(z.level ?? 2)));
+        const lvl = Math.max(1, Math.min(3, Math.round(z.level ?? 2)));
         const zx1 = z.x1 ?? z.x ?? 0;
         const zy1 = z.y1 ?? z.y ?? 0;
         const zx2 = z.x2 ?? (zx1 + (z.width || 0));
         const zy2 = z.y2 ?? (zy1 + (z.height || 0));
         const c0 = Math.max(0, Math.floor(zx1 / ts));
-        const c1 = Math.min(this.cols - 1, Math.floor(zx2 / ts));
+        const c1 = Math.min(this.cols - 1, Math.floor((zx2 - 1) / ts));
         const r0 = Math.max(0, Math.floor(zy1 / ts));
-        const r1 = Math.min(this.rows - 1, Math.floor(zy2 / ts));
+        const r1 = Math.min(this.rows - 1, Math.floor((zy2 - 1) / ts));
         for (let r = r0; r <= r1; r++) {
           const base = r * this.cols;
           for (let c = c0; c <= c1; c++) {
             const t = this.grid[r]?.[c];
-            if (t !== 3) this.elevationGrid[base + c] = lvl;
+            if (t !== 3 && t !== 2) this.elevationGrid[base + c] = lvl;
           }
         }
       }
     }
+  }
+
+  /**
+   * Indica si la loseta `(col, row)` es una escalera o rampa 2.5D (`tile === 6`).
+   * @param {number} col
+   * @param {number} row
+   * @returns {boolean}
+   */
+  isStairTile(col, row) {
+    return this.getTile(col, row) === 6;
+  }
+
+  /**
+   * Calcula la altura visual continua en píxeles (`z` en [0..20]) bajo coordenadas de mundo `(wx, wy)`.
+   * Interpola suavemente a través de losetas de escalera (`tile === 6`) para ascensos/descensos 2.5D fluidos.
+   * @param {number} wx
+   * @param {number} wy
+   * @returns {number} Altura visual en píxeles (`elev 1 => 0`, `elev 2 => 10`, `elev 3 => 20`)
+   */
+  getContinuousElevationZ(wx, wy) {
+    const ts = this.tileSize || 32;
+    const col = Math.floor(wx / ts);
+    const row = Math.floor(wy / ts);
+    const tile = this.getTile(col, row);
+    const elevToZ = (e) => Math.max(0, (e - 1) * 10);
+
+    if (tile !== 6) {
+      return elevToZ(this.getElevation(col, row));
+    }
+
+    // Interpolación suave sobre escaleras según eje con mayor desnivel vecino
+    const nE = this.getElevation(col, row - 1);
+    const sE = this.getElevation(col, row + 1);
+    const wE = this.getElevation(col - 1, row);
+    const eE = this.getElevation(col + 1, row);
+    const fx = Math.max(0, Math.min(1, (wx - col * ts) / ts));
+    const fy = Math.max(0, Math.min(1, (wy - row * ts) / ts));
+
+    if (Math.abs(nE - sE) >= Math.abs(wE - eE) && nE !== sE) {
+      return elevToZ(nE) * (1 - fy) + elevToZ(sE) * fy;
+    }
+    if (wE !== eE) {
+      return elevToZ(wE) * (1 - fx) + elevToZ(eE) * fx;
+    }
+    return elevToZ(this.getElevation(col, row));
   }
 
   /**
@@ -629,520 +678,400 @@ export class Tilemap {
   }
 
   /**
-   * Diseña el nivel inicial ("cave_exit_intro", 112x52) como mundo extenso multi-rama con Atalayas:
-   * - NO: Acantilado norte, boca de cueva y patio empedrado inicial.
-   * - SO: Ruina anfiteatro simétrica (Núcleo de Fuego centrado) cerrada por riscos sur.
-   * - Centro: Río sereno, puente quemable, Aldea del Alba en anillo (4 edificios únicos), Atalaya de Vigía
-   *   y bucle Norte hacia Valerio y el Ciervo Acorazado (sin callejones sin salida).
-   * - Valle Este de las Atalayas (x=52..82): 3 rutas interconectadas (Cresta Vigía Norte, calzada sinuosa
-   *   central y Arboleda Sur con lagunas gemelas y puente de madera), Viaducto Estrecho y Compuerta Final.
-   * - Extremo Este (x=87..109): Paseo circular del Gran Santuario (Guardián Zarza) y Plaza del Portal al Pantano.
+   * Mundo 1: Claro de las Reliquias (`cave_exit_intro`, 84x80) — Valle Radial 2.5D con 3 niveles.
+   * Topología no-lineal en Hub Central (Aldea del Alba) con 3 alas cardinales:
+   * - NO (elev 2): Meseta de la Cueva Hendida con escalinata de piedra (`tile=6`) hacia el bosque.
+   * - SO (elev 1 -> 2): Cráter de Ruinas con pedestal elevado del Núcleo de Fuego.
+   * - Centro (col 26..50, row 14..32): Aldea del Alba + Cresta Norte elevada (elev 2->3, Ciervo Acorazado).
+   * - Sur (col 14..54, row 38..74): Valle de las Atalayas con lagunas gemelas, terrazas (elev 2) y lazo oeste.
+   * - Este-Sureste (col 58..80, row 26..56, elev 2->3): Gran Santuario de la Zarza y Portal al Pantano.
    * @private
    */
   _generateCaveExitLayout() {
-    // Capa 1: Acantilados base, gargantas selladas y ambos ríos norte-sur
+    // 1. Acantilados perimetrales orgánicos (marco natural del valle)
     for (let y = 0; y < this.rows; y++) {
       for (let x = 0; x < this.cols; x++) {
-        // Mesetas y acantilados perimetrales
-        if (x <= 2 || x >= 109 || y >= 47) {
+        if (x <= 2 || x >= this.cols - 3 || y <= 2 || y >= this.rows - 3) {
           this.grid[y][x] = 2;
         }
-        if (y <= 3 && (x <= 21 || (x >= 27 && x <= 78) || x >= 85)) {
-          this.grid[y][x] = 2;
-        }
-        // Muralla natural del umbral de la cueva (Roca Agrietada en x=13..15)
-        if (y >= 10 && y <= 11 && ((x >= 0 && x <= 12) || (x >= 16 && x <= 22))) {
-          this.grid[y][x] = 2;
-        }
-        // Contrafuertes flanqueando acceso SO y marco de las ruinas
-        if (y >= 22 && y <= 23 && ((x >= 0 && x <= 11) || (x >= 17 && x <= 22))) {
-          this.grid[y][x] = 2;
-        }
-        if (y >= 32 && x <= 22) {
-          this.grid[y][x] = 2;
-        }
-        // Cierre sur bajo Aldea del Alba hasta la garganta
-        if (x >= 27 && x <= 48 && y >= 32 && y <= 46) {
-          this.grid[y][x] = 2;
-        }
-        // Acantilados sellando completamente la garganta de x=48..51 salvo la puerta en y=19..20
-        if (x >= 51 && x <= 53 && y <= 13) {
-          this.grid[y][x] = 2;
-        }
-        if ((x >= 48 && x <= 51) && (y >= 13 && y <= 18)) {
-          this.grid[y][x] = 2;
-        }
-        if ((x >= 48 && x <= 51) && y >= 21) {
-          this.grid[y][x] = 2;
-        }
-        // Marcos de frontera y Santuario Este
-        if (x >= 77 && x <= 80 && y >= 32) {
-          this.grid[y][x] = 2;
-        }
-        if ((x === 85 || x === 86) && (y <= 18 || y >= 21)) {
-          this.grid[y][x] = 2;
-        }
-        if (x >= 87 && (y <= 12 || y >= 29)) {
-          this.grid[y][x] = 2;
-        }
+      }
+    }
 
-        // Río cristalino Oeste (col ~24) + Río del Vigía Este (col ~81.5)
-        let streamCenterX = 24;
-        if (y < 15) {
-          streamCenterX = 24 - Math.sin((15 - y) * 0.22) * 1.8;
-        } else if (y > 21) {
-          streamCenterX = 24 + Math.sin((y - 21) * 0.22) * 1.8;
-        }
-        if (Math.abs(x - streamCenterX) < 1.55) {
-          this.grid[y][x] = 3;
-        }
-        const eastStreamX = 81.5 + Math.sin(y * 0.20) * 1.1;
-        if (Math.abs(x - eastStreamX) < 1.5 && this.grid[y][x] !== 2) {
+    // Barrera rocosa de la meseta NO (cueva) con paso de escalinata en x=13..15
+    this._fillRect(3, 10, 12, 11, 2);
+    this._fillRect(16, 10, 22, 11, 2);
+
+    // Contrafuerte natural separando Aldea del Alba del Valle Sur (paso por Garganta del Roble en x=35..38)
+    this._fillRect(25, 33, 34, 35, 2);
+    this._fillRect(39, 33, 55, 35, 2);
+
+    // Río cristalino Oeste (baja de N a S entre x=22..25, formando meandro hacia las lagunas del Sur)
+    for (let y = 3; y < this.rows - 3; y++) {
+      const rx = y < 34
+        ? 23.5 + Math.sin(y * 0.22) * 1.1
+        : 23.5 - Math.sin((y - 34) * 0.14) * 3.2;
+      for (let x = Math.floor(rx - 1.6); x <= Math.ceil(rx + 1.6); x++) {
+        if (x > 2 && x < this.cols - 3 && this.grid[y][x] !== 2) {
           this.grid[y][x] = 3;
         }
       }
     }
 
-    // Capa 2: Esculpido orgánico de esquinas y lagunas en áreas abiertas sin uso
+    // Río del Vigía Este separando el Valle Sur del Gran Santuario Este (col ~56)
+    for (let y = 18; y < this.rows - 3; y++) {
+      const ex = 56.5 + Math.sin(y * 0.18) * 1.2;
+      for (let x = Math.floor(ex - 1.5); x <= Math.ceil(ex + 1.5); x++) {
+        if (x > 2 && x < this.cols - 3 && this.grid[y][x] !== 2) {
+          this.grid[y][x] = 3;
+        }
+      }
+    }
+
+    // Murallas rocosas enmarcando el Gran Santuario Este (col 58..80, row 26..58)
+    this._fillRect(55, 3, 80, 24, 2);
+    this._fillRect(57, 58, 80, 76, 2);
+
+    // 2. Lagunas orgánicas y afloramientos rocosos en el Valle Sur y esquinas
     const onlyGrass = new Set([0]);
-    // Promontorios rocosos exteriores que enmarcan el paisaje
-    this._carveOrganicBlob(5, 16, 2.2, 3.0, 2, 1.1, onlyGrass);
-    this._carveOrganicBlob(46, 27, 2.4, 3.6, 2, 2.2, onlyGrass);
-    this._carveOrganicBlob(54, 5, 3.2, 1.8, 2, 0.7, onlyGrass);
-    this._carveOrganicBlob(75, 5, 3.0, 2.0, 2, 1.9, onlyGrass);
-    this._carveOrganicBlob(53, 45, 2.5, 2.2, 2, 3.1, onlyGrass);
-    this._carveOrganicBlob(75, 44, 3.0, 2.5, 2, 2.7, onlyGrass);
-    this._carveOrganicBlob(88, 13, 1.8, 1.6, 2, 1.4, onlyGrass);
-    this._carveOrganicBlob(106, 27, 2.4, 1.8, 2, 0.9, onlyGrass);
+    this._carveOrganicBlob(29, 52, 4.2, 3.0, 3, 1.1, onlyGrass); // Laguna SO del Valle
+    this._carveOrganicBlob(45, 52, 4.2, 3.0, 3, 2.5, onlyGrass); // Laguna SE del Valle
+    this._carveOrganicBlob(8, 52, 3.0, 4.0, 2, 0.9, onlyGrass);  // Promontorio SO
+    this._carveOrganicBlob(8, 68, 3.5, 3.0, 3, 1.8, onlyGrass);  // Estanque escondido SO
+    this._carveOrganicBlob(28, 72, 3.2, 2.2, 2, 2.1, onlyGrass);
+    this._carveOrganicBlob(50, 72, 3.0, 2.4, 2, 0.6, onlyGrass);
 
-    // Estanques y lagunas gemelas en el Valle Este (cruzadas por pasarela central)
-    this._carveOrganicBlob(7, 15, 1.8, 1.5, 3, 1.5, onlyGrass); // Poza musgosa junto a la cueva
-    this._carveOrganicBlob(45, 28, 1.9, 1.5, 3, 2.4, onlyGrass); // Estanque SE bajo casa (38..41,23..25)
-    this._carveOrganicBlob(58, 27, 3.4, 2.2, 3, 0.8, onlyGrass); // Laguna Sur-Oeste del Valle
-    this._carveOrganicBlob(71, 27, 3.4, 2.2, 3, 2.6, onlyGrass); // Laguna Sur-Este del Valle
+    // 3. Red radial de senderos orgánicos en bucles (cero líneas rectas)
+    const prot = new Set([2, 3, 5, 6]);
+    // Cueva NO -> Escalinata -> Ruinas SO y Puente Oeste
+    this._carvePathChain([[8, 7], [14, 8], [14, 15], [18, 18], [22, 18]], 1, 1, prot, 0.5, 1.1);
+    this._carvePathChain([[14, 15], [14, 24], [14, 28]], 1, 1, prot, 0.4, 2.0);
+    // Bucle de atajo SO -> Valle Sur (conectado tras el puente oeste del valle)
+    this._carvePathChain([[14, 32], [14, 44], [20, 46]], 1, 1, prot, 0.6, 1.5);
 
-    // Capa 3: Red de caminos orgánicos interconectados en anillo y bucles
-    const protectedTerrain = new Set([2, 3, 5]);
-    // Sector Cueva -> Derrumbe Norte -> Puente Oeste y Ramal Sur -> Núcleo de Fuego
-    this._carvePathChain([[8, 7], [13, 8], [14, 15], [18, 18], [22, 18]], 1, 1, protectedTerrain, 0.65, 1.1);
-    this._carvePathChain([[14, 15], [14, 22], [14, 25]], 1, 1, protectedTerrain, 0.35, 2.2);
+    // Aldea del Alba (Hub Central): anillo completo + Calzada empedrada + Bucle Norte al Ciervo
+    this._carvePathChain([[26, 18], [30, 16], [36, 15], [44, 16], [46, 22], [42, 28], [36, 30], [30, 27], [26, 22], [26, 18]], 1, 1, prot, 0.45, 0.9);
+    this._carvePathChain([[32, 15], [32, 9], [39, 7], [46, 8], [46, 15]], 1, 1, prot, 0.55, 1.7);
+    // Descenso desde Plaza Mayor hacia Garganta del Roble (Sur)
+    this._carvePathChain([[36, 22], [36, 34], [37, 42]], 1, 1, prot, 0.25, 0.7);
 
-    // Aldea del Alba: Anillo conectando Puente, 4 Casas, Altar, Elara, Atalaya y Bucle Norte del Ciervo
-    this._carvePathChain([[27, 18], [30, 17], [31, 14], [36, 15], [39, 14], [41, 19], [39, 24], [35, 21], [31, 24], [28, 20], [27, 18]], 1, 1, protectedTerrain, 0.45, 0.9);
-    // Calzada principal empedrada (tile 5) para distinguir la ruta troncal de los senderos de exploración (tile 1)
-    this._carveRoadSegment(27, 19, 34, 19, 0, 5, protectedTerrain, 0.15, 0.8);
-    this._carveRoadSegment(38, 19, 52, 19, 0, 5, protectedTerrain, 0.15, 1.2);
-    this._carveRoadSegment(35, 19, 48, 19, 1, 1, protectedTerrain, 0.35, 1.5); // Salida hacia garganta
-    // Bucle Norte: Subida por Valerio (31,8) -> Ciervo (45,8) -> descenso curvo este (43,14 -> 41,19)
-    this._carvePathChain([[32, 14], [32, 9], [37, 8], [44, 8]], 1, 1, protectedTerrain, 0.6, 1.7);
-    this._carvePathChain([[45, 10], [44, 15], [41, 19]], 1, 1, protectedTerrain, 0.65, 2.9);
+    // Valle Sur de las Atalayas: anillo 360° rodeando las lagunas gemelas + brazo central + Viaducto Este
+    this._carvePathChain([[37, 42], [25, 44], [21, 52], [24, 62], [37, 66], [48, 62], [51, 52], [48, 44], [37, 42]], 1, 1, prot, 0.7, 1.3);
+    this._carvePathChain([[37, 42], [37, 64]], 1, 1, prot, 0.25, 2.2);
+    this._carvePathChain([[49, 44], [55, 43]], 1, 1, prot, 0.2, 0.8);
 
-    // Valle Este de las Atalayas (3 rutas: Cresta Norte, Calzada Central ondulada, Arboleda Sur)
-    this._carvePathChain([[52, 19], [59, 21], [65, 20], [72, 18], [79, 19]], 1, 1, protectedTerrain, 0.85, 0.5);
-    this._carvePathChain([[52, 19], [55, 15], [58, 10], [64, 9], [72, 11], [76, 16], [78, 19]], 1, 1, protectedTerrain, 0.75, 1.3);
-    this._carvePathChain([[53, 21], [53, 33], [55, 39], [59, 39], [64, 40], [70, 39], [75, 35], [76, 23], [78, 20]], 1, 1, protectedTerrain, 0.75, 2.4);
-    this._carvePathChain([[65, 21], [65, 38]], 1, 1, protectedTerrain, 0.3, 3.1); // Travesía central sobre pasarela
+    // Gran Santuario Este: anillo ceremonial en torno al Guardián Zarza y Mirador del Portal
+    this._carvePathChain([[60, 43], [64, 37], [70, 36], [74, 41], [75, 43]], 1, 1, prot, 0.35, 1.4);
+    this._carvePathChain([[60, 44], [64, 49], [70, 50], [74, 45], [75, 43]], 1, 1, prot, 0.35, 2.6);
 
-    // Santuario Este: Anillo en torno a la Arena del Guardián Zarza y Portal
-    this._carvePathChain([[86, 19], [89, 16], [95, 15], [101, 17], [103, 19]], 1, 1, protectedTerrain, 0.4, 1.8);
-    this._carvePathChain([[86, 20], [89, 23], [95, 24], [101, 21], [103, 19]], 1, 1, protectedTerrain, 0.4, 2.6);
+    // 4. Puentes de madera (tile = 4)
+    this._fillRect(21, 17, 26, 19, 4); // Puente del Umbral (Oeste -> Aldea)
+    this._fillRect(19, 45, 25, 47, 4); // Puente Atajo SO -> Valle Sur
+    this._fillRect(36, 51, 38, 53, 4); // Pasarela entre Lagunas Gemelas
+    this._fillRect(54, 42, 60, 44, 4); // Viaducto del Vigía (Valle Sur -> Gran Santuario)
 
-    // Capa 4: Puentes y pasarelas de madera (tile = 4)
-    this._fillRect(22, 17, 26, 19, 4); // Puente principal Oeste
-    this._fillRect(79, 19, 84, 20, 4); // Viaducto Este
-    this._fillRect(64, 26, 66, 28, 4); // Pasarela central entre lagunas del Valle Este
+    // 5. Escalinatas 2.5D de piedra tallada (tile = 6) conectando cada terraza elevada
+    this._fillRect(13, 10, 15, 11, 6); // Bajada de la Meseta de la Cueva (elev 2 -> 1)
+    this._fillRect(13, 24, 15, 25, 6); // Subida al Pedestal del Núcleo de Fuego (elev 1 -> 2)
+    this._fillRect(31, 12, 33, 13, 6); // Subida Oeste a la Cresta Norte (elev 1 -> 2)
+    this._fillRect(45, 12, 47, 13, 6); // Subida Este a la Cresta Norte (elev 1 -> 2)
+    this._fillRect(41, 7, 42, 9, 6);   // Escalinata a la Cumbre del Ciervo (elev 2 -> 3)
+    this._fillRect(36, 33, 38, 35, 6); // Garganta del Roble hacia Valle Sur
+    this._fillRect(22, 49, 24, 50, 6); // Escalinata Atalaya Oeste del Valle (elev 1 -> 2)
+    this._fillRect(36, 63, 38, 64, 6); // Escalinata Atalaya Sur del Valle (elev 1 -> 2)
+    this._fillRect(49, 49, 51, 50, 6); // Escalinata Atalaya Este del Valle (elev 1 -> 2)
+    this._fillRect(61, 42, 62, 44, 6); // Escalinata de entrada al Gran Santuario (elev 1 -> 2)
+    this._fillRect(73, 42, 74, 44, 6); // Escalinata al Mirador del Portal (elev 2 -> 3)
 
-    // Capa 5: Plazas de losas talladas simétricas (tile = 5)
-    this._fillRect(5, 5, 10, 9, 5);      // Patio exterior de la cueva (NO)
-    this._fillRect(11, 24, 17, 30, 5);   // Ruina SO simétrica (Núcleo de Fuego)
-    this._fillRect(28, 15, 30, 17, 5);   // Memorial de la espada
-    this._fillRect(34, 17, 38, 21, 5);   // Plaza Mayor de Aldea del Alba
-    this._fillRect(43, 5, 48, 11, 5);    // Santuario Norte del Ciervo Acorazado
-    this._fillRect(29, 24, 33, 28, 5);   // Mirador de Atalaya Oeste
-    this._fillRect(54, 14, 56, 16, 5);   // Plazoleta Atalaya Oeste del Valle
-    this._fillRect(62, 7, 66, 11, 5);    // Cresta Vigía Norte
-    this._fillRect(64, 18, 67, 21, 5);   // Cruce Central de Rowan
-    this._fillRect(62, 38, 66, 42, 5);   // Plaza Puesto Avanzado Sur
-    for (let y = 15; y <= 24; y++) {
-      for (let x = 90; x <= 101; x++) {
-        if (Math.hypot(x - 95.5, y - 19.5) <= 4.6) this.grid[y][x] = 5;
+    // 6. Plazas de losas talladas simétricas (tile = 5)
+    this._fillRect(6, 5, 11, 9, 5);      // Patio exterior de la Cueva (NO, elev 2)
+    this._fillRect(11, 26, 17, 31, 5);   // Ruina SO (Núcleo de Fuego, elev 2)
+    this._fillRect(34, 19, 39, 24, 5);   // Plaza Mayor de Aldea del Alba
+    this._fillRect(43, 5, 49, 10, 5);    // Cumbre del Ciervo Acorazado (elev 3)
+    this._fillRect(20, 44, 24, 48, 5);   // Terraza Atalaya Oeste (elev 2)
+    this._fillRect(35, 65, 39, 69, 5);   // Terraza Atalaya Sur (elev 2)
+    this._fillRect(48, 44, 52, 48, 5);   // Terraza Atalaya Este (elev 2)
+    // Arena circular del Guardián Zarza (elev 2)
+    for (let y = 37; y <= 49; y++) {
+      for (let x = 63; x <= 73; x++) {
+        if (Math.hypot(x - 68, y - 43) <= 4.8) this.grid[y][x] = 5;
       }
     }
-    this._fillRect(103, 17, 107, 21, 5); // Plaza del Portal Este (centrada 3376, 624)
+    this._fillRect(74, 41, 78, 45, 5);   // Mirador del Portal Este (elev 3)
   }
 
   /**
-   * Mundo 2: Pantano de Esporas Bioluminiscentes (`marsh_of_spores`, 114x54).
-   * Arquitectura orgánica multi-isla en bucles reales con Atalayas de palafitos:
-   * - Embarcadero Oeste y Poblado Velo Hongar conectado en anillo.
-   * - Isla Druida Norte con doble puente (bucle al Núcleo de Raíces y Tótem) y Santuario Sur
-   *   conectado en anillo entre Claro de Lira, Tejedora del Cieno y el poblado.
-   * - Archipiélago Profundo (x=49..82): 4 puentes secundarios y lagunas orgánicas para recorrer
-   *   las Atalayas en circuito completo hacia la Compuerta Exterior.
-   * - Extremo Este (x=88..111): Santuario Inundado (Matriarca Esporífera) y Plaza del Portal.
+   * Mundo 2: Pantano de Esporas Bioluminiscentes (`marsh_of_spores`, 86x82) — Archipiélago Concéntrico Sur -> Norte.
+   * Flujo completamente distinto al Mundo 1:
+   * - SO (col 4..16, row 56..70): Embarcadero de llegada sobre aguas bioluminiscentes.
+   * - Sur-Centro (col 22..48, row 50..68, elev 2): Poblado Velo Hongar sobre terraza de palafitos.
+   * - Oeste (col 6..22, row 28..44, elev 2): Atolón Druida del Núcleo de Raíces (doble puente).
+   * - Sureste (col 54..78, row 50..72, elev 1->2): Claro de Lira y Nido de la Tejedora del Cieno.
+   * - Centro-Norte (col 22..72, row 24..44): Anillo 360° de islas alrededor de la Laguna Bioluminiscente.
+   * - Ápice Norte (col 28..58, row 4..20, elev 2->3): Santuario Inundado (Matriarca) y Portal a Caldera.
    * @private
    */
   _generateMarshLayout() {
-    // Capa 1: Acantilados perimetrales y canales de progresión (sellos intactos)
+    // 1. Mar de ciénaga base (tile = 3) + borde perimetral de riscos musgosos
     for (let y = 0; y < this.rows; y++) {
       for (let x = 0; x < this.cols; x++) {
-        if (y <= 2 || x <= 1 || y >= 50 || x >= 111) {
+        if (y <= 2 || x <= 1 || y >= this.rows - 2 || x >= this.cols - 2) {
           this.grid[y][x] = 2;
-          continue;
-        }
-        if (x >= 39 && x <= 48 && y <= 11) {
-          this.grid[y][x] = 2;
-          continue;
-        }
-        if (x >= 88 && (y <= 11 || y >= 31)) {
-          this.grid[y][x] = 2;
-          continue;
-        }
-
-        const inWestCanal = x >= 14 && x <= 15;
-        const inMidCanal = (x === 37 || x === 38) && y <= 29;
-        const inEastCanal = x >= 45 && x <= 46; // Sella acceso N/S respecto a m2_east_gate
-        const inNorthCanal = (y === 12 || y === 13) && x >= 15 && x <= 38;
-        const inSouthCanal = (y === 27 || y === 28) && x >= 15 && x <= 46;
-        const inEastCorridorWater = x >= 39 && x <= 44 && ((y >= 14 && y <= 18) || (y >= 21 && y <= 26));
-        const inOuterNorthCanal = (y === 14 || y === 15) && x >= 47 && x <= 84;
-        const inOuterSouthCanal = (y === 29 || y === 30) && x >= 47 && x <= 84;
-        const inFrontierCanal = (x === 84 || x === 85); // Sella acceso al jefe este
-        const decorPondA = Math.hypot(x - 7, y - 6) < 2.8;
-        const decorPondSw = Math.hypot(x - 8, y - 38) < 6.0;
-        const decorPondMidSw = Math.hypot(x - 30, y - 45) < 4.2;
-
-        if (
-          inWestCanal || inMidCanal || inEastCanal || inNorthCanal ||
-          inSouthCanal || inEastCorridorWater || inOuterNorthCanal || inOuterSouthCanal ||
-          inFrontierCanal || decorPondA || decorPondSw || decorPondMidSw
-        ) {
+        } else {
           this.grid[y][x] = 3;
         }
-        if (x >= 3 && x <= 12 && y >= 8 && y <= 15 && this.grid[y][x] === 3 && !decorPondA) {
-          this.grid[y][x] = 0;
-        }
-        if (x <= 13 && y >= 26 && this.grid[y][x] === 0) this.grid[y][x] = 3;
-        if (x >= 47 && x <= 51 && y >= 31 && this.grid[y][x] === 0) this.grid[y][x] = 3;
-        if (x >= 47 && x <= 51 && y <= 13 && this.grid[y][x] === 0) this.grid[y][x] = 3;
       }
     }
 
-    // Capa 2: Esculpido orgánico de ciénagas periféricas e isletas libres
-    const onlyTurf = new Set([0]);
-    this._carveOrganicBlob(52, 6, 3.0, 2.4, 3, 0.9, onlyTurf);
-    this._carveOrganicBlob(79, 6, 3.2, 2.5, 3, 2.1, onlyTurf);
-    this._carveOrganicBlob(53, 45, 3.5, 2.8, 3, 1.7, onlyTurf);
-    this._carveOrganicBlob(78, 45, 3.6, 2.8, 3, 2.8, onlyTurf);
-    this._carveOrganicBlob(20, 45, 3.2, 2.4, 3, 1.3, onlyTurf);
-    this._carveOrganicBlob(40, 44, 3.0, 2.4, 3, 2.5, onlyTurf);
-    this._carveOrganicBlob(106, 27, 2.5, 2.0, 3, 0.6, onlyTurf);
-    // Afloramientos musgosos en esquinas exteriores
-    this._carveOrganicBlob(3, 5, 1.6, 1.6, 2, 1.2, onlyTurf);
-    this._carveOrganicBlob(81, 4, 2.2, 1.8, 2, 2.4, onlyTurf);
-    this._carveOrganicBlob(80, 48, 2.4, 1.8, 2, 1.8, onlyTurf);
+    // 2. Esculpir las 8 islas orgánicas del Archipiélago (tierra firme tile = 0)
+    // Isla 1: Embarcadero SO
+    this._carveOrganicBlob(10, 62, 6.2, 6.5, 0, 1.1);
+    // Isla 2: Poblado Velo Hongar (Sur-Centro, elevada elev 2)
+    this._fillRect(22, 50, 48, 67, 0);
+    this._carveOrganicBlob(35, 58, 14.5, 9.5, 0, 2.2);
+    // Isla 3: Atolón Druida Oeste (Núcleo de Raíces, elev 2)
+    this._carveOrganicBlob(14, 36, 8.0, 7.5, 0, 0.8);
+    // Isla 4: Claro de Lira y Nido de la Tejedora (SE)
+    this._fillRect(55, 50, 77, 70, 0);
+    this._carveOrganicBlob(66, 60, 12.0, 10.5, 0, 1.9);
+    // Isla 5, 6, 7: Anillo del Archipiélago Central-Norte rodeando la Laguna Central (col 36..52, row 30..39)
+    this._carveOrganicBlob(28, 34, 7.5, 7.5, 0, 1.4); // Atolón Central-Oeste
+    this._carveOrganicBlob(58, 34, 8.5, 8.0, 0, 2.7); // Atolón Central-Este
+    this._carveOrganicBlob(43, 25, 11.0, 4.5, 0, 0.5); // Arco Norte de la Laguna
+    this._carveOrganicBlob(43, 42, 10.0, 4.2, 0, 3.1); // Arco Sur de la Laguna
+    this._carveOrganicBlob(72, 34, 6.5, 7.0, 0, 1.6); // Atalaya Este del Archipiélago
+    // Isla 8: Santuario Inundado del Ápice Norte (Matriarca + Portal, elev 2->3)
+    this._fillRect(28, 5, 58, 19, 0);
+    this._carveOrganicBlob(43, 12, 15.5, 7.2, 0, 2.0);
+    // Laguna interior resplandeciente en el corazón del anillo
+    this._carveOrganicBlob(43, 34, 6.2, 4.2, 3, 1.7);
 
-    // Capa 3: Red de senderos de barro en anillos y circuitos entre islas
-    const protectedTerrain = new Set([2, 3, 5]);
-    // Embarcadero Oeste -> Tarak -> Puente Oeste
-    this._carvePathChain([[6, 19], [11, 18], [13, 19]], 1, 1, protectedTerrain, 0.4, 0.8);
-    // Aldea Velo Hongar: anillo de 4 casas + Kael + Zeph + Esporas
-    this._carvePathChain([[16, 19], [19, 15], [26, 16], [31, 16], [33, 19], [31, 23], [24, 24], [20, 22], [16, 19]], 1, 1, protectedTerrain, 0.5, 1.2);
-    this._carveRoadSegment(17, 19, 46, 19, 1, 1, protectedTerrain, 0.25, 0.4);
-    // Isla Druida Norte: bucle entre Pedestal (26,6), Mandoble (20,6) y Tótem (32,7)
-    this._carvePathChain([[21, 10], [21, 7], [26, 7], [32, 7], [32, 10], [26, 10], [21, 10]], 1, 1, protectedTerrain, 0.4, 1.9);
-    // Santuario Sur: bucle Lira (20,34) <-> Tótem B (29,34) <-> Tejedora (41,35) <-> retorno pueblo
-    this._carvePathChain([[20, 29], [21, 35], [29, 35], [35, 34], [41, 35], [35, 38], [26, 36], [26, 29]], 1, 1, protectedTerrain, 0.6, 2.3);
+    // 3. Senderos de barro orgánicos en anillos por cada isla
+    const prot = new Set([2, 3, 5, 6]);
+    this._carvePathChain([[8, 62], [14, 60], [18, 60]], 1, 1, prot, 0.3, 0.8);
+    // Anillo del Poblado Velo Hongar
+    this._carvePathChain([[23, 60], [27, 54], [35, 53], [43, 54], [46, 60], [42, 64], [35, 65], [27, 64], [23, 60]], 1, 1, prot, 0.4, 1.2);
+    // Atolón Druida Oeste
+    this._carvePathChain([[14, 42], [10, 36], [14, 31], [19, 36], [14, 42]], 1, 1, prot, 0.35, 1.8);
+    // Claro de Lira y Nido de la Tejedora (SE)
+    this._carvePathChain([[55, 60], [60, 55], [70, 55], [73, 62], [68, 67], [59, 66], [55, 60]], 1, 1, prot, 0.45, 2.3);
+    // Anillo 360° del Archipiélago Central-Norte
+    this._carvePathChain([[43, 44], [31, 41], [27, 34], [33, 26], [43, 25], [55, 26], [61, 34], [56, 41], [43, 44]], 1, 1, prot, 0.55, 0.9);
+    this._carvePathChain([[62, 34], [72, 34]], 1, 1, prot, 0.3, 1.5);
+    // Santuario Inundado Norte
+    this._carvePathChain([[43, 18], [35, 14], [35, 9], [43, 8], [51, 9], [51, 14], [43, 18]], 1, 1, prot, 0.35, 2.1);
 
-    // Archipiélago Profundo (x=48..83): 3 ejes conectados con doble anillo Norte y Sur
-    this._carvePathChain([[47, 19], [55, 21], [65, 20], [74, 18], [82, 19]], 1, 1, protectedTerrain, 0.8, 0.7);
-    this._carvePathChain([[57, 17], [58, 10], [65, 8], [73, 10], [74, 17]], 1, 1, protectedTerrain, 0.65, 1.6);
-    this._carvePathChain([[55, 22], [55, 37], [59, 39], [65, 40], [71, 39], [74, 34], [74, 21]], 1, 1, protectedTerrain, 0.65, 2.7);
-    this._carvePathChain([[65, 9], [65, 40]], 1, 1, protectedTerrain, 0.3, 1.1);
+    // 4. Puentes de madera de palafito (tile = 4) conectando el Archipiélago en bucles reales
+    this._fillRect(15, 59, 23, 61, 4); // Embarcadero SO -> Poblado
+    this._fillRect(14, 43, 16, 51, 4); // Poblado/Oeste -> Atolón Druida Sur
+    this._fillRect(18, 52, 23, 54, 4); // Enlace Poblado -> Puente Druida
+    this._fillRect(20, 34, 24, 36, 4); // Atolón Druida -> Archipiélago Oeste (bucle!)
+    this._fillRect(48, 59, 56, 61, 4); // Poblado -> Claro de Lira / Tejedora SE
+    this._fillRect(62, 42, 64, 51, 4); // Tejedora SE -> Archipiélago Este (bucle!)
+    this._fillRect(42, 44, 44, 51, 4); // Salida Norte del Poblado (m2_east_gate)
+    this._fillRect(42, 18, 44, 24, 4); // Calzada Norte al Santuario Inundado (m2_citadel_gate)
 
-    // Santuario Inundado Este: circuito en torno a Matriarca y Portal
-    this._carvePathChain([[86, 19], [92, 16], [98, 15], [104, 18], [107, 19]], 1, 1, protectedTerrain, 0.4, 1.4);
-    this._carvePathChain([[86, 20], [92, 24], [98, 25], [104, 21], [107, 19]], 1, 1, protectedTerrain, 0.4, 2.5);
+    // 5. Escalinatas 2.5D de palafito/piedra (tile = 6)
+    this._fillRect(23, 59, 24, 61, 6); // Subida Oeste a Poblado Velo Hongar (elev 1 -> 2)
+    this._fillRect(42, 49, 44, 50, 6); // Bajada Norte de Poblado al Archipiélago (elev 2 -> 1)
+    this._fillRect(14, 41, 16, 42, 6); // Subida al Atolón Druida (elev 1 -> 2)
+    this._fillRect(66, 56, 68, 57, 6); // Subida a la Meseta de la Tejedora (elev 1 -> 2)
+    this._fillRect(27, 36, 29, 37, 6); // Subida Atalaya Oeste Archipiélago (elev 1 -> 2)
+    this._fillRect(70, 36, 72, 37, 6); // Subida Atalaya Este Archipiélago (elev 1 -> 2)
+    this._fillRect(42, 17, 44, 18, 6); // Subida al Santuario Norte (elev 1 -> 2)
+    this._fillRect(42, 8, 44, 9, 6);   // Subida al Trono del Portal Norte (elev 2 -> 3)
 
-    // Capa 4: Puentes de madera sobre canales principales y bucles secundarios (tile = 4)
-    this._fillRect(13, 18, 16, 21, 4); // Puente Oeste principal
-    this._fillRect(25, 11, 27, 14, 4); // Isla Norte O
-    this._fillRect(31, 11, 32, 14, 4); // Isla Norte E (bucle druida)
-    this._fillRect(20, 26, 21, 29, 4); // Atajo Lira Sur (bucle ciénaga)
-    this._fillRect(25, 26, 27, 29, 4); // Puente Sur central
-    this._fillRect(36, 19, 47, 20, 4); // Calzada Este principal (sobre compuerta)
-    this._fillRect(58, 13, 59, 16, 4); // Archipiélago Norte-Oeste (libre de atalaya 54..56)
-    this._fillRect(64, 13, 66, 16, 4); // Archipiélago Norte-Centro
-    this._fillRect(73, 13, 75, 16, 4); // Archipiélago Norte-Este
-    this._fillRect(54, 28, 56, 31, 4); // Archipiélago Sur-Oeste
-    this._fillRect(64, 28, 66, 31, 4); // Archipiélago Sur-Centro
-    this._fillRect(73, 28, 75, 31, 4); // Archipiélago Sur-Este
-    this._fillRect(83, 19, 86, 20, 4); // Puente Frontera Este
-
-    // Capa 5: Plazas de losas talladas simétricas (tile = 5)
-    this._fillRect(4, 17, 8, 21, 5);    // Embarcadero Oeste (208, 624)
-    this._fillRect(24, 17, 28, 21, 5);  // Plaza Poblado Velo Hongar
-    this._fillRect(24, 5, 28, 9, 5);    // Isla Druida Norte (848, 240)
-    this._fillRect(19, 33, 23, 37, 5);  // Claro de Lira Sur
-    this._fillRect(39, 33, 43, 37, 5);  // Nido de la Tejedora
-    this._fillRect(53, 15, 56, 18, 5);  // Terraza seca Atalaya Oeste (despeja canal)
-    this._fillRect(63, 6, 67, 10, 5);   // Isla del Tótem Vigía Norte
-    this._fillRect(63, 18, 67, 22, 5);  // Puesto Lacustre Central
-    this._fillRect(63, 38, 67, 42, 5);  // Ciénaga Hundida Sur
-    for (let y = 15; y <= 24; y++) {
-      for (let x = 92; x <= 103; x++) {
-        if (Math.hypot(x - 97.5, y - 19.5) <= 4.8) this.grid[y][x] = 5;
+    // 6. Plazas talladas simétricas (tile = 5)
+    this._fillRect(7, 60, 11, 64, 5);   // Embarcadero SO
+    this._fillRect(33, 56, 37, 60, 5);  // Plaza Poblado Velo Hongar (elev 2)
+    this._fillRect(12, 33, 16, 37, 5);  // Altar Isla Druida (Núcleo de Raíces, elev 2)
+    this._fillRect(58, 58, 62, 62, 5);  // Claro de Lira
+    this._fillRect(68, 58, 73, 63, 5);  // Nido de la Tejedora (elev 2)
+    this._fillRect(26, 31, 30, 35, 5);  // Terraza Atalaya Oeste (elev 2)
+    this._fillRect(70, 31, 74, 35, 5);  // Terraza Atalaya Este (elev 2)
+    this._fillRect(41, 24, 45, 27, 5);  // Plazoleta Norte de la Laguna
+    // Arena circular de la Matriarca Esporífera (Norte, elev 2)
+    for (let y = 9; y <= 17; y++) {
+      for (let x = 38; x <= 48; x++) {
+        if (Math.hypot(x - 43, y - 13) <= 4.6) this.grid[y][x] = 5;
       }
     }
-    this._fillRect(105, 17, 109, 21, 5); // Plaza del Portal Este (3440, 624)
+    this._fillRect(41, 4, 45, 7, 5);    // Mirador del Portal Norte a Caldera (elev 3)
   }
 
   /**
-   * Mundo 3: Caldera de Ceniza (`ash_caldera`, 116x56).
-   * Arquitectura volcánica extensa con fosos de magma, basaltos esculpidos y anillos de obsidiana:
-   * - Mantiene selladas ash_shortcut_barrier (14,19), ash_north_pass_barrier (25,13),
-   *   ash_secret_barrier (13,35), m3_east_gate (48,19) y m3_citadel_gate (87,19).
-   * - Bucle Sur del Bastión Forjaceniza hacia Alcaide SE y Fragua de Borin mediante segundo puente en x=34..35.
-   * - Foso de Escoria Este (x=50..83) transformado en cuadrícula en bucle con puentes de hierro laterales.
+   * Mundo 3: Caldera de Ceniza (`ash_caldera`, 88x84) — Espiral Volcánica Ascendente (Jefe en el Cráter Central!).
+   * Flujo en espiral antihoraria con 3 niveles 2.5D reales:
+   * - SE (col 66..82, row 62..76, elev 1): Desembarco de Ceniza.
+   * - SO (col 10..56, row 58..78, elev 1->2): Terrazas de Borin, Cámara Secreta SO y Alcaide SE.
+   * - Oeste (col 8..32, row 22..52, elev 2): Bastión Forjaceniza dominando el foso de magma.
+   * - Norte (col 14..36, row 6..18, elev 3): Yunque del Norte (Núcleo de Embestida).
+   * - NE (col 42..78, row 8..28, elev 2): Fundición de Escoria y Atalayas.
+   * - CENTRO DEL VOLCÁN (col 38..62, row 34..54, elev 3): Gran Crisol del Coloso de la Fragua y Portal!
    * @private
    */
   _generateAshCalderaLayout() {
-    // Capa 1: Mesetas volcánicas y fosos de magma estructurales (sellos intactos)
+    // 1. Mar de magma volcánico (tile = 3) + borde montañoso de basalto (tile = 2)
     for (let y = 0; y < this.rows; y++) {
       for (let x = 0; x < this.cols; x++) {
-        if (y <= 3 || x <= 1 || y >= 52 || x >= 113) {
+        if (y <= 2 || x <= 1 || y >= this.rows - 2 || x >= this.cols - 2) {
           this.grid[y][x] = 2;
-          continue;
-        }
-        if (x >= 46 && x <= 49 && y <= 11) {
-          this.grid[y][x] = 2;
-          continue;
-        }
-        if (x >= 90 && (y <= 11 || y >= 31)) {
-          this.grid[y][x] = 2;
-          continue;
-        }
-
-        const westMagma = x >= 14 && x <= 15 && y >= 4;
-        const midMagma = x >= 39 && x <= 48 && y >= 12 && y <= 31;
-        const eastSealMagma = x >= 47 && x <= 48 && y >= 32; // Sella paso sur bajo m3_east_gate
-        const northLavaTrench = (y === 12 || y === 13) && x >= 15 && x <= 86;
-        const southLavaTrench = (y === 28 || y === 29) && x >= 15 && x <= 86;
-        const swCornerLava = (y === 30 || y === 31) && x <= 14;
-        const northGeyserFlank = x >= 16 && x <= 38 && y >= 4 && y <= 6;
-        const outerFrontierMagma = (x === 85 || x === 86); // Sella acceso al Gran Crisol
-        const outerSwLava = x >= 49 && x <= 51 && y >= 32;
-
-        if (
-          westMagma || midMagma || eastSealMagma || northLavaTrench ||
-          southLavaTrench || swCornerLava || northGeyserFlank || outerFrontierMagma || outerSwLava
-        ) {
+        } else {
           this.grid[y][x] = 3;
         }
       }
     }
 
-    // Capa 2: Terrazas de ceniza, riscos volcánicos y pozos de magma en franjas ociosas
-    this._fillRect(17, 15, 38, 27, 0, new Set([3]));
-    this._fillRect(39, 5, 45, 11, 0, new Set([2, 3]));
-    this._fillRect(18, 32, 46, 41, 0, new Set([3]));
-    this._fillRect(50, 14, 83, 27, 0, new Set([3]));
-    this._fillRect(52, 5, 83, 11, 0, new Set([3]));
-    this._fillRect(52, 32, 83, 49, 0, new Set([3]));
-    this._fillRect(91, 13, 111, 29, 0, new Set([3]));
+    // 2. Terrazas volcánicas en espiral ascendente
+    // Sector SE: Llegada
+    this._fillRect(66, 62, 82, 76, 0);
+    // Sector SO: Fragua de Borin, Alcaide y Cámara Secreta SO
+    this._fillRect(22, 60, 58, 76, 0);
+    this._fillRect(6, 62, 16, 74, 0); // Cámara secreta SO (ash_secret_barrier)
+    // Sector Oeste: Bastión Forjaceniza (elev 2)
+    this._fillRect(8, 24, 32, 52, 0);
+    // Sector Norte: Yunque del Norte (Núcleo de Embestida, elev 3)
+    this._fillRect(12, 6, 36, 18, 0);
+    // Sector NE: Fundición de Escoria (elev 2)
+    this._fillRect(42, 8, 78, 28, 0);
+    // Sector Este Intermedio: Contrafuerte de Atalaya Este
+    this._fillRect(68, 34, 82, 54, 0);
+    // CORAZÓN CENTRAL DEL VOLCÁN: Gran Crisol (elev 3, rodeado de foso de magma!)
+    this._carveOrganicBlob(50, 44, 12.5, 10.2, 0, 1.3);
+    this._fillRect(40, 36, 60, 52, 0);
 
-    const onlyAsh = new Set([0]);
-    // Pozos de magma y mesetas basálticas en franjas sur/norte libres
-    this._carveOrganicBlob(8, 25, 2.5, 2.2, 3, 1.2, onlyAsh);
-    this._carveOrganicBlob(8, 46, 3.2, 2.6, 3, 2.1, onlyAsh);
-    this._carveOrganicBlob(25, 46, 4.0, 2.8, 3, 0.7, onlyAsh);
-    this._carveOrganicBlob(41, 46, 3.5, 2.8, 3, 1.8, onlyAsh);
-    this._carveOrganicBlob(54, 46, 3.2, 2.6, 3, 2.4, onlyAsh);
-    this._carveOrganicBlob(79, 46, 3.5, 2.8, 3, 1.4, onlyAsh);
-    this._carveOrganicBlob(54, 6, 2.6, 1.8, 3, 0.9, onlyAsh);
-    this._carveOrganicBlob(80, 6, 2.8, 1.8, 3, 2.7, onlyAsh);
-    this._carveOrganicBlob(108, 27, 2.4, 2.0, 2, 1.5, onlyAsh);
-    this._carveOrganicBlob(4, 46, 2.2, 3.0, 2, 2.0, onlyAsh);
+    // 3. Calzadas de obsidiana en circuitos
+    const prot = new Set([2, 3, 5, 6]);
+    this._carvePathChain([[74, 68], [64, 68], [52, 68], [38, 68], [26, 68], [22, 56]], 1, 1, prot, 0.45, 0.7);
+    this._carvePathChain([[16, 68], [11, 68]], 1, 1, prot, 0.1, 0.3);
+    // Anillo Bastión Forjaceniza
+    this._carvePathChain([[14, 46], [14, 30], [26, 29], [28, 46], [14, 46]], 1, 1, prot, 0.35, 1.2);
+    this._carvePathChain([[20, 26], [20, 14], [28, 12]], 1, 1, prot, 0.3, 1.8);
+    // Fundición NE y Contrafuerte Este
+    this._carvePathChain([[44, 22], [54, 14], [68, 14], [74, 22], [74, 44], [66, 44]], 1, 1, prot, 0.5, 1.5);
+    this._carvePathChain([[46, 22], [68, 22]], 1, 1, prot, 0.3, 2.2);
+    // Anillo del Gran Crisol Central
+    this._carvePathChain([[50, 36], [43, 40], [43, 48], [50, 51], [57, 48], [57, 40], [50, 36]], 1, 1, prot, 0.3, 1.9);
 
-    // Capa 3: Red de calzadas de obsidiana en circuitos e interconexiones
-    const protectedTerrain = new Set([2, 3, 5]);
-    // Sector Oeste: Acantilado -> Desvío Norte -> Yunque NE (respetando barrera norte en x=25..26)
-    this._carvePathChain([[6, 19], [10, 14], [11, 9], [13, 9]], 1, 1, protectedTerrain, 0.4, 0.8);
-    this._carvePathChain([[17, 9], [25, 9], [36, 9]], 1, 1, protectedTerrain, 0.45, 1.6);
-    this._carvePathChain([[10, 19], [13, 19]], 1, 1, protectedTerrain, 0.1, 0.3);
-    // Bastión Forjaceniza: anillo alrededor de las 4 herrerías y casas + unión hacia Fragua Sur y Alcaide SE
-    this._carvePathChain([[17, 19], [20, 15], [27, 15], [32, 16], [35, 19], [31, 23], [24, 24], [20, 22], [17, 19]], 1, 1, protectedTerrain, 0.4, 1.1);
-    this._carveRoadSegment(17, 19, 38, 19, 1, 1, protectedTerrain, 0.2, 0.5);
-    this._carvePathChain([[25, 22], [25, 26]], 1, 1, protectedTerrain, 0.15, 0.9);
-    this._carvePathChain([[34, 22], [35, 26]], 1, 1, protectedTerrain, 0.15, 1.7); // Bucle hacia puente sur-este
-    // Zona Sur de Borin + Alcaide SE + Cámara Secreta SO
-    this._carvePathChain([[8, 36], [11, 36]], 1, 1, protectedTerrain, 0.1, 0.2);
-    this._carvePathChain([[17, 36], [24, 36], [33, 35], [41, 36], [36, 39], [25, 38], [25, 31]], 1, 1, protectedTerrain, 0.55, 2.1);
-    this._carveRoadSegment(35, 31, 39, 35, 1, 1, protectedTerrain, 0.35, 1.4);
+    // 4. Puentes de hierro forjado sobre fosos de magma (tile = 4)
+    this._fillRect(58, 67, 66, 69, 4); // Llegada SE -> Terrazas SO (ash_shortcut_barrier)
+    this._fillRect(16, 67, 22, 69, 4); // Cámara Secreta SO (ash_secret_barrier)
+    this._fillRect(21, 52, 23, 60, 4); // Subida SO -> Bastión Oeste
+    this._fillRect(20, 18, 22, 24, 4); // Bastión -> Yunque Norte (ash_north_pass_barrier)
+    this._fillRect(32, 22, 42, 24, 4); // Bastión -> Fundición NE (m3_east_gate)
+    this._fillRect(73, 28, 75, 34, 4); // Fundición NE -> Contrafuerte Este
+    this._fillRect(73, 54, 75, 62, 4); // Atajo Contrafuerte Este -> Llegada SE (cierra la espiral!)
+    this._fillRect(49, 28, 51, 36, 4); // Viaducto Norte al Gran Crisol Central (m3_citadel_gate)
+    this._fillRect(60, 43, 68, 45, 4); // Puente Este al Gran Crisol (desde Contrafuerte)
 
-    // Foso de Escoria Este (x=50..84): anillos Norte y Sur con rutas diagonales orgánicas
-    this._carvePathChain([[51, 19], [58, 21], [67, 20], [76, 18], [83, 19]], 1, 1, protectedTerrain, 0.85, 0.6);
-    this._carvePathChain([[59, 17], [59, 10], [67, 8], [75, 10], [76, 17]], 1, 1, protectedTerrain, 0.55, 1.5);
-    this._carvePathChain([[57, 22], [57, 37], [60, 40], [67, 41], [73, 39], [76, 35], [76, 21]], 1, 1, protectedTerrain, 0.6, 2.3);
-    this._carvePathChain([[67, 10], [67, 41]], 1, 1, protectedTerrain, 0.25, 1.2);
+    // 5. Escalinatas 2.5D volcánicas (tile = 6)
+    this._fillRect(21, 51, 23, 52, 6); // Subida al Bastión Oeste (elev 1 -> 2)
+    this._fillRect(20, 16, 22, 17, 6); // Subida al Yunque Norte (elev 2 -> 3)
+    this._fillRect(44, 21, 45, 23, 6); // Subida a la Fundición NE (elev 1 -> 2)
+    this._fillRect(49, 36, 51, 37, 6); // Subida al Gran Crisol Central (elev 2 -> 3)
+    this._fillRect(59, 43, 60, 45, 6); // Acceso Este al Gran Crisol (elev 2 -> 3)
 
-    // Gran Crisol Este: anillo alrededor de la arena del Coloso
-    this._carvePathChain([[91, 19], [94, 16], [100, 15], [105, 17], [108, 19]], 1, 1, protectedTerrain, 0.35, 1.7);
-    this._carvePathChain([[91, 20], [94, 24], [100, 25], [105, 22], [108, 19]], 1, 1, protectedTerrain, 0.35, 2.8);
-
-    // Capa 4: Puentes de hierro forjado sobre magma (tile = 4)
-    this._fillRect(13, 8, 16, 10, 4);    // Desvío Norte
-    this._fillRect(36, 8, 40, 10, 4);    // Hacia Yunque NE
-    this._fillRect(13, 19, 16, 20, 4);   // Atajo Central (ash_shortcut_barrier)
-    this._fillRect(25, 12, 26, 15, 4);   // Norte -> Bastión (ash_north_pass_barrier)
-    this._fillRect(25, 27, 26, 30, 4);   // Bastión -> Fragua Sur
-    this._fillRect(34, 27, 35, 30, 4);   // Puente Sur-Este -> Alcaide SE (crea bucle sur completo)
-    this._fillRect(12, 35, 16, 36, 4);   // Cámara Secreta SO (ash_secret_barrier)
-    this._fillRect(38, 19, 50, 20, 4);   // Puente Estrecho -> Escoria (m3_east_gate)
-    this._fillRect(58, 11, 59, 15, 4);   // Escoria -> Bastión Norte O (despeja Atalaya en 56,15)
-    this._fillRect(66, 11, 68, 15, 4);   // Escoria -> Bastión Norte Centro
-    this._fillRect(75, 11, 76, 15, 4);   // Escoria -> Bastión Norte E
-    this._fillRect(56, 27, 57, 32, 4);   // Escoria -> Bóveda Sur O
-    this._fillRect(66, 27, 68, 32, 4);   // Escoria -> Bóveda Sur Centro
-    this._fillRect(75, 27, 76, 32, 4);   // Escoria -> Bóveda Sur E
-    this._fillRect(83, 19, 91, 20, 4);   // Viaducto del Crisol (m3_citadel_gate)
-
-    // Capa 5: Plazas de piedra forjada simétricas (tile = 5)
-    this._fillRect(4, 17, 8, 21, 5);     // Acantilado Oeste
-    this._fillRect(24, 17, 28, 21, 5);   // Plaza Bastión Forjaceniza
-    this._fillRect(41, 6, 45, 10, 5);    // Yunque NE
-    this._fillRect(23, 34, 27, 38, 5);   // Fragua Sur Borin
-    this._fillRect(5, 34, 9, 38, 5);     // Cámara Secreta SO
-    this._fillRect(39, 34, 44, 39, 5);   // Cámara del Alcaide SE
-    this._fillRect(55, 15, 57, 17, 5);   // Plazoleta Atalaya Oeste Escoria
-    this._fillRect(65, 6, 69, 10, 5);    // Bastión Norte de Escoria
-    this._fillRect(65, 18, 69, 22, 5);   // Fundición Avanzada Central
-    this._fillRect(65, 39, 69, 43, 5);   // Bóveda de Ceniza Sur
-    for (let y = 15; y <= 24; y++) {
-      for (let x = 94; x <= 105; x++) {
-        if (Math.hypot(x - 99.5, y - 19.5) <= 4.8) this.grid[y][x] = 5;
+    // 6. Plazas de piedra forjada (tile = 5)
+    this._fillRect(72, 66, 76, 70, 5); // Plaza Desembarco SE
+    this._fillRect(36, 66, 40, 70, 5); // Fragua de Borin SO
+    this._fillRect(48, 66, 53, 71, 5); // Cámara del Alcaide SE
+    this._fillRect(9, 66, 13, 70, 5);  // Cámara Secreta SO
+    this._fillRect(18, 36, 22, 40, 5); // Plaza Bastión Forjaceniza (elev 2)
+    this._fillRect(22, 9, 26, 13, 5);  // Yunque Norte (Núcleo de Embestida, elev 3)
+    this._fillRect(56, 12, 60, 16, 5); // Atalaya Norte Fundición (elev 2)
+    this._fillRect(72, 41, 76, 45, 5); // Atalaya Este (elev 2)
+    // Arena circular del Coloso de la Fragua en el CORAZÓN DEL VOLCÁN (elev 3)
+    for (let y = 39; y <= 49; y++) {
+      for (let x = 45; x <= 55; x++) {
+        if (Math.hypot(x - 50, y - 44) <= 4.8) this.grid[y][x] = 5;
       }
     }
-    this._fillRect(107, 17, 111, 21, 5); // Plaza Portal Este (3504, 624)
+    this._fillRect(48, 49, 52, 52, 5); // Plataforma del Portal a Ciudadela Astral (elev 3)
   }
 
   /**
-   * Mundo 4: Ciudadela Astral (`astral_citadel`, 120x56).
-   * Archipiélago flotante de cuarzo sobre el vacío cósmico con siluetas biseladas,
-   * paseos perimetrales y anillo oriental de 4 pasarelas cristalinas:
-   * - Respeta los 4 sellos obligatorios: m4_north_bridge_vines (26,12), m4_south_bridge_barrier (26,30),
-   *   m4_zenith_gate (48,21) y m4_citadel_gate (90,21).
-   * - Conecta casas, obeliscos, santuarios y atalayas en circuitos continuos sin depender de una sola línea recta.
+   * Mundo 4: Ciudadela Astral (`astral_citadel`, 88x84) — Constelación Cardinal en Estrella 2.5D (Sur -> Norte).
+   * Archipiélago flotante simétrico de cuarzo sobre el vacío cósmico en 3 niveles de altitud:
+   * - Sur (col 36..52, row 68..79, elev 1): Terraza de Llegada Estelar.
+   * - Centro-Sur (col 32..56, row 44..62, elev 2): Enclave del Prisma (Hub).
+   * - Ala Oeste (col 6..26, row 38..58, elev 2->3): Observatorio del Ocaso (Núcleo de Éter Magnético).
+   * - Ala Este (col 62..82, row 38..58, elev 2->3): Galería del Segador (Minijefe + Gruta).
+   * - Anillo Superior (col 14..74, row 22..38, elev 2): Agujas Gemelas NO y NE + 3 Atalayas.
+   * - Ápice Norte (col 32..56, row 4..20, elev 3): Gran Plaza del Cenit (Arconte + Altar de la Unificación).
    * @private
    */
   _generateAstralCitadelLayout() {
-    // Capa 1: Vacío estelar base (tile = 3) y siluetas biseladas de las 9 plataformas de cuarzo
+    // 1. Vacío estelar base (tile = 3)
     for (let y = 0; y < this.rows; y++) {
       for (let x = 0; x < this.cols; x++) {
         this.grid[y][x] = 3;
-
-        // P1: Terraza de Llegada Oeste (esquinas redondeadas hacia vacío)
-        if (x >= 3 && x <= 12 && y >= 17 && y <= 25 && !(x === 3 && (y === 17 || y === 25))) {
-          this.grid[y][x] = 0;
-        }
-        // P2: Enclave del Prisma (Ciudad Astral) con esquinas exteriores biseladas
-        if (x >= 17 && x <= 37 && y >= 13 && y <= 29) {
-          const inBisel = (x <= 18 && (y === 13 || y === 29)) || (x >= 36 && (y === 13 || y === 29));
-          if (!inBisel) this.grid[y][x] = 0;
-        }
-        // P3: Observatorio Norte
-        if (x >= 19 && x <= 36 && y >= 4 && y <= 11) {
-          this.grid[y][x] = y <= 4 ? 2 : 0;
-        }
-        // P4: Galería Sur
-        if (x >= 18 && x <= 35 && y >= 32 && y <= 42 && !(x === 18 && y >= 41)) {
-          this.grid[y][x] = 0;
-        }
-        // P5: Atrio Disperso del Segador (SE)
-        if (x >= 38 && x <= 47 && y >= 32 && y <= 41 && !(x === 47 && (y === 32 || y === 41))) {
-          this.grid[y][x] = 0;
-        }
-        // P6: Concourse del Prisma Oriental
-        if (x >= 49 && x <= 84 && y >= 15 && y <= 28) {
-          const notchVoid = (x >= 49 && x <= 51 && y >= 25) || (x >= 82 && y >= 26) || (x >= 81 && y <= 16);
-          if (!notchVoid) this.grid[y][x] = y <= 15 ? 2 : 0;
-        }
-        // P7: Aguja Astral Norte
-        if (x >= 57 && x <= 78 && y >= 4 && y <= 12) {
-          this.grid[y][x] = y <= 4 ? 2 : 0;
-        }
-        // P8: Nave Estelar Sur (silueta acotada sin franja inferior ociosa)
-        if (x >= 54 && x <= 81 && y >= 33 && y <= 48) {
-          const notchVoid = (x <= 56 && y >= 45) || (x >= 79 && y >= 45);
-          if (!notchVoid) this.grid[y][x] = 0;
-        }
-        // P9: Gran Plaza del Cenit Este (octagonal suave)
-        if (x >= 93 && x <= 116 && y >= 12 && y <= 31) {
-          const cornerCut = (x >= 113 && (y <= 14 || y >= 28)) || (x <= 95 && y >= 29);
-          if (!cornerCut) this.grid[y][x] = y <= 12 ? 2 : 0;
-        }
       }
     }
 
-    // Estanques etéreos decorativos en áreas ociosas de P6/P8
-    const onlyQuartz = new Set([0]);
-    this._carveOrganicBlob(52, 24, 1.8, 1.5, 3, 1.3, onlyQuartz);
-    this._carveOrganicBlob(80, 24, 1.9, 1.6, 3, 2.2, onlyQuartz);
-    this._carveOrganicBlob(58, 46, 1.7, 1.3, 3, 0.8, onlyQuartz);
-    this._carveOrganicBlob(76, 46, 1.7, 1.3, 3, 1.9, onlyQuartz);
+    // 2. Siluetas biseladas de las 7 plataformas celestiales de cuarzo (tile = 0)
+    const carveQuartzPlatform = (x0, y0, x1, y1, cliffNorth = false) => {
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const isCorner = (x === x0 || x === x1) && (y === y0 || y === y1);
+          if (isCorner) continue;
+          this.grid[y][x] = (cliffNorth && y === y0) ? 2 : 0;
+        }
+      }
+    };
 
-    // Capa 3: Calzadas ceremoniales de cuarzo en anillos y circuitos
-    const protectedTerrain = new Set([2, 3, 5]);
-    // P1 & P2 Enclave del Prisma: anillo alrededor de las 4 casas + estatuas + obelisco + ejes N/S/E
-    this._carvePathChain([[6, 21], [12, 21]], 1, 1, protectedTerrain, 0.1, 0.2);
-    this._carvePathChain([[18, 21], [21, 17], [27, 16], [32, 17], [35, 21], [31, 25], [27, 26], [21, 26], [18, 21]], 1, 1, protectedTerrain, 0.4, 1.0);
-    this._carveRoadSegment(18, 21, 36, 21, 1, 1, protectedTerrain, 0.2, 0.5);
-    this._carveRoadSegment(27, 15, 27, 28, 1, 1, protectedTerrain, 0.15, 1.3);
-    // P3 Observatorio Norte
-    this._carvePathChain([[21, 8], [24, 7], [28, 7], [33, 7], [27, 10]], 1, 1, protectedTerrain, 0.35, 1.8);
-    // P4 & P5 Galería Sur -> Atrio del Segador
-    this._carvePathChain([[20, 36], [26, 36], [33, 36], [42, 37], [32, 39], [23, 39], [20, 36]], 1, 1, protectedTerrain, 0.45, 2.1);
+    carveQuartzPlatform(37, 68, 51, 78, false); // P1: Terraza de Llegada Sur (elev 1)
+    carveQuartzPlatform(32, 44, 56, 62, false); // P2: Enclave del Prisma (Hub, elev 2)
+    carveQuartzPlatform(7, 40, 25, 58, true);   // P3: Observatorio del Ocaso Oeste (elev 2->3)
+    carveQuartzPlatform(63, 40, 81, 58, true);  // P4: Galería del Segador Este (elev 2->3)
+    carveQuartzPlatform(16, 23, 35, 36, true);  // P5: Aguja Estelar NO (elev 2)
+    carveQuartzPlatform(53, 23, 72, 36, true);  // P6: Aguja Estelar NE (elev 2)
+    carveQuartzPlatform(37, 25, 51, 36, false); // P7: Concourse Estelar Central (elev 2)
+    carveQuartzPlatform(32, 5, 56, 19, true);   // P8: Gran Plaza del Cenit Norte (elev 3)
 
-    // P6/P7/P8 Anillo Oriental de las Agujas Estelares (circuito 360° por 4 pasarelas secundarias)
-    this._carvePathChain([[50, 21], [59, 20], [67, 21], [75, 22], [83, 21]], 1, 1, protectedTerrain, 0.7, 0.7);
-    this._carvePathChain([[59, 17], [59, 9], [67, 8], [74, 9], [74, 17]], 1, 1, protectedTerrain, 0.5, 1.5);
-    this._carvePathChain([[59, 22], [59, 36], [61, 40], [67, 41], [73, 40], [74, 36], [74, 22]], 1, 1, protectedTerrain, 0.55, 2.4);
-    this._carvePathChain([[67, 8], [67, 41]], 1, 1, protectedTerrain, 0.2, 1.2);
+    // 3. Calzadas ceremoniales de cuarzo en anillos
+    const prot = new Set([2, 3, 5, 6]);
+    this._carvePathChain([[44, 76], [44, 68]], 1, 1, prot, 0.1, 0.2);
+    // Anillo Enclave del Prisma
+    this._carvePathChain([[35, 53], [38, 47], [44, 46], [50, 47], [53, 53], [50, 59], [44, 60], [38, 59], [35, 53]], 1, 1, prot, 0.3, 1.0);
+    // Observatorio Oeste & Galería Este
+    this._carvePathChain([[24, 49], [16, 44], [12, 49], [16, 54], [24, 49]], 1, 1, prot, 0.3, 1.4);
+    this._carvePathChain([[64, 49], [72, 44], [76, 49], [72, 54], [64, 49]], 1, 1, prot, 0.3, 1.9);
+    // Anillo Superior (Aguja NO <-> Concourse <-> Aguja NE)
+    this._carvePathChain([[25, 30], [44, 30], [63, 30]], 1, 1, prot, 0.25, 1.2);
+    // Gran Plaza del Cenit Norte
+    this._carvePathChain([[44, 18], [36, 13], [38, 8], [44, 7], [50, 8], [52, 13], [44, 18]], 1, 1, prot, 0.3, 2.3);
 
-    // P9 Gran Plaza del Cenit Este: paseo circular alrededor de Arconte y Obelisco
-    this._carvePathChain([[94, 21], [98, 16], [105, 15], [109, 18], [111, 21]], 1, 1, protectedTerrain, 0.35, 1.6);
-    this._carvePathChain([[94, 22], [98, 26], [105, 26], [109, 23], [111, 21]], 1, 1, protectedTerrain, 0.35, 2.7);
+    // 4. Pasarelas de cristal rúnico sobre el vacío cósmico (tile = 4)
+    this._fillRect(43, 62, 45, 68, 4); // Sur -> Enclave del Prisma
+    this._fillRect(25, 48, 32, 50, 4); // Enclave -> Observatorio Oeste (m4_north_bridge_vines)
+    this._fillRect(56, 48, 63, 50, 4); // Enclave -> Galería Este (m4_south_bridge_barrier)
+    this._fillRect(43, 36, 45, 44, 4); // Enclave -> Concourse Superior (m4_zenith_gate)
+    this._fillRect(34, 29, 38, 31, 4); // Concourse -> Aguja NO
+    this._fillRect(50, 29, 54, 31, 4); // Concourse -> Aguja NE
+    this._fillRect(19, 36, 21, 40, 4); // Bucle Observatorio Oeste <-> Aguja NO
+    this._fillRect(67, 36, 69, 40, 4); // Bucle Galería Este <-> Aguja NE
+    this._fillRect(43, 19, 45, 25, 4); // Viaducto Estelar -> Cenit Norte (m4_citadel_gate)
 
-    // Capa 4: Pasarelas de cristal rúnico sobre el éter (tile = 4)
-    this._fillRect(12, 21, 17, 22, 4); // P1 -> Enclave del Prisma
-    this._fillRect(26, 11, 28, 14, 4); // Ciudad -> Observatorio Norte (m4_north_bridge_vines)
-    this._fillRect(26, 28, 28, 32, 4); // Ciudad -> Galería Sur (m4_south_bridge_barrier)
-    this._fillRect(35, 36, 38, 37, 4); // Galería -> Atrio Segador SE
-    this._fillRect(37, 21, 49, 22, 4); // Pasarela del Vacío -> Concourse (m4_zenith_gate)
-    this._fillRect(58, 12, 59, 15, 4); // Concourse -> Aguja Norte (ala oeste)
-    this._fillRect(66, 12, 68, 15, 4); // Concourse -> Aguja Norte (centro)
-    this._fillRect(74, 12, 75, 15, 4); // Concourse -> Aguja Norte (ala este)
-    this._fillRect(58, 28, 59, 33, 4); // Concourse -> Nave Sur (ala oeste)
-    this._fillRect(66, 28, 68, 33, 4); // Concourse -> Nave Sur (centro)
-    this._fillRect(74, 28, 75, 33, 4); // Concourse -> Nave Sur (ala este)
-    this._fillRect(84, 21, 93, 22, 4); // Pasarela Estelar -> Cenit (m4_citadel_gate)
+    // 5. Escalinatas celestiales 2.5D (tile = 6)
+    this._fillRect(43, 61, 45, 62, 6); // Subida al Enclave del Prisma (elev 1 -> 2)
+    this._fillRect(21, 48, 22, 50, 6); // Subida al Trono del Observatorio Oeste (elev 2 -> 3)
+    this._fillRect(66, 48, 67, 50, 6); // Subida al Atrio del Segador Este (elev 2 -> 3)
+    this._fillRect(43, 18, 45, 19, 6); // Subida a la Gran Plaza del Cenit (elev 2 -> 3)
 
-    // Capa 5: Plazas de cuarzo celestial simétricas (tile = 5)
-    this._fillRect(4, 19, 8, 23, 5);     // Terraza Oeste (208, 688)
-    this._fillRect(25, 19, 29, 23, 5);   // Plaza Enclave del Prisma
-    this._fillRect(25, 5, 29, 9, 5);     // Observatorio Norte (880, 240)
-    this._fillRect(24, 34, 28, 38, 5);   // Galería Sur
-    this._fillRect(40, 34, 45, 39, 5);   // Atrio del Segador SE
-    this._fillRect(55, 17, 57, 19, 5);   // Plazoleta Atalaya Oeste Concourse
-    this._fillRect(65, 6, 69, 10, 5);    // Aguja Astral Norte
-    this._fillRect(65, 19, 69, 23, 5);   // Concourse Oriental
-    this._fillRect(65, 39, 69, 43, 5);   // Nave Estelar Sur
-    for (let y = 16; y <= 26; y++) {
-      for (let x = 98; x <= 108; x++) {
-        if (Math.hypot(x - 103, y - 21) <= 4.9) this.grid[y][x] = 5;
+    // 6. Plazas de cuarzo celestial simétricas (tile = 5)
+    this._fillRect(42, 71, 46, 75, 5); // Terraza Sur (spawn)
+    this._fillRect(42, 51, 46, 55, 5); // Plaza Central del Enclave (elev 2)
+    this._fillRect(13, 47, 17, 51, 5); // Altar del Observatorio Oeste (Núcleo de Éter, elev 3)
+    this._fillRect(70, 47, 75, 52, 5); // Atrio del Segador Este (elev 3)
+    this._fillRect(23, 27, 27, 31, 5); // Aguja NO (Atalaya Oeste, elev 2)
+    this._fillRect(61, 27, 65, 31, 5); // Aguja NE (Atalaya Este, elev 2)
+    this._fillRect(42, 28, 46, 32, 5); // Concourse Central (Atalaya Norte, elev 2)
+    // Arena circular del Arconte del Eclipse (Norte, elev 3)
+    for (let y = 9; y <= 17; y++) {
+      for (let x = 39; x <= 49; x++) {
+        if (Math.hypot(x - 44, y - 13) <= 4.7) this.grid[y][x] = 5;
       }
     }
-    this._fillRect(110, 19, 114, 23, 5); // Plaza Portal de Unificación (3600, 688)
+    this._fillRect(42, 5, 46, 8, 5);   // Altar de la Unificación (Ápice Norte, elev 3)
   }
 
   /**
@@ -1342,6 +1271,8 @@ export class Tilemap {
 
         if (tileId === 4) {
           this._drawBiomeBridge(ctx, px, py, x, y, pal);
+        } else if (tileId === 6) {
+          this._drawBiomeStairs(ctx, px, py, x, y, pal);
         } else {
           let stampName = null;
           if (tileId === 0) stampName = `turf_${variantHash & 7}`;
@@ -1373,30 +1304,18 @@ export class Tilemap {
       originY
     );
 
-    // Pasada 4: Bordes sutiles de relieve en terrazas transitables con elevación >= 2
+    // Pasada 4: Arquitectura 2.5D real de terrazas elevadas (muros de contención, biseles y sombras direccionales top-left 35°)
     if (this.elevationGrid) {
-      for (let y = startRow; y < endRow; y++) {
-        const py = y * ts - originY;
-        for (let x = startCol; x < endCol; x++) {
-          const tileId = this.grid[y][x];
-          if (tileId === 2 || tileId === 3) continue;
-          const elev = this.getElevation(x, y);
-          if (elev < 2) continue;
-          const px = x * ts - originX;
-          if (this.getElevation(x, y - 1) < elev) {
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-            ctx.fillRect(px, py, ts, 2);
-          }
-          if (this.getElevation(x - 1, y) < elev) {
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.11)';
-            ctx.fillRect(px, py, 2, ts);
-          }
-          if (this.getElevation(x, y + 1) < elev) {
-            ctx.fillStyle = 'rgba(11, 16, 29, 0.28)';
-            ctx.fillRect(px, py + ts - 3, ts, 3);
-          }
-        }
-      }
+      this._renderElevationTerraces(
+        ctx,
+        pal,
+        startCol,
+        endCol,
+        Math.max(0, startRow - 1),
+        endRow,
+        originX,
+        originY
+      );
     }
 
     this._chunkCache.set(key, canvas);
@@ -2124,7 +2043,7 @@ export class Tilemap {
       }
     }
 
-    // 3. Baranda Sur continua (solo en la fila inferior del puente)
+    // 3. Baranda Sur continua (solo en la fila inferior del puente) + Pilares 2.5D sobre el agua/abismo
     if (!botB) {
       ctx.fillStyle = pal.bridgeRim;
       ctx.fillRect(px, py + ts - 6, ts, 2);
@@ -2140,6 +2059,17 @@ export class Tilemap {
         ctx.fillRect(px + ox + 1, py + ts - 6, 3, 2);
         ctx.fillStyle = pal.bridgeBase;
         ctx.fillRect(px + ox + 1, py + ts - 4, 3, 2);
+      }
+
+      // Pilares de soporte 2.5D visibles bajo el tablero cuando el puente cruza agua/lava/vacío
+      const southTile = y < this.rows - 1 ? this.grid[y + 1][x] : 0;
+      if (southTile === 3) {
+        ctx.fillStyle = '#0b101d';
+        ctx.fillRect(px + 3, py + ts - 1, 5, 4);
+        ctx.fillRect(px + 22, py + ts - 1, 5, 4);
+        ctx.fillStyle = pal.cliffShadow;
+        ctx.fillRect(px + 4, py + ts - 1, 3, 3);
+        ctx.fillRect(px + 23, py + ts - 1, 3, 3);
       }
     }
 
@@ -2161,6 +2091,181 @@ export class Tilemap {
       ctx.fillStyle = '#6f7c91';
       ctx.fillRect(px + ts - 5, py + 2, 2, 12);
       ctx.fillRect(px + ts - 5, py + 18, 2, 12);
+    }
+  }
+
+  /**
+   * Dibuja una escalera / rampa arquitectónica 2.5D (`tile === 6`) adaptada a la paleta del bioma.
+   * Detecta automáticamente si conecta un desnivel Norte-Sur o Este-Oeste para orientar los peldaños
+   * y dibujar pasamanos laterales con sombreado direccional (luz top-left 35°).
+   * @private
+   */
+  _drawBiomeStairs(ctx, px, py, x, y, pal) {
+    const ts = this.tileSize;
+    const nE = this.getElevation(x, y - 1);
+    const sE = this.getElevation(x, y + 1);
+    const clampedY = Math.max(0, Math.min(this.rows - 1, y));
+    const wE = this.getElevation(x - 1, clampedY);
+    const eE = this.getElevation(x + 1, clampedY);
+    const horizontal = Math.abs(wE - eE) > Math.abs(nE - sE);
+
+    // Base de piedra tallada
+    ctx.fillStyle = pal.plazaBase;
+    ctx.fillRect(px, py, ts, ts);
+
+    if (!horizontal) {
+      // Escalinata Norte <-> Sur (4 peldaños nítidos de 8px con huella iluminada y contrahuella sombreada)
+      const stepH = 8;
+      for (let i = 0; i < 4; i++) {
+        const sy = py + i * stepH;
+        ctx.fillStyle = pal.cliffRim;
+        ctx.fillRect(px + 3, sy, ts - 6, 2);
+        ctx.fillStyle = pal.plazaBase;
+        ctx.fillRect(px + 3, sy + 2, ts - 6, 3);
+        ctx.fillStyle = pal.cliffFace;
+        ctx.fillRect(px + 3, sy + 5, ts - 6, 2);
+        ctx.fillStyle = '#0b101d';
+        ctx.fillRect(px + 3, sy + 7, ts - 6, 1);
+      }
+      // Muretes laterales de piedra (balaustradas 2.5D)
+      const leftStair = x > 0 && this.grid[y][x - 1] === 6;
+      const rightStair = x < this.cols - 1 && this.grid[y][x + 1] === 6;
+      if (!leftStair) {
+        ctx.fillStyle = '#0b101d';
+        ctx.fillRect(px, py, 4, ts);
+        ctx.fillStyle = pal.cliffTop;
+        ctx.fillRect(px + 1, py, 2, ts);
+        ctx.fillStyle = pal.cliffRim;
+        ctx.fillRect(px + 1, py, 1, ts);
+      }
+      if (!rightStair) {
+        ctx.fillStyle = '#0b101d';
+        ctx.fillRect(px + ts - 4, py, 4, ts);
+        ctx.fillStyle = pal.cliffShadow;
+        ctx.fillRect(px + ts - 3, py, 2, ts);
+      }
+    } else {
+      // Escalinata Este <-> Oeste (4 peldaños verticales con sombreado direccional)
+      const stepW = 8;
+      for (let i = 0; i < 4; i++) {
+        const sx = px + i * stepW;
+        ctx.fillStyle = pal.cliffRim;
+        ctx.fillRect(sx, py + 3, 2, ts - 6);
+        ctx.fillStyle = pal.plazaBase;
+        ctx.fillRect(sx + 2, py + 3, 3, ts - 6);
+        ctx.fillStyle = pal.cliffFace;
+        ctx.fillRect(sx + 5, py + 3, 2, ts - 6);
+        ctx.fillStyle = '#0b101d';
+        ctx.fillRect(sx + 7, py + 3, 1, ts - 6);
+      }
+      const topStair = y > 0 && this.grid[y - 1][x] === 6;
+      const botStair = y < this.rows - 1 && this.grid[y + 1][x] === 6;
+      if (!topStair) {
+        ctx.fillStyle = '#0b101d';
+        ctx.fillRect(px, py, ts, 4);
+        ctx.fillStyle = pal.cliffRim;
+        ctx.fillRect(px, py + 1, ts, 2);
+      }
+      if (!botStair) {
+        ctx.fillStyle = '#0b101d';
+        ctx.fillRect(px, py + ts - 4, ts, 4);
+        ctx.fillStyle = pal.cliffShadow;
+        ctx.fillRect(px, py + ts - 3, ts, 2);
+      }
+    }
+  }
+
+  /**
+   * Renderiza muros de contención 2.5D reales, cornisas iluminadas y sombras proyectadas
+   * (dirección top-left 35° según art-direction.md) en todos los desniveles de `elevationGrid`.
+   * @private
+   */
+  _renderElevationTerraces(ctx, pal, startCol, endCol, startRow, endRow, originX, originY) {
+    const ts = this.tileSize;
+    for (let y = startRow; y < endRow; y++) {
+      const py = y * ts - originY;
+      for (let x = startCol; x < endCol; x++) {
+        const tileId = this.grid[y]?.[x];
+        if (tileId === 2 || tileId === 3 || tileId === 6 || tileId === 4) continue;
+        const elev = this.getElevation(x, y);
+        if (elev < 2) continue;
+
+        const px = x * ts - originX;
+        const h = this._hash2D(x, y, 31);
+        const nTile = this.getTile(x, y - 1);
+        const sTile = this.getTile(x, y + 1);
+        const wTile = this.getTile(x - 1, y);
+        const eTile = this.getTile(x + 1, y);
+
+        const nElev = this.getElevation(x, y - 1);
+        const sElev = this.getElevation(x, y + 1);
+        const wElev = this.getElevation(x - 1, y);
+        const eElev = this.getElevation(x + 1, y);
+
+        // 1. Cornisa iluminada Norte y Oeste (luz top-left 35°)
+        if (nElev < elev && nTile !== 6 && nTile !== 4) {
+          ctx.fillStyle = '#0b101d';
+          ctx.fillRect(px, py, ts, 1);
+          ctx.fillStyle = pal.cliffRim;
+          ctx.fillRect(px, py + 1, ts, 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+          ctx.fillRect(px, py + 3, ts, 1);
+        }
+        if (wElev < elev && wTile !== 6 && wTile !== 4) {
+          ctx.fillStyle = '#0b101d';
+          ctx.fillRect(px, py, 1, ts);
+          ctx.fillStyle = pal.cliffRim;
+          ctx.fillRect(px + 1, py, 2, ts);
+        }
+
+        // 2. Borde Este sombreado + sombra proyectada hacia el Este sobre nivel inferior
+        if (eElev < elev && eTile !== 6 && eTile !== 4) {
+          const drop = elev - eElev;
+          ctx.fillStyle = pal.cliffFace;
+          ctx.fillRect(px + ts - 3, py, 2, ts);
+          ctx.fillStyle = '#0b101d';
+          ctx.fillRect(px + ts - 1, py, 1, ts);
+          // Sombra proyectada sobre la loseta este inferior
+          if (eTile !== 2 && eTile !== 3) {
+            ctx.fillStyle = 'rgba(11, 16, 29, 0.24)';
+            ctx.fillRect(px + ts, py + 2, 4 + drop * 2, ts);
+          }
+        }
+
+        // 3. Cara vertical 2.5D de muro de contención Sur cuando la loseta sur está a menor elevación
+        if (sElev < elev && sTile !== 6 && sTile !== 4 && sTile !== 2) {
+          const drop = Math.min(2, elev - sElev);
+          const wallH = drop >= 2 ? 16 : 11;
+          const faceY = py + ts - 4;
+          const splitX = 12 + (h % 9);
+
+          // Sombra proyectada hacia el sur-este sobre el terreno inferior
+          ctx.fillStyle = 'rgba(11, 16, 29, 0.30)';
+          ctx.fillRect(px + 2, faceY + wallH, ts, 5 + drop * 2);
+
+          // Borde superior biselado de la terraza
+          ctx.fillStyle = '#0b101d';
+          ctx.fillRect(px, faceY - 1, ts, 1);
+          ctx.fillStyle = pal.cliffRim;
+          ctx.fillRect(px, faceY, ts, 2);
+
+          // Mampostería / estrato vertical del muro de contención
+          ctx.fillStyle = pal.cliffFace;
+          ctx.fillRect(px, faceY + 2, ts, wallH - 2);
+          ctx.fillStyle = pal.cliffShadow;
+          ctx.fillRect(px, faceY + Math.floor(wallH * 0.58), ts, wallH - Math.floor(wallH * 0.58));
+
+          // Bloques facetados iluminados
+          ctx.fillStyle = pal.cliffTop;
+          ctx.fillRect(px + 2, faceY + 3, splitX - 3, Math.max(3, wallH - 7));
+          ctx.fillRect(px + splitX + 2, faceY + 3, ts - splitX - 4, Math.max(3, wallH - 8));
+
+          // Junta vertical entre sillares + contorno inferior
+          ctx.fillStyle = '#0b101d';
+          ctx.fillRect(px + splitX, faceY + 2, 1, wallH - 2);
+          ctx.fillRect(px, faceY + wallH - 1, ts, 2);
+        }
+      }
     }
   }
 

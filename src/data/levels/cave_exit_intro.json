@@ -10,8 +10,8 @@
   "biome": "cave_exit_intro",
   "layoutPreset": "cave_exit_intro",
   "weather": "pollen",
-  "cols": 112,
-  "rows": 52,
+  "cols": 84,
+  "rows": 80,
   "tileSize": 32,
   "startDormant": true,
   "enableStealth": false,
@@ -24,38 +24,34 @@
   "spawnPoints": [
     {
       "id": "default",
-      "label": "Salida de la Cueva",
+      "label": "Salida de la Cueva (Meseta NO)",
       "x": 248,
       "y": 208
     },
     {
       "id": "east_sanctuary",
-      "label": "Aldea del Alba",
+      "label": "Aldea del Alba (Hub Central)",
       "x": 1152,
-      "y": 620
+      "y": 672
     },
     {
       "id": "eastern_frontier",
-      "label": "Valle de las Atalayas",
-      "x": 2080,
-      "y": 640
+      "label": "Valle Sur de las Atalayas",
+      "x": 1184,
+      "y": 1632
     }
   ],
   "arenaCenter": {
-    "x": 3056,
-    "y": 640
+    "x": 2176,
+    "y": 1376
   },
   "perimeterConfig": {
     "enabled": true,
     "step": 108,
-    "hasOpenRoad": true,
-    "roadGapY": [
-      540,
-      740
-    ],
+    "hasOpenRoad": false,
     "streamGapX": [
-      690,
-      860
+      680,
+      840
     ],
     "caveSafeZone": {
       "x": 0,
@@ -67,7 +63,7 @@
   "corridorZones": [
     {
       "id": "m1_bridge_pass",
-      "x": 692,
+      "x": 672,
       "y": 532,
       "width": 176,
       "height": 116,
@@ -75,18 +71,18 @@
     },
     {
       "id": "m1_gorge_corridor",
-      "x": 1520,
-      "y": 592,
-      "width": 160,
-      "height": 96,
+      "x": 1120,
+      "y": 1040,
+      "width": 128,
+      "height": 128,
       "label": "Garganta del Roble"
     },
     {
       "id": "m1_viaduct_corridor",
-      "x": 2512,
-      "y": 592,
-      "width": 224,
-      "height": 96,
+      "x": 1728,
+      "y": 1328,
+      "width": 200,
+      "height": 112,
       "label": "Viaducto del Vigía"
     }
   ],
@@ -134,56 +130,56 @@
       "flickerSpeed": 1.8
     },
     {
-      "x": 1792,
-      "y": 540,
+      "x": 752,
+      "y": 1584,
       "radius": 220,
       "color": "#D4A349",
       "intensity": 0.68,
       "flickerSpeed": 1.8
     },
     {
-      "x": 2080,
-      "y": 280,
+      "x": 1040,
+      "y": 1418,
       "radius": 240,
       "color": "#fb923c",
       "intensity": 0.74,
       "flickerSpeed": 2.1
     },
     {
-      "x": 2080,
-      "y": 1260,
+      "x": 1040,
+      "y": 2043,
       "radius": 240,
       "color": "#4ade80",
       "intensity": 0.7,
       "flickerSpeed": 1.9
     },
     {
-      "x": 3056,
-      "y": 640,
+      "x": 2161,
+      "y": 1353,
       "radius": 320,
       "color": "#2dd4bf",
       "intensity": 0.76,
       "flickerSpeed": 2
     },
     {
-      "x": 3376,
-      "y": 624,
+      "x": 2391,
+      "y": 1339,
       "radius": 210,
       "color": "#2dd4bf",
       "intensity": 0.76,
       "flickerSpeed": 2.1
     },
     {
-      "x": 1784,
-      "y": 1292,
+      "x": 744,
+      "y": 2063,
       "radius": 170,
       "color": "#fbbf24",
       "intensity": 0.58,
       "flickerSpeed": 2
     },
     {
-      "x": 2260,
-      "y": 1342,
+      "x": 1220,
+      "y": 2095,
       "radius": 170,
       "color": "#fbbf24",
       "intensity": 0.58,
@@ -201,7 +197,7 @@
       "id": "m1_starter_sword",
       "propType": "starter_sword",
       "x": 240,
-      "y": 268,
+      "y": 260,
       "label": "Espada del Alba"
     },
     {
@@ -229,8 +225,8 @@
     {
       "id": "m1_barricade_l",
       "propType": "cliff_rock",
-      "x": 392,
-      "y": 336
+      "x": 376,
+      "y": 302
     },
     {
       "id": "m1_cracked_rock_1",
@@ -276,7 +272,7 @@
       "essenceReward": 12,
       "label": "Pedestal del Núcleo de Brasa",
       "x": 436,
-      "y": 846
+      "y": 880
     },
     {
       "id": "m1_pedestal_crystal_r",
@@ -337,8 +333,8 @@
     {
       "id": "m1_sanctuary_altar",
       "propType": "sanctuary_altar",
-      "x": 1130,
-      "y": 526
+      "x": 1152,
+      "y": 608
     },
     {
       "id": "m1_horde_totem",
@@ -355,14 +351,14 @@
       "runeColor": "#4ade80",
       "label": "Sello del Roble Antiguo",
       "sealedHint": "Explora la Arboleda Norte y derrota al Ciervo Acorazado para abrir el santuario oriental.",
-      "x": 1608,
-      "y": 602
+      "x": 1168,
+      "y": 1072
     },
     {
       "id": "m1_portal_to_marsh",
       "propType": "world_portal",
-      "x": 3338,
-      "y": 586,
+      "x": 2410,
+      "y": 1336,
       "portalColor": "#2dd4bf",
       "targetWorld": "marsh_of_spores",
       "targetSpawnId": "default",
@@ -375,8 +371,8 @@
     {
       "id": "m1_watchtower_west",
       "propType": "watchtower",
-      "x": 1760,
-      "y": 486,
+      "x": 672,
+      "y": 1408,
       "biomeTint": "cave_exit_intro",
       "runeColor": "#D4A349",
       "essenceReward": 5,
@@ -385,8 +381,8 @@
     {
       "id": "m1_watchtower_north",
       "propType": "watchtower",
-      "x": 2048,
-      "y": 220,
+      "x": 1568,
+      "y": 1408,
       "biomeTint": "cave_exit_intro",
       "runeColor": "#fb923c",
       "essenceReward": 6,
@@ -395,8 +391,8 @@
     {
       "id": "m1_watchtower_south",
       "propType": "watchtower",
-      "x": 2048,
-      "y": 1200,
+      "x": 1152,
+      "y": 2080,
       "biomeTint": "cave_exit_intro",
       "runeColor": "#4ade80",
       "essenceReward": 6,
@@ -405,8 +401,8 @@
     {
       "id": "m1_frontier_brazier",
       "propType": "elemental_brazier",
-      "x": 2144,
-      "y": 268,
+      "x": 1536,
+      "y": 1504,
       "runeColor": "#fb923c",
       "essenceReward": 5,
       "label": "Brasero de la Cresta Vigía"
@@ -414,8 +410,8 @@
     {
       "id": "m1_frontier_obelisk",
       "propType": "runic_obelisk",
-      "x": 1760,
-      "y": 1260,
+      "x": 720,
+      "y": 2043,
       "biomeTint": "forest",
       "runeColor": "#38bdf8",
       "essenceReward": 4,
@@ -426,8 +422,8 @@
     {
       "id": "m1_citadel_gate",
       "propType": "runic_gate",
-      "x": 2716,
-      "y": 602,
+      "x": 1840,
+      "y": 1360,
       "biomeTint": "forest",
       "runeColor": "#fb923c",
       "sealedBy": [
@@ -438,16 +434,16 @@
     {
       "id": "m1_frontier_altar",
       "propType": "sanctuary_altar",
-      "x": 2848,
-      "y": 500,
+      "x": 2016,
+      "y": 1248,
       "biomeTint": "forest",
       "label": "Altar de la Zarza Oriental"
     },
     {
       "id": "m1_frontier_horde_totem",
       "propType": "horde_totem",
-      "x": 2856,
-      "y": 744,
+      "x": 2018,
+      "y": 1446,
       "label": "Estela del Valle Oriental"
     },
     {
@@ -474,8 +470,8 @@
     {
       "id": "m1_backtrack_pylon",
       "propType": "ether_pylon",
-      "x": 712,
-      "y": 864,
+      "x": 664,
+      "y": 910,
       "isBacktrackSecret": true,
       "optional": true,
       "runeColor": "#A855F7",
@@ -494,8 +490,8 @@
     {
       "id": "m1_mural",
       "propType": "ancient_mural",
-      "x": 1664,
-      "y": 512,
+      "x": 632,
+      "y": 1518,
       "label": "Mural de la Cueva Hendida",
       "sketchKind": "relic_arch",
       "loreText": "Representa la unión del Brazalete con los cuatro Núcleos Elementales antes de la Fractura.",
@@ -521,8 +517,8 @@
       "doorStyle": "cave_entrance",
       "targetInterior": "cave_ember_grotto",
       "label": "Cueva de las Brasas",
-      "x": 2116,
-      "y": 74,
+      "x": 1376,
+      "y": 96,
       "optional": true
     },
     {
@@ -561,8 +557,8 @@
       "propType": "signpost",
       "label": "Poste de la Ruta",
       "directionsText": "← Aldea del Alba · ↑ Cresta Norte (Cueva Secreta) · → Viaducto del Guardián Zarza",
-      "x": 1952,
-      "y": 576,
+      "x": 920,
+      "y": 1550,
       "optional": true
     },
     {
@@ -585,8 +581,8 @@
       "id": "ov1_banner_2",
       "propType": "banner_pole",
       "bannerColor": "#3B6E5C",
-      "x": 2496,
-      "y": 576,
+      "x": 1432,
+      "y": 1550,
       "optional": true
     },
     {
@@ -599,8 +595,8 @@
     {
       "id": "ov1_lantern_2",
       "propType": "stone_lantern",
-      "x": 1952,
-      "y": 480,
+      "x": 912,
+      "y": 1546,
       "optional": true
     },
     {
@@ -608,8 +604,8 @@
       "propType": "treasure_chest",
       "label": "Cofre del Sendero Sur",
       "essenceReward": 45,
-      "x": 2080,
-      "y": 1120,
+      "x": 1040,
+      "y": 1953,
       "optional": true
     }
   ],
@@ -798,8 +794,8 @@
       "archetype": "artillery",
       "element": "plantas",
       "name": "Esporífero de Ribera",
-      "x": 632,
-      "y": 636
+      "x": 608,
+      "y": 602
     },
     {
       "type": "enemy",
@@ -831,8 +827,8 @@
       "archetype": "stalker_ambusher",
       "element": "plantas",
       "name": "Acechador del Roble",
-      "x": 1304,
-      "y": 256
+      "x": 1280,
+      "y": 218
     },
     {
       "type": "enemy",
@@ -853,8 +849,8 @@
       "archetype": "tank",
       "element": "fuego",
       "name": "Centinela del Viaducto",
-      "x": 2880,
-      "y": 616
+      "x": 2035,
+      "y": 1332
     },
     {
       "id": "m1_boss_bramble",
@@ -862,8 +858,8 @@
       "archetype": "boss_bramble",
       "element": "fuego",
       "name": "Guardián de las Zarzas",
-      "x": 3040,
-      "y": 618,
+      "x": 2150,
+      "y": 1333,
       "bossId": "boss_m1",
       "worldSeal": true
     },
@@ -872,8 +868,8 @@
       "type": "house",
       "biome": "cave_exit_intro",
       "buildingType": "cottage",
-      "x": 1848,
-      "y": 1180,
+      "x": 860,
+      "y": 1926,
       "label": "Refugio del Guardabosques"
     },
     {
@@ -881,8 +877,8 @@
       "type": "house",
       "biome": "cave_exit_intro",
       "buildingType": "civic",
-      "x": 2176,
-      "y": 1180,
+      "x": 1136,
+      "y": 1992,
       "label": "Puesto Cartográfico del Valle"
     },
     {
@@ -890,8 +886,8 @@
       "type": "npc",
       "name": "Vigía Rowan",
       "role": "guard",
-      "x": 2118,
-      "y": 654,
+      "x": 1078,
+      "y": 1657,
       "questText": "Más allá del Viaducto aguarda el Guardián Zarza. Sube las tres atalayas y enciende el brasero de la Cresta Norte antes de cruzar.",
       "dialogueLines": [
         "Este valle extiende las tierras más allá del Roble Antiguo. Usa [M] tras sincronizar una atalaya para ver toda la región.",
@@ -911,8 +907,8 @@
       "archetype": "hound",
       "element": "plantas",
       "name": "Merodeador del Valle",
-      "x": 1880,
-      "y": 620
+      "x": 800,
+      "y": 1594
     },
     {
       "id": "m1_valley_artillery",
@@ -920,8 +916,8 @@
       "archetype": "artillery",
       "element": "plantas",
       "name": "Vigía Esporífero",
-      "x": 2224,
-      "y": 620
+      "x": 1184,
+      "y": 1635
     },
     {
       "id": "m1_ridge_stalker",
@@ -929,8 +925,8 @@
       "archetype": "stalker_ambusher",
       "element": "plantas",
       "name": "Acechador de la Cresta",
-      "x": 1960,
-      "y": 280
+      "x": 920,
+      "y": 1418
     },
     {
       "id": "m1_grove_hound",
@@ -938,8 +934,8 @@
       "archetype": "hound",
       "element": "plantas",
       "name": "Sabueso de la Arboleda",
-      "x": 1984,
-      "y": 1368
+      "x": 944,
+      "y": 2111
     },
     {
       "id": "m1_grove_tank",
@@ -947,8 +943,8 @@
       "archetype": "tank",
       "element": "plantas",
       "name": "Pavés de los Riscos Sur",
-      "x": 2160,
-      "y": 1368
+      "x": 1120,
+      "y": 2111
     }
   ],
   "clearingTrees": [
@@ -963,13 +959,13 @@
       "variant": 1
     },
     {
-      "x": 746,
-      "y": 252,
+      "x": 646,
+      "y": 171,
       "variant": 2
     },
     {
-      "x": 2022,
-      "y": 388,
+      "x": 982,
+      "y": 1487,
       "variant": 3
     },
     {
@@ -978,8 +974,8 @@
       "variant": 0
     },
     {
-      "x": 622,
-      "y": 700,
+      "x": 582,
+      "y": 683,
       "variant": 1
     },
     {
@@ -988,13 +984,13 @@
       "variant": 2
     },
     {
-      "x": 1966,
-      "y": 888,
+      "x": 926,
+      "y": 1806,
       "variant": 3
     },
     {
-      "x": 1822,
-      "y": 1336,
+      "x": 742,
+      "y": 2059,
       "variant": 0
     },
     {
@@ -1003,18 +999,18 @@
       "variant": 1
     },
     {
-      "x": 2526,
-      "y": 244,
+      "x": 1486,
+      "y": 1395,
       "variant": 2
     },
     {
-      "x": 2602,
-      "y": 704,
+      "x": 1562,
+      "y": 1688,
       "variant": 3
     },
     {
-      "x": 3230,
-      "y": 772,
+      "x": 2286,
+      "y": 1471,
       "variant": 0
     },
     {
@@ -1023,23 +1019,23 @@
       "variant": 1
     },
     {
-      "x": 2274,
-      "y": 956,
+      "x": 1234,
+      "y": 1849,
       "variant": 2
     },
     {
-      "x": 2022,
-      "y": 68,
+      "x": 982,
+      "y": 1283,
       "variant": 3
     },
     {
-      "x": 1890,
-      "y": 128,
+      "x": 850,
+      "y": 1322,
       "variant": 0
     },
     {
-      "x": 1830,
-      "y": 444,
+      "x": 774,
+      "y": 1483,
       "variant": 1
     },
     {
@@ -1063,43 +1059,33 @@
       "variant": 1
     },
     {
-      "x": 2278,
-      "y": 180,
+      "x": 1238,
+      "y": 1355,
       "variant": 2
     },
     {
-      "x": 1758,
-      "y": 188,
-      "variant": 3
-    },
-    {
-      "x": 2210,
-      "y": 448,
+      "x": 1170,
+      "y": 1525,
       "variant": 0
     },
     {
-      "x": 1962,
-      "y": 704,
+      "x": 966,
+      "y": 1675,
       "variant": 1
     },
     {
-      "x": 738,
-      "y": 824,
+      "x": 806,
+      "y": 747,
       "variant": 2
     },
     {
-      "x": 2658,
-      "y": 824,
+      "x": 1618,
+      "y": 1765,
       "variant": 3
     },
     {
-      "x": 2222,
-      "y": 1340,
-      "variant": 0
-    },
-    {
-      "x": 802,
-      "y": 52,
+      "x": 838,
+      "y": 43,
       "variant": 1
     },
     {
@@ -1108,13 +1094,13 @@
       "variant": 2
     },
     {
-      "x": 1822,
-      "y": 696,
+      "x": 806,
+      "y": 1707,
       "variant": 3
     },
     {
-      "x": 3362,
-      "y": 692,
+      "x": 2381,
+      "y": 1400,
       "variant": 0
     },
     {
@@ -1128,8 +1114,8 @@
       "variant": 2
     },
     {
-      "x": 1962,
-      "y": 1024,
+      "x": 922,
+      "y": 1892,
       "variant": 3
     },
     {
@@ -1138,8 +1124,8 @@
       "variant": 0
     },
     {
-      "x": 2978,
-      "y": 824,
+      "x": 2105,
+      "y": 1518,
       "variant": 1
     }
   ],
@@ -1161,23 +1147,15 @@
       "y": 198
     },
     {
-      "x": 770,
-      "y": 230
+      "x": 672,
+      "y": 122
     },
     {
-      "x": 2594,
-      "y": 230
-    },
-    {
-      "x": 1570,
-      "y": 262
+      "x": 1554,
+      "y": 1387
     },
     {
       "x": 130,
-      "y": 294
-    },
-    {
-      "x": 1794,
       "y": 294
     },
     {
@@ -1185,20 +1163,12 @@
       "y": 326
     },
     {
-      "x": 1730,
-      "y": 358
-    },
-    {
       "x": 1538,
       "y": 390
     },
     {
-      "x": 2082,
-      "y": 390
-    },
-    {
-      "x": 2690,
-      "y": 390
+      "x": 1042,
+      "y": 1488
     },
     {
       "x": 546,
@@ -1209,36 +1179,32 @@
       "y": 422
     },
     {
-      "x": 2466,
-      "y": 422
+      "x": 1426,
+      "y": 1509
     },
     {
-      "x": 3042,
-      "y": 422
+      "x": 2151,
+      "y": 1158
     },
     {
       "x": 1474,
       "y": 454
     },
     {
-      "x": 2242,
-      "y": 454
+      "x": 1202,
+      "y": 1529
     },
     {
       "x": 354,
       "y": 486
     },
     {
-      "x": 2530,
-      "y": 486
+      "x": 1490,
+      "y": 1550
     },
     {
-      "x": 2658,
-      "y": 518
-    },
-    {
-      "x": 2018,
-      "y": 550
+      "x": 960,
+      "y": 1562
     },
     {
       "x": 514,
@@ -1249,118 +1215,162 @@
       "y": 646
     },
     {
-      "x": 2242,
-      "y": 710
+      "x": 960,
+      "y": 1754
     },
     {
-      "x": 3394,
-      "y": 710
+      "x": 1586,
+      "y": 1713
     },
     {
-      "x": 1954,
-      "y": 742
+      "x": 832,
+      "y": 666
     },
     {
-      "x": 2626,
-      "y": 742
+      "x": 800,
+      "y": 1658
     },
     {
-      "x": 738,
-      "y": 774
-    },
-    {
-      "x": 1794,
-      "y": 774
-    },
-    {
-      "x": 2178,
-      "y": 774
-    },
-    {
-      "x": 3202,
-      "y": 774
+      "x": 1138,
+      "y": 1733
     }
   ],
   "subRegions": [
     {
       "id": "sr_m1_cave",
-      "name": "Cueva del Despertar",
+      "name": "Meseta de la Cueva y Ruinas del Fuego",
       "x1": 0,
       "y1": 0,
-      "x2": 740,
-      "y2": 700
+      "x2": 736,
+      "y2": 1280
     },
     {
       "id": "sr_m1_sanctuary",
-      "name": "Claro del Santuario",
-      "x1": 740,
-      "y1": 180,
-      "x2": 1560,
-      "y2": 1020
+      "name": "Aldea del Alba · Valle Central",
+      "x1": 736,
+      "y1": 416,
+      "x2": 1760,
+      "y2": 1120
     },
     {
       "id": "sr_m1_north_grove",
-      "name": "Arboleda del Alba",
-      "x1": 740,
+      "name": "Cresta del Ciervo Acorazado",
+      "x1": 736,
       "y1": 0,
-      "x2": 1960,
-      "y2": 460
+      "x2": 1760,
+      "y2": 416
     },
     {
       "id": "sr_m1_frontier",
-      "name": "Atalaya de Frontera",
-      "x1": 1560,
-      "y1": 220,
-      "x2": 2480,
-      "y2": 1664
+      "name": "Valle Sur de las Atalayas",
+      "x1": 320,
+      "y1": 1120,
+      "x2": 1856,
+      "y2": 2560
     },
     {
       "id": "sr_m1_canyon",
-      "name": "Cañón del Ciervo",
-      "x1": 2480,
-      "y1": 0,
-      "x2": 3584,
-      "y2": 1664
+      "name": "Gran Santuario de la Zarza",
+      "x1": 1856,
+      "y1": 800,
+      "x2": 2688,
+      "y2": 1888
     }
   ],
   "cameraVolumes": [
     {
-      "id": "cave_exit_intro_arrival_vista",
+      "id": "cv_m1_vista_cave",
       "type": "vista",
-      "x1": 88,
-      "y1": 48,
-      "x2": 508,
-      "y2": 408,
-      "offsetX": 32,
-      "offsetY": -12
+      "x1": 160,
+      "y1": 250,
+      "x2": 520,
+      "y2": 360,
+      "offsetX": 20,
+      "offsetY": 38
     },
     {
-      "id": "cave_exit_intro_boss_arena",
-      "type": "arena",
-      "x1": 2800,
-      "y1": 418,
-      "x2": 3320,
-      "y2": 858,
+      "id": "cv_m1_vista_valley",
+      "type": "vista",
+      "x1": 1080,
+      "y1": 1120,
+      "x2": 1280,
+      "y2": 1320,
       "offsetX": 0,
-      "offsetY": -16
+      "offsetY": 44
     }
   ],
   "elevationZones": [
     {
-      "id": "cave_exit_intro_tower_plateau",
-      "x1": 1664,
-      "y1": 422,
-      "x2": 1920,
-      "y2": 646,
+      "id": "m1_elev_cave",
+      "x1": 96,
+      "y1": 96,
+      "x2": 704,
+      "y2": 352,
       "level": 2
     },
     {
-      "id": "cave_exit_intro_shrine_plateau",
-      "x1": 356,
-      "y1": 782,
-      "x2": 580,
-      "y2": 974,
+      "id": "m1_elev_fire_dais",
+      "x1": 320,
+      "y1": 800,
+      "x2": 576,
+      "y2": 1024,
       "level": 2
+    },
+    {
+      "id": "m1_elev_north_ridge",
+      "x1": 960,
+      "y1": 128,
+      "x2": 1600,
+      "y2": 416,
+      "level": 2
+    },
+    {
+      "id": "m1_elev_stag_summit",
+      "x1": 1344,
+      "y1": 128,
+      "x2": 1600,
+      "y2": 352,
+      "level": 3
+    },
+    {
+      "id": "m1_elev_wt_west",
+      "x1": 608,
+      "y1": 1376,
+      "x2": 800,
+      "y2": 1568,
+      "level": 2
+    },
+    {
+      "id": "m1_elev_wt_south",
+      "x1": 1088,
+      "y1": 2048,
+      "x2": 1280,
+      "y2": 2240,
+      "level": 2
+    },
+    {
+      "id": "m1_elev_wt_east",
+      "x1": 1504,
+      "y1": 1376,
+      "x2": 1696,
+      "y2": 1568,
+      "level": 2
+    },
+    {
+      "id": "m1_elev_sanctuary",
+      "x1": 1952,
+      "y1": 1088,
+      "x2": 2560,
+      "y2": 1696,
+      "level": 2
+    },
+    {
+      "id": "m1_elev_portal_overlook",
+      "x1": 2368,
+      "y1": 1280,
+      "x2": 2560,
+      "y2": 1472,
+      "level": 3
     }
   ]
 }

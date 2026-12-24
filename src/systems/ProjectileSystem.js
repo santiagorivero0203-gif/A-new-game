@@ -55,6 +55,7 @@ export class ProjectileSystem {
       reflectable: false,
       destroyOnHit: true,
       altitude: 'high', // 'high' (esquivable con Slide/Dive) | 'low' (rasante)
+      launchElevation: 1, // Nivel 2.5D desde el cual se disparó (impacta contra muros más altos)
       x: 0,
       y: 0,
       dx: 1,
@@ -127,6 +128,9 @@ export class ProjectileSystem {
     p.reflectable = cfg.reflectable !== undefined ? Boolean(cfg.reflectable) : !p.isFriendly;
     p.destroyOnHit = cfg.destroyOnHit !== undefined ? Boolean(cfg.destroyOnHit) : true;
     p.altitude = cfg.altitude || 'high';
+    p.launchElevation = typeof cfg.launchElevation === 'number'
+      ? cfg.launchElevation
+      : (p.owner && typeof p.owner._currentElevation === 'number' ? p.owner._currentElevation : 1);
     p.x = cfg.x || 0;
     p.y = cfg.y || 0;
     p.dx = cfg.dx ?? 1;
@@ -201,7 +205,7 @@ export class ProjectileSystem {
         onTrailTickFn(p);
       }
 
-      if (isTileBlockedFn && isTileBlockedFn(p.x, p.y)) {
+      if (isTileBlockedFn && isTileBlockedFn(p.x, p.y, p.launchElevation)) {
         this._releaseAt(i);
         continue;
       }
@@ -225,18 +229,23 @@ export class ProjectileSystem {
             continue;
           }
 
+          if (!p.destroyOnHit && p._recentHits.includes(playerTarget)) {
+            continue;
+          }
           if (onHitFn) onHitFn(p, playerTarget);
           if (p.isReflected) {
             // El Parry reflejó este mismo slot en caliente: actualizar facción y sprite sin re-alocar
             p.isFriendly = true;
             p.spriteKey = 'reflected_gold';
             p._justReflected = false;
+            p._recentHits.length = 0;
             continue;
           }
           if (p.destroyOnHit) {
             this._releaseAt(i);
             continue;
           }
+          p._recentHits.push(playerTarget);
         }
         continue;
       }

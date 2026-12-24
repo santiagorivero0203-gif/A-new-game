@@ -80,11 +80,16 @@ export class WorldClock {
   advanceToNextPhase() {
     const curIdx = this._phaseInfo.phaseIndex || 0;
     const nextIdx = (curIdx + 1) % this.phases.length;
+    let totalW = 0;
+    for (let i = 0; i < this.phases.length; i++) {
+      totalW += (typeof this.phases[i].weight === 'number' ? this.phases[i].weight : 1);
+    }
+    if (totalW <= 0) totalW = 1;
     let accum = 0;
     for (let i = 0; i < nextIdx; i++) {
-      accum += (typeof this.phases[i].weight === 'number' ? this.phases[i].weight : (1 / this.phases.length));
+      accum += (typeof this.phases[i].weight === 'number' ? this.phases[i].weight : 1);
     }
-    this.timeOfDay = Math.min(0.99, Math.max(0, accum + 0.02));
+    this.timeOfDay = Math.min(0.99, Math.max(0, (accum / totalW) + 0.02));
     this._recomputePhase();
     return this._phaseInfo;
   }

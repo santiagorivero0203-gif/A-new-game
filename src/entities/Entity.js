@@ -25,6 +25,15 @@ export class Entity {
     /** @type {number} */
     this.height = height;
 
+    /** @type {number} Nivel de elevación discreta 2.5D actual (1=base, 2=terraza, 3=cumbre) */
+    this._currentElevation = 1;
+
+    /** @type {number} Altura aérea temporal en píxeles (saltos desde cornisas 2.5D) */
+    this._ledgeDropZ = 0;
+
+    /** @type {number} Velocidad vertical aérea para caída parabólica 2.5D */
+    this._ledgeDropVz = 0;
+
     /** @type {boolean} Indica si la entidad participa activamente en la simulación y evaluación táctica */
     this.active = true;
 

@@ -10,172 +10,172 @@
   "biome": "ash_caldera",
   "layoutPreset": "ash_caldera",
   "weather": "embers",
-  "cols": 116,
-  "rows": 56,
+  "cols": 88,
+  "rows": 84,
   "tileSize": 32,
   "startDormant": false,
   "enableStealth": false,
   "ambientColor": "rgba(38, 18, 28, 0.36)",
   "initialObjective": "Cruza el Paso Norte de Géiseres para reclamar el Núcleo Cinético y libera Bastión Forjaceniza",
   "playerSpawn": {
-    "x": 312,
-    "y": 608
+    "x": 2368,
+    "y": 2176
   },
   "spawnPoints": [
     {
       "id": "default",
-      "label": "Acantilado Oeste",
-      "x": 208,
-      "y": 624
+      "label": "Desembarco de Ceniza (SE)",
+      "x": 2368,
+      "y": 2176
     },
     {
       "id": "eastern_foundry",
-      "label": "Foso de Escoria",
-      "x": 2144,
-      "y": 624
+      "label": "Fundición de Escoria (NE)",
+      "x": 1856,
+      "y": 544
+    },
+    {
+      "id": "east_crucible",
+      "label": "Gran Crisol Central",
+      "x": 1600,
+      "y": 1408
     }
   ],
   "arenaCenter": {
-    "x": 3184,
-    "y": 624
+    "x": 1600,
+    "y": 1408
   },
-  "perimeterConfig": null,
+  "perimeterConfig": {
+    "enabled": false
+  },
   "corridorZones": [
     {
-      "id": "m3_north_lava_bridge",
-      "x": 1152,
-      "y": 256,
+      "id": "m3_se_bridge",
+      "x": 1856,
+      "y": 2112,
+      "width": 256,
+      "height": 112,
+      "label": "Puente de Escoria Sur"
+    },
+    {
+      "id": "m3_bastion_bridge",
+      "x": 1024,
+      "y": 672,
+      "width": 320,
+      "height": 112,
+      "label": "Puente de la Fundición"
+    },
+    {
+      "id": "m3_crucible_viaduct",
+      "x": 1536,
+      "y": 896,
       "width": 128,
-      "height": 96,
-      "label": "Puente del Yunque"
-    },
-    {
-      "id": "m3_crucible_bridge",
-      "x": 1216,
-      "y": 596,
-      "width": 352,
-      "height": 84,
-      "label": "Puente de Hierro al Crisol"
-    },
-    {
-      "id": "m3_foundry_north_span",
-      "x": 2112,
-      "y": 352,
-      "width": 96,
-      "height": 160,
-      "label": "Pasarela del Bastión Norte"
-    },
-    {
-      "id": "m3_crucible_outer_span",
-      "x": 2656,
-      "y": 596,
-      "width": 224,
-      "height": 84,
-      "label": "Viaducto de Obsidiana"
+      "height": 256,
+      "label": "Viaducto del Gran Crisol"
     }
   ],
   "solidColliders": [],
   "stealthZones": [],
   "lights": [
     {
-      "x": 208,
-      "y": 624,
+      "x": 2342,
+      "y": 2159,
       "radius": 185,
       "color": "#f97316",
       "intensity": 0.72,
       "flickerSpeed": 2.8
     },
     {
-      "x": 800,
-      "y": 292,
+      "x": 639,
+      "y": 456,
       "radius": 240,
       "color": "#fb923c",
       "intensity": 0.78,
       "flickerSpeed": 3.2
     },
     {
-      "x": 1392,
-      "y": 272,
+      "x": 993,
+      "y": 443,
       "radius": 245,
       "color": "#38bdf8",
       "intensity": 0.82,
       "flickerSpeed": 2.4
     },
     {
-      "x": 848,
-      "y": 624,
+      "x": 534,
+      "y": 1130,
       "radius": 310,
       "color": "#fbbf24",
       "intensity": 0.74,
       "flickerSpeed": 2.3
     },
     {
-      "x": 1312,
-      "y": 1152,
+      "x": 1494,
+      "y": 2157,
       "radius": 250,
       "color": "#ea580c",
       "intensity": 0.78,
       "flickerSpeed": 3.1
     },
     {
-      "x": 224,
-      "y": 1168,
+      "x": 361,
+      "y": 2150,
       "radius": 185,
       "color": "#fbbf24",
       "intensity": 0.74,
       "flickerSpeed": 2.6
     },
     {
-      "x": 1824,
-      "y": 540,
+      "x": 1606,
+      "y": 608,
       "radius": 225,
       "color": "#f97316",
       "intensity": 0.74,
       "flickerSpeed": 2.3
     },
     {
-      "x": 2144,
-      "y": 240,
+      "x": 1866,
+      "y": 448,
       "radius": 255,
       "color": "#38bdf8",
       "intensity": 0.78,
       "flickerSpeed": 2.2
     },
     {
-      "x": 2144,
-      "y": 1280,
+      "x": 2383,
+      "y": 1408,
       "radius": 255,
       "color": "#fb923c",
       "intensity": 0.74,
       "flickerSpeed": 2.5
     },
     {
-      "x": 3184,
-      "y": 624,
+      "x": 1559,
+      "y": 1390,
       "radius": 330,
       "color": "#ef4444",
       "intensity": 0.82,
       "flickerSpeed": 3.1
     },
     {
-      "x": 3504,
-      "y": 624,
+      "x": 1759,
+      "y": 1390,
       "radius": 210,
       "color": "#c084fc",
       "intensity": 0.78,
       "flickerSpeed": 2
     },
     {
-      "x": 1834,
-      "y": 1312,
+      "x": 2305,
+      "y": 1434,
       "radius": 180,
       "color": "#fb923c",
       "intensity": 0.62,
       "flickerSpeed": 2.6
     },
     {
-      "x": 2320,
-      "y": 1362,
+      "x": 2428,
+      "y": 1474,
       "radius": 180,
       "color": "#fb923c",
       "intensity": 0.62,
@@ -187,37 +187,37 @@
       "id": "m3_return_portal",
       "propType": "world_portal",
       "targetWorld": "marsh_of_spores",
-      "targetSpawnId": "east_sanctuary",
+      "targetSpawnId": "eastern_archipelago",
       "worldLabel": "Pantano de Esporas",
       "portalColor": "#2dd4bf",
-      "x": 170,
-      "y": 586
+      "x": 2432,
+      "y": 2144
     },
     {
       "id": "m3_basalt_outcrop_w",
       "propType": "cliff_rock",
-      "x": 176,
-      "y": 436
+      "x": 2317,
+      "y": 2039
     },
     {
       "id": "m3_basalt_outcrop_ne",
       "propType": "cliff_rock",
-      "x": 1276,
-      "y": 188
+      "x": 924,
+      "y": 385
     },
     {
       "id": "ash_shortcut_barrier",
       "propType": "kinetic_barrier",
       "label": "Muralla de Basalto (Atajo)",
-      "x": 456,
-      "y": 606
+      "x": 1952,
+      "y": 2160
     },
     {
       "id": "ash_north_pass_barrier",
       "propType": "kinetic_barrier",
       "label": "Sello de Basalto del Paso Norte",
-      "x": 800,
-      "y": 412
+      "x": 640,
+      "y": 640
     },
     {
       "id": "m3_geyser_north_1",
@@ -227,8 +227,8 @@
       "activeTime": 0.75,
       "hazardRadius": 40,
       "phaseOffset": 0,
-      "x": 620,
-      "y": 292
+      "x": 532,
+      "y": 456
     },
     {
       "id": "m3_geyser_north_2",
@@ -238,8 +238,8 @@
       "activeTime": 0.75,
       "hazardRadius": 40,
       "phaseOffset": 1.2,
-      "x": 856,
-      "y": 292
+      "x": 673,
+      "y": 456
     },
     {
       "id": "m3_geyser_north_3",
@@ -249,8 +249,8 @@
       "activeTime": 0.75,
       "hazardRadius": 40,
       "phaseOffset": 2.4,
-      "x": 1036,
-      "y": 292
+      "x": 781,
+      "y": 456
     },
     {
       "id": "m3_relic_embestida",
@@ -258,14 +258,14 @@
       "grantsElement": "Embestida",
       "essenceReward": 20,
       "label": "Núcleo Cinético",
-      "x": 1364,
-      "y": 238
+      "x": 740,
+      "y": 320
     },
     {
       "id": "m3_broken_statue",
       "propType": "broken_statue",
-      "x": 740,
-      "y": 532,
+      "x": 471,
+      "y": 1010,
       "biomeTint": "ash",
       "loreTitle": "Coloso de Bastión Forjaceniza",
       "loreText": "Aquí se templó el engarce cinético del Guantelete antes de que la caldera despertara con furia.",
@@ -274,8 +274,8 @@
     {
       "id": "m3_runic_obelisk",
       "propType": "runic_obelisk",
-      "x": 820,
-      "y": 728,
+      "x": 518,
+      "y": 1266,
       "runeColor": "#fb923c",
       "loreTitle": "Obelisco del Crisol",
       "loreText": "Las llamas y el basalto responden con reverencia al impulso cinético de la Reliquia.",
@@ -286,14 +286,14 @@
       "propType": "kinetic_pillar",
       "label": "Pilar del Bastión",
       "runeColor": "#38bdf8",
-      "x": 816,
-      "y": 608
+      "x": 515,
+      "y": 1109
     },
     {
       "id": "m3_rusted_greatsword",
       "propType": "rusted_greatsword",
-      "x": 624,
-      "y": 1084,
+      "x": 894,
+      "y": 2107,
       "loreTitle": "Acero del Herrero Caído",
       "loreText": "El hollín volcánico oscureció la hoja, pero su temple sigue intacto.",
       "essenceReward": 9
@@ -303,29 +303,29 @@
       "propType": "kinetic_pillar",
       "label": "Pilar Sur de la Fragua",
       "runeColor": "#38bdf8",
-      "x": 912,
-      "y": 1120
+      "x": 1145,
+      "y": 2133
     },
     {
       "id": "m3_secret_rock_n",
       "propType": "cliff_rock",
-      "x": 416,
-      "y": 1068
+      "x": 450,
+      "y": 2079
     },
     {
       "id": "ash_secret_barrier",
       "propType": "kinetic_barrier",
       "label": "Sello de Basalto Secreto",
-      "x": 416,
-      "y": 1118
+      "x": 576,
+      "y": 2160
     },
     {
       "id": "m3_shrine_claymore",
       "propType": "weapon_shrine",
       "grantsWeapon": "forge_claymore",
       "label": "Temple de Magma del Alba",
-      "x": 212,
-      "y": 1134
+      "x": 355,
+      "y": 2126
     },
     {
       "id": "m3_east_gate",
@@ -338,30 +338,30 @@
       "runeColor": "#38bdf8",
       "label": "Compuerta del Crisol",
       "sealedHint": "Activa ambos Pilares Cinéticos y derrota al Alcaide de Magma en la cámara del sureste.",
-      "x": 1528,
-      "y": 602
+      "x": 1152,
+      "y": 716
     },
     {
       "id": "m3_sanctuary_altar",
       "propType": "sanctuary_altar",
-      "x": 2992,
-      "y": 484,
+      "x": 1376,
+      "y": 1280,
       "biomeTint": "ash",
       "label": "Altar de Escoria Ardiente"
     },
     {
       "id": "m3_horde_totem",
       "propType": "horde_totem",
-      "x": 3000,
-      "y": 780,
+      "x": 1444,
+      "y": 1500,
       "label": "Estela del Gran Crisol"
     },
     {
       "id": "m3_geyser_arena_1",
       "propType": "hazard_vent",
       "hazardKind": "magma_geyser",
-      "x": 3120,
-      "y": 484,
+      "x": 1519,
+      "y": 1290,
       "cycleTime": 3.4,
       "activeTime": 0.85,
       "hazardRadius": 46,
@@ -372,8 +372,8 @@
       "id": "m3_geyser_arena_2",
       "propType": "hazard_vent",
       "hazardKind": "magma_geyser",
-      "x": 3260,
-      "y": 760,
+      "x": 1606,
+      "y": 1486,
       "cycleTime": 3.4,
       "activeTime": 0.85,
       "hazardRadius": 46,
@@ -383,8 +383,8 @@
     {
       "id": "m3_portal_to_astral",
       "propType": "world_portal",
-      "x": 3466,
-      "y": 586,
+      "x": 1564,
+      "y": 1568,
       "portalColor": "#c084fc",
       "targetWorld": "astral_citadel",
       "targetSpawnId": "default",
@@ -397,8 +397,8 @@
     {
       "id": "m3_watchtower_west",
       "propType": "watchtower",
-      "x": 1792,
-      "y": 486,
+      "x": 1472,
+      "y": 544,
       "biomeTint": "ash_caldera",
       "runeColor": "#f97316",
       "essenceReward": 5,
@@ -407,8 +407,8 @@
     {
       "id": "m3_watchtower_north",
       "propType": "watchtower",
-      "x": 2112,
-      "y": 170,
+      "x": 1824,
+      "y": 384,
       "biomeTint": "ash_caldera",
       "runeColor": "#38bdf8",
       "essenceReward": 6,
@@ -417,8 +417,8 @@
     {
       "id": "m3_watchtower_south",
       "propType": "watchtower",
-      "x": 2112,
-      "y": 1210,
+      "x": 2336,
+      "y": 1312,
       "biomeTint": "ash_caldera",
       "runeColor": "#fb923c",
       "essenceReward": 6,
@@ -427,8 +427,8 @@
     {
       "id": "forge_pillar_c",
       "propType": "kinetic_pillar",
-      "x": 2224,
-      "y": 236,
+      "x": 1931,
+      "y": 446,
       "runeColor": "#38bdf8",
       "essenceReward": 5,
       "label": "Pilar Cinético del Bastión Norte"
@@ -436,8 +436,8 @@
     {
       "id": "m3_outer_obelisk",
       "propType": "runic_obelisk",
-      "x": 1810,
-      "y": 1280,
+      "x": 2298,
+      "y": 1408,
       "biomeTint": "ash",
       "runeColor": "#fb923c",
       "essenceReward": 5,
@@ -448,8 +448,8 @@
     {
       "id": "m3_citadel_gate",
       "propType": "runic_gate",
-      "x": 2776,
-      "y": 602,
+      "x": 1584,
+      "y": 992,
       "biomeTint": "ash",
       "runeColor": "#38bdf8",
       "sealedBy": [
@@ -461,8 +461,8 @@
       "id": "m3_frontier_geyser_1",
       "propType": "hazard_vent",
       "hazardKind": "magma_geyser",
-      "x": 2340,
-      "y": 520,
+      "x": 2026,
+      "y": 597,
       "cycleTime": 3.6,
       "activeTime": 0.85,
       "hazardRadius": 42,
@@ -472,8 +472,8 @@
     {
       "id": "m3_obelisk_north",
       "propType": "runic_obelisk",
-      "x": 1160,
-      "y": 288,
+      "x": 855,
+      "y": 453,
       "runeColor": "#FB923C",
       "label": "Obelisco del Paso Norte",
       "essenceReward": 26,
@@ -482,8 +482,8 @@
     {
       "id": "m3_shrine_obsidian_aegis",
       "propType": "weapon_shrine",
-      "x": 904,
-      "y": 1376,
+      "x": 1138,
+      "y": 2321,
       "isBacktrackSecret": true,
       "optional": true,
       "grantsShield": "obsidian_aegis",
@@ -493,8 +493,8 @@
     {
       "id": "m3_brazier_timed_1",
       "propType": "elemental_brazier",
-      "x": 1096,
-      "y": 480,
+      "x": 678,
+      "y": 942,
       "isBacktrackSecret": true,
       "optional": true,
       "timedGroup": "m3_ember_resonance",
@@ -505,8 +505,8 @@
     {
       "id": "m3_brazier_timed_2",
       "propType": "elemental_brazier",
-      "x": 1096,
-      "y": 736,
+      "x": 678,
+      "y": 1276,
       "isBacktrackSecret": true,
       "optional": true,
       "timedGroup": "m3_ember_resonance",
@@ -517,8 +517,8 @@
     {
       "id": "m3_vault_pylon",
       "propType": "ether_pylon",
-      "x": 1608,
-      "y": 736,
+      "x": 1464,
+      "y": 686,
       "isBacktrackSecret": true,
       "optional": true,
       "runeColor": "#A855F7",
@@ -529,16 +529,16 @@
     {
       "id": "m3_campfire",
       "propType": "campfire_clock",
-      "x": 3232,
-      "y": 512,
+      "x": 1589,
+      "y": 1310,
       "label": "Brasero de la Caldera",
       "optional": true
     },
     {
       "id": "m3_mural",
       "propType": "ancient_mural",
-      "x": 1664,
-      "y": 576,
+      "x": 1476,
+      "y": 627,
       "label": "Mural de la Forja de Vortigern",
       "sketchKind": "forge_crown",
       "loreText": "Muestra la corona de hierro fundida sobre el yunque donde se selló el tercer fragmento.",
@@ -549,8 +549,8 @@
     {
       "id": "m3_solar_seal",
       "propType": "solar_seal",
-      "x": 1600,
-      "y": 320,
+      "x": 1424,
+      "y": 491,
       "label": "Sello de la Fragua",
       "requiredPhase": "forge",
       "requiredElement": "kinetic",
@@ -564,8 +564,8 @@
       "doorStyle": "cave_entrance",
       "targetInterior": "cave_basalt_vault",
       "label": "Bóveda de Basalto",
-      "x": 2216,
-      "y": 74,
+      "x": 2048,
+      "y": 288,
       "optional": true
     },
     {
@@ -573,8 +573,8 @@
       "propType": "signpost",
       "label": "Poste del Cruce",
       "directionsText": "→ Bastión Forjaceniza · ↑ Bóveda de Basalto · ↓ Puente del Magma",
-      "x": 800,
-      "y": 864,
+      "x": 506,
+      "y": 1443,
       "optional": true
     },
     {
@@ -582,46 +582,46 @@
       "propType": "signpost",
       "label": "Poste de la Ruta",
       "directionsText": "← Bastión Central · → Fragua del Coloso · Pulsa [G] para el Hilo Guía",
-      "x": 2048,
-      "y": 576,
+      "x": 1788,
+      "y": 627,
       "optional": true
     },
     {
       "id": "ov3_fountain",
       "propType": "water_fountain",
       "label": "Fuente de la Plaza",
-      "x": 1184,
-      "y": 704,
+      "x": 730,
+      "y": 1234,
       "optional": true
     },
     {
       "id": "ov3_banner_1",
       "propType": "banner_pole",
       "bannerColor": "#B85A3A",
-      "x": 832,
-      "y": 512,
+      "x": 525,
+      "y": 984,
       "optional": true
     },
     {
       "id": "ov3_banner_2",
       "propType": "banner_pole",
       "bannerColor": "#B85A3A",
-      "x": 2592,
-      "y": 576,
+      "x": 2230,
+      "y": 627,
       "optional": true
     },
     {
       "id": "ov3_lantern_1",
       "propType": "stone_lantern",
-      "x": 1312,
-      "y": 608,
+      "x": 804,
+      "y": 1109,
       "optional": true
     },
     {
       "id": "ov3_lantern_2",
       "propType": "stone_lantern",
-      "x": 2112,
-      "y": 544,
+      "x": 1840,
+      "y": 610,
       "optional": true
     },
     {
@@ -629,8 +629,8 @@
       "propType": "treasure_chest",
       "label": "Cofre del Sendero Sur",
       "essenceReward": 45,
-      "x": 1952,
-      "y": 1120,
+      "x": 2334,
+      "y": 1280,
       "optional": true
     }
   ],
@@ -640,32 +640,32 @@
       "biome": "ash_caldera",
       "buildingType": "cottage",
       "label": "Barracón de Ceniza",
-      "x": 580,
-      "y": 464
+      "x": 378,
+      "y": 921
     },
     {
       "type": "house",
       "biome": "ash_caldera",
       "buildingType": "forge",
       "label": "Gran Fragua Forjaceniza",
-      "x": 944,
-      "y": 464
+      "x": 590,
+      "y": 921
     },
     {
       "type": "house",
       "biome": "ash_caldera",
       "buildingType": "alchemist",
       "label": "Alambique Ígneo",
-      "x": 580,
-      "y": 696
+      "x": 378,
+      "y": 1224
     },
     {
       "type": "house",
       "biome": "ash_caldera",
       "buildingType": "civic",
       "label": "Salón del Yunque",
-      "x": 944,
-      "y": 696
+      "x": 590,
+      "y": 1224
     },
     {
       "type": "npc",
@@ -673,8 +673,8 @@
       "name": "Valerio el Explorador",
       "variant": "valerio",
       "role": "sage",
-      "x": 340,
-      "y": 552,
+      "x": 2448,
+      "y": 2113,
       "dialogues": {
         "highKarma": "Volver a encontrarte aquí da ánimos, Santi. El puente norte conduce al Yunque del Núcleo Cinético.",
         "lowKarma": "Santi... La caldera devora a quienes confían solo en su fuerza bruta. Toma primero el desvío norte.",
@@ -693,8 +693,8 @@
       "biome": "ash_caldera",
       "shopTitle": "Gran Fragua Forjaceniza",
       "shopSubtitle": "«Acero volcánico para demoler armaduras del Crisol.»",
-      "x": 1020,
-      "y": 624,
+      "x": 634,
+      "y": 1130,
       "dialogues": {
         "lines": [
           "¡Mi yunque arde sin descanso! Trae tu Esencia para templar la Espada del Alba contra corazas pesadas."
@@ -710,8 +710,8 @@
       "biome": "ash_caldera",
       "shopTitle": "Alambique del Magma",
       "shopSubtitle": "«Elixires templados en ceniza azul para resistir el calor del Crisol.»",
-      "x": 660,
-      "y": 852,
+      "x": 425,
+      "y": 1427,
       "dialogues": {
         "lines": [
           "Un buen frasco de Furia Arcana hará temblar hasta al mismísimo Alcaide de Magma en el sur."
@@ -725,16 +725,16 @@
       "variant": "guard",
       "role": "guard",
       "biome": "ash_caldera",
-      "x": 912,
-      "y": 572,
+      "x": 571,
+      "y": 1062,
       "patrolPoints": [
         {
-          "x": 912,
-          "y": 572
+          "x": 571,
+          "y": 1062
         },
         {
-          "x": 912,
-          "y": 672
+          "x": 571,
+          "y": 1193
         }
       ],
       "dialogues": {
@@ -752,8 +752,8 @@
       "role": "villager",
       "biome": "ash_caldera",
       "wanderRadius": 44,
-      "x": 740,
-      "y": 684,
+      "x": 471,
+      "y": 1208,
       "dialogues": {
         "lines": [
           "El herrero Borin bajó a la Fragua Sur y no ha regresado; por favor échale un ojo."
@@ -771,8 +771,8 @@
       "karmaEventId": "forge_keeper_m3",
       "rewardShield": "obsidian_aegis",
       "rewardEssence": 26,
-      "x": 704,
-      "y": 1140,
+      "x": 963,
+      "y": 2148,
       "dialogues": {
         "underThreat": "¡Por la fragua! ¡Esos acorazados han tomado mi yunque sur! ¡Usa Embestida para romper su coraza!",
         "rescueComplete": "¡Qué impacto tan certero! Toma esta Égida de Obsidiana en el Arsenal [I]: resiste el fuego sin fisuras.",
@@ -790,8 +790,8 @@
       "element": "fuego",
       "name": "Coloso Acorazado",
       "hasMetalArmor": true,
-      "x": 748,
-      "y": 292
+      "x": 608,
+      "y": 456
     },
     {
       "type": "enemy",
@@ -799,8 +799,8 @@
       "archetype": "duelist",
       "element": "fuego",
       "name": "Duelista de Brasa",
-      "x": 948,
-      "y": 296
+      "x": 728,
+      "y": 459
     },
     {
       "type": "enemy",
@@ -808,8 +808,8 @@
       "archetype": "duelist",
       "element": "kinetic",
       "name": "Vanguardia Cinética",
-      "x": 1120,
-      "y": 620
+      "x": 692,
+      "y": 1125
     },
     {
       "type": "enemy",
@@ -821,8 +821,8 @@
       "customTags": [
         "ambush_forge"
       ],
-      "x": 780,
-      "y": 1144
+      "x": 1030,
+      "y": 2151
     },
     {
       "type": "enemy",
@@ -833,8 +833,8 @@
       "customTags": [
         "ambush_forge"
       ],
-      "x": 664,
-      "y": 1188
+      "x": 929,
+      "y": 2183
     },
     {
       "type": "enemy",
@@ -842,8 +842,8 @@
       "archetype": "pyro_smith",
       "element": "fuego",
       "name": "Forjador Piroclástico",
-      "x": 1124,
-      "y": 1140
+      "x": 1330,
+      "y": 2148
     },
     {
       "type": "enemy",
@@ -855,8 +855,8 @@
       "bossId": "miniboss_m3",
       "hasMetalArmor": true,
       "noRespawn": true,
-      "x": 1312,
-      "y": 1152
+      "x": 1494,
+      "y": 2157
     },
     {
       "id": "m3_boss_forge",
@@ -864,8 +864,8 @@
       "archetype": "boss_forge",
       "element": "fuego",
       "name": "Coloso de la Fragua",
-      "x": 3168,
-      "y": 624,
+      "x": 1549,
+      "y": 1390,
       "bossId": "boss_m3",
       "worldSeal": true
     },
@@ -874,8 +874,8 @@
       "type": "house",
       "biome": "ash_caldera",
       "buildingType": "forge",
-      "x": 1896,
-      "y": 1200,
+      "x": 2320,
+      "y": 1344,
       "label": "Fundición de Escoria Sur"
     },
     {
@@ -883,8 +883,8 @@
       "type": "house",
       "biome": "ash_caldera",
       "buildingType": "civic",
-      "x": 2236,
-      "y": 1200,
+      "x": 2407,
+      "y": 1344,
       "label": "Torreón de Ingenieros"
     },
     {
@@ -892,8 +892,8 @@
       "type": "npc",
       "name": "Centinela Vulcano",
       "role": "guard",
-      "x": 2180,
-      "y": 654,
+      "x": 1896,
+      "y": 669,
       "questText": "El Viaducto al Crisol exige activar el Pilar Cinético del Bastión Norte. Quebra las corazas volcánicas con Embestida.",
       "dialogueLines": [
         "Las atalayas de basalto dominan todo el Foso de Escoria. Sincronízalas para orientarte en el Mapa [M].",
@@ -913,8 +913,8 @@
       "archetype": "tank",
       "element": "fuego",
       "name": "Autómata de Escoria",
-      "x": 1940,
-      "y": 620
+      "x": 1701,
+      "y": 651
     },
     {
       "id": "m3_outer_pyro_north",
@@ -922,8 +922,8 @@
       "archetype": "pyro_smith",
       "element": "fuego",
       "name": "Forjador del Bastión Norte",
-      "x": 2020,
-      "y": 260
+      "x": 1766,
+      "y": 459
     },
     {
       "id": "m3_outer_duelist_mid",
@@ -931,8 +931,8 @@
       "archetype": "duelist",
       "element": "fuego",
       "name": "Espadachín de Magma",
-      "x": 2340,
-      "y": 624
+      "x": 2026,
+      "y": 653
     },
     {
       "id": "m3_outer_duelist_south",
@@ -940,8 +940,8 @@
       "archetype": "duelist",
       "element": "fuego",
       "name": "Guardia de la Bóveda Sur",
-      "x": 2000,
-      "y": 1400
+      "x": 2347,
+      "y": 1504
     },
     {
       "id": "m3_outer_pyro_south",
@@ -949,420 +949,403 @@
       "archetype": "pyro_smith",
       "element": "fuego",
       "name": "Maestro de Escoria Sur",
-      "x": 2300,
-      "y": 1400
+      "x": 2423,
+      "y": 1504
     }
   ],
   "clearingTrees": [
     {
-      "x": 1600,
-      "y": 192,
+      "x": 1424,
+      "y": 422,
       "variant": 0
     },
     {
-      "x": 2816,
-      "y": 384,
+      "x": 2412,
+      "y": 525,
       "variant": 2
     },
     {
-      "x": 3456,
-      "y": 384,
+      "x": 1729,
+      "y": 1219,
       "variant": 3
     },
     {
-      "x": 1600,
-      "y": 448,
+      "x": 1424,
+      "y": 559,
       "variant": 0
     },
     {
-      "x": 1984,
-      "y": 448,
+      "x": 1736,
+      "y": 559,
       "variant": 1
     },
     {
-      "x": 2496,
-      "y": 448,
+      "x": 2152,
+      "y": 559,
       "variant": 2
     },
     {
-      "x": 1664,
-      "y": 704,
+      "x": 1476,
+      "y": 695,
       "variant": 3
     },
     {
-      "x": 2496,
-      "y": 704,
+      "x": 2152,
+      "y": 695,
       "variant": 0
     },
     {
-      "x": 2798,
-      "y": 192,
+      "x": 2398,
+      "y": 422,
       "variant": 0
     },
     {
-      "x": 2914,
-      "y": 316,
+      "x": 1390,
+      "y": 1170,
       "variant": 1
     },
     {
-      "x": 490,
-      "y": 760,
+      "x": 326,
+      "y": 1307,
       "variant": 2
     },
     {
-      "x": 2790,
-      "y": 764,
+      "x": 2391,
+      "y": 727,
       "variant": 3
     },
     {
-      "x": 94,
-      "y": 960,
+      "x": 300,
+      "y": 2002,
       "variant": 0
     },
     {
-      "x": 1702,
-      "y": 1028,
+      "x": 2271,
+      "y": 1206,
       "variant": 1
     },
     {
-      "x": 2530,
-      "y": 1088,
+      "x": 2481,
+      "y": 1254,
       "variant": 2
     },
     {
-      "x": 166,
-      "y": 1216,
-      "variant": 3
-    },
-    {
-      "x": 1194,
-      "y": 1268,
+      "x": 1391,
+      "y": 2242,
       "variant": 0
     },
     {
-      "x": 302,
-      "y": 1340,
+      "x": 397,
+      "y": 2273,
       "variant": 1
     },
     {
-      "x": 550,
-      "y": 1404,
+      "x": 829,
+      "y": 2342,
       "variant": 2
     },
     {
-      "x": 286,
-      "y": 1524,
+      "x": 294,
+      "y": 2315,
       "variant": 3
     },
     {
-      "x": 2606,
-      "y": 1528,
+      "x": 2501,
+      "y": 1606,
       "variant": 0
     },
     {
-      "x": 290,
-      "y": 128,
+      "x": 2177,
+      "y": 450,
+      "variant": 2
+    },
+    {
+      "x": 1767,
+      "y": 698,
+      "variant": 3
+    },
+    {
+      "x": 2366,
+      "y": 2292,
+      "variant": 0
+    },
+    {
+      "x": 937,
+      "y": 2248,
       "variant": 1
     },
     {
-      "x": 2526,
-      "y": 244,
+      "x": 2385,
+      "y": 1507,
       "variant": 2
     },
     {
-      "x": 2022,
-      "y": 708,
-      "variant": 3
-    },
-    {
-      "x": 238,
-      "y": 832,
+      "x": 2549,
+      "y": 1562,
       "variant": 0
     },
     {
-      "x": 674,
-      "y": 1276,
+      "x": 1094,
+      "y": 2379,
       "variant": 1
     },
     {
-      "x": 2150,
-      "y": 1404,
+      "x": 2419,
+      "y": 1606,
       "variant": 2
     },
     {
-      "x": 1058,
-      "y": 1464,
+      "x": 1458,
+      "y": 354,
       "variant": 3
     },
     {
-      "x": 2798,
-      "y": 1472,
+      "x": 2239,
+      "y": 354,
       "variant": 0
     },
     {
-      "x": 926,
-      "y": 1524,
+      "x": 1670,
+      "y": 693,
       "variant": 1
     },
     {
-      "x": 2286,
-      "y": 1528,
-      "variant": 2
-    },
-    {
-      "x": 1642,
-      "y": 64,
+      "x": 398,
+      "y": 1558,
       "variant": 3
     },
     {
-      "x": 2602,
-      "y": 64,
-      "variant": 0
-    },
-    {
-      "x": 1902,
-      "y": 700,
-      "variant": 1
-    },
-    {
-      "x": 3178,
-      "y": 836,
-      "variant": 2
-    },
-    {
-      "x": 614,
-      "y": 952,
-      "variant": 3
-    },
-    {
-      "x": 1442,
-      "y": 1012,
-      "variant": 0
-    },
-    {
-      "x": 2782,
-      "y": 1016,
+      "x": 2545,
+      "y": 1197,
       "variant": 1
     }
   ],
   "foliage": [
     {
-      "x": 418,
-      "y": 134
+      "x": 1582,
+      "y": 391
     },
     {
-      "x": 1794,
-      "y": 134
+      "x": 1946,
+      "y": 409
     },
     {
-      "x": 2242,
-      "y": 166
+      "x": 1452,
+      "y": 426
     },
     {
-      "x": 1634,
-      "y": 198
+      "x": 2310,
+      "y": 426
     },
     {
-      "x": 2690,
-      "y": 198
+      "x": 468,
+      "y": 414
     },
     {
-      "x": 514,
-      "y": 230
+      "x": 602,
+      "y": 414
     },
     {
-      "x": 738,
-      "y": 230
+      "x": 1660,
+      "y": 443
     },
     {
-      "x": 962,
-      "y": 230
+      "x": 1998,
+      "y": 443
     },
     {
-      "x": 1890,
-      "y": 230
+      "x": 1530,
+      "y": 460
     },
     {
-      "x": 2306,
-      "y": 230
+      "x": 2154,
+      "y": 460
     },
     {
-      "x": 1730,
-      "y": 262
+      "x": 2310,
+      "y": 477
     },
     {
-      "x": 2498,
-      "y": 262
+      "x": 966,
+      "y": 501
     },
     {
-      "x": 258,
-      "y": 294
+      "x": 1504,
+      "y": 511
     },
     {
-      "x": 2690,
-      "y": 294
+      "x": 2232,
+      "y": 511
     },
     {
-      "x": 1346,
-      "y": 358
+      "x": 2388,
+      "y": 528
     },
     {
-      "x": 1698,
-      "y": 358
+      "x": 1470,
+      "y": 1246
     },
     {
-      "x": 2050,
-      "y": 358
+      "x": 1610,
+      "y": 1246
     },
     {
-      "x": 2594,
-      "y": 358
+      "x": 712,
+      "y": 908
     },
     {
-      "x": 2786,
-      "y": 390
+      "x": 1504,
+      "y": 562
     },
     {
-      "x": 3042,
-      "y": 422
+      "x": 1790,
+      "y": 562
     },
     {
-      "x": 3266,
-      "y": 422
+      "x": 2154,
+      "y": 562
     },
     {
-      "x": 1154,
-      "y": 454
+      "x": 1690,
+      "y": 1269
     },
     {
-      "x": 1698,
-      "y": 454
+      "x": 1390,
+      "y": 1291
     },
     {
-      "x": 2050,
-      "y": 454
+      "x": 2510,
+      "y": 2092
     },
     {
-      "x": 2498,
-      "y": 454
+      "x": 749,
+      "y": 1033
     },
     {
-      "x": 3394,
-      "y": 454
+      "x": 1712,
+      "y": 613
     },
     {
-      "x": 2914,
-      "y": 486
+      "x": 1450,
+      "y": 1405
     },
     {
-      "x": 418,
-      "y": 518
+      "x": 2180,
+      "y": 682
     },
     {
-      "x": 1218,
-      "y": 550
+      "x": 2510,
+      "y": 2214
     },
     {
-      "x": 1954,
-      "y": 550
-    },
-    {
-      "x": 3010,
-      "y": 646
-    },
-    {
-      "x": 2530,
-      "y": 678
-    },
-    {
-      "x": 418,
-      "y": 710
-    },
-    {
-      "x": 1634,
-      "y": 710
+      "x": 1472,
+      "y": 666
     }
   ],
   "subRegions": [
     {
       "id": "sr_m3_rim",
-      "name": "Borde de Ceniza",
-      "x1": 0,
-      "y1": 0,
-      "x2": 760,
-      "y2": 1080
-    },
-    {
-      "id": "sr_m3_forge",
-      "name": "Forja Volcánica",
-      "x1": 760,
-      "y1": 380,
-      "x2": 1700,
-      "y2": 1180
-    },
-    {
-      "id": "sr_m3_north_pass",
-      "name": "Paso del Norte",
-      "x1": 760,
-      "y1": 0,
-      "x2": 2420,
-      "y2": 380
+      "name": "Desembarco de Ceniza (SE)",
+      "x1": 2048,
+      "y1": 1888,
+      "x2": 2816,
+      "y2": 2688
     },
     {
       "id": "sr_m3_crater_south",
-      "name": "Cráter del Sur",
+      "name": "Fragua de Borin y Bóveda Sur",
       "x1": 0,
-      "y1": 1080,
-      "x2": 2420,
-      "y2": 1792
+      "y1": 1856,
+      "x2": 2048,
+      "y2": 2688
+    },
+    {
+      "id": "sr_m3_forge",
+      "name": "Bastión Forjaceniza (Oeste)",
+      "x1": 0,
+      "y1": 640,
+      "x2": 1152,
+      "y2": 1856
+    },
+    {
+      "id": "sr_m3_north_pass",
+      "name": "Yunque Norte y Fundición NE",
+      "x1": 256,
+      "y1": 0,
+      "x2": 2688,
+      "y2": 960
     },
     {
       "id": "sr_m3_colossus",
-      "name": "Trono del Coloso",
-      "x1": 2420,
-      "y1": 0,
-      "x2": 3712,
-      "y2": 1792
+      "name": "Gran Crisol del Volcán (Centro)",
+      "x1": 1152,
+      "y1": 992,
+      "x2": 2048,
+      "y2": 1824
     }
   ],
   "cameraVolumes": [
     {
-      "id": "ash_caldera_arrival_vista",
+      "id": "cv_m3_crucible_vista",
       "type": "vista",
-      "x1": 152,
-      "y1": 448,
-      "x2": 572,
-      "y2": 808,
-      "offsetX": 32,
-      "offsetY": -12
+      "x1": 1472,
+      "y1": 864,
+      "x2": 1728,
+      "y2": 992,
+      "offsetX": 0,
+      "offsetY": 54
     },
     {
-      "id": "ash_caldera_boss_arena",
-      "type": "arena",
-      "x1": 2928,
-      "y1": 424,
-      "x2": 3448,
-      "y2": 864,
+      "id": "cv_m3_anvil_vista",
+      "type": "vista",
+      "x1": 576,
+      "y1": 544,
+      "x2": 800,
+      "y2": 672,
       "offsetX": 0,
-      "offsetY": -16
+      "offsetY": -44
     }
   ],
   "elevationZones": [
     {
-      "id": "ash_caldera_tower_plateau",
-      "x1": 1696,
-      "y1": 422,
-      "x2": 1952,
-      "y2": 646,
+      "id": "m3_elev_bastion",
+      "x1": 256,
+      "y1": 768,
+      "x2": 1056,
+      "y2": 1664,
       "level": 2
     },
     {
-      "id": "ash_caldera_shrine_plateau",
-      "x1": 1284,
-      "y1": 174,
-      "x2": 1508,
-      "y2": 366,
+      "id": "m3_elev_anvil_north",
+      "x1": 384,
+      "y1": 192,
+      "x2": 1152,
+      "y2": 576,
+      "level": 3
+    },
+    {
+      "id": "m3_elev_foundry_ne",
+      "x1": 1344,
+      "y1": 256,
+      "x2": 2496,
+      "y2": 896,
       "level": 2
+    },
+    {
+      "id": "m3_elev_east_bluff",
+      "x1": 2176,
+      "y1": 1088,
+      "x2": 2624,
+      "y2": 1728,
+      "level": 2
+    },
+    {
+      "id": "m3_elev_central_crucible",
+      "x1": 1216,
+      "y1": 1088,
+      "x2": 1984,
+      "y2": 1728,
+      "level": 3
     }
   ]
 }

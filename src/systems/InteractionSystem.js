@@ -140,6 +140,7 @@ export class InteractionSystem {
     const players = this.entityManager.getByTag('player');
     if (players.length === 0) return;
     const player = players[0];
+    if (!player || player.isDead) return;
 
     const npcs = this.entityManager.getByTag('npc');
     const props = this.entityManager.getByTag('interactable');
@@ -156,7 +157,7 @@ export class InteractionSystem {
       const list = pass === 0 ? npcs : props;
       for (let i = 0; i < list.length; i++) {
         const target = list[i];
-        if (!target || target.isDead) continue;
+        if (!target || target.isDead || target.isConsumed) continue;
 
         const tx = target.pos.x + target.width / 2;
         const ty = target.pos.y + target.height / 2;

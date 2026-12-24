@@ -966,12 +966,13 @@ function ensureWorldInitialized() {
 
   const initialMapCfg = currentLevelData.map || currentLevelData;
   tilemap = new Tilemap(
-    initialMapCfg.cols || 56,
-    initialMapCfg.rows || 38,
+    initialMapCfg.cols || 84,
+    initialMapCfg.rows || 80,
     initialMapCfg.tileSize || 32,
     currentLevelData.layoutPreset || currentWorldKey
   );
-  tilemap.build(resourceManager);
+  // Usar reconfigureFromLevel para inicializar siempre `elevationGrid` y `elevationZones` 2.5D en el arranque
+  tilemap.reconfigureFromLevel(currentLevelData, resourceManager);
   physicsSystem.setTilemap(tilemap);
 
   const spawnRef = currentLevelData.playerSpawn || { x: 224, y: 218 };
@@ -1028,7 +1029,8 @@ function ensureWorldInitialized() {
     tilemap.rows,
     tilemap.tileSize,
     tilemap.getActivePalette(),
-    worldMemoryStore.restoreMinimapMask(currentWorldKey)
+    worldMemoryStore.restoreMinimapMask(currentWorldKey),
+    tilemap.elevationGrid
   );
   minimapRenderer.revealAroundWorldPos(
     player.pos.x + player.width * 0.5,
@@ -1151,7 +1153,8 @@ async function loadWorld(worldKey, options = {}) {
       tilemap
     });
 
-    waveManager.resetForWorld(levelInfo.arenaCenter || null);
+    stateManager.set('current_world', currentWorldKey);
+    waveManager.resetForWorld(levelInfo.arenaCenter || null, currentWorldKey);
 
     // Resolver punto de aparición específico por spawnId (transiciones entre zonas)
     let targetSpawn = levelInfo.playerSpawn;
@@ -1194,7 +1197,8 @@ async function loadWorld(worldKey, options = {}) {
       tilemap.rows,
       tilemap.tileSize,
       tilemap.getActivePalette(),
-      isPlaytestSession ? null : worldMemoryStore.restoreMinimapMask(worldKey)
+      isPlaytestSession ? null : worldMemoryStore.restoreMinimapMask(worldKey),
+      tilemap.elevationGrid
     );
     minimapRenderer.revealAroundWorldPos(
       player.pos.x + player.width * 0.5,
@@ -1355,6 +1359,18 @@ function updateTeleportTransition(dt) {
         if (worldTeleportOverlay) {
           worldTeleportOverlay.classList.remove('active');
         }
+      }).catch((err) => {
+        console.error('[TeleportTransition] Error al cargar mundo destino:', err);
+        teleportState.active = false;
+        teleportState.phase = 'idle';
+        if (player) {
+          player.teleportState = null;
+          player.teleportProgress = 0;
+        }
+        if (worldTeleportOverlay) {
+          worldTeleportOverlay.classList.remove('active');
+          worldTeleportOverlay.classList.add('hidden');
+        }
       });
     }
     return;
@@ -1507,11 +1523,9 @@ function triggerGuidingTrail() {
   if (!player || !vfxRenderer || stateManager.get('game_state') !== 'STATE_PLAYING') return;
   const px = player.pos.x + player.width * 0.5;
   const py = player.pos.y + player.height * 0.5;
-  const target = (typeof _resolveActiveCompassTarget === 'function')
-    ? _resolveActiveCompassTarget(px, py)
-    : null;
-  const tx = target?.x ?? (levelInfo?.arenaCenter?.x ?? px + 180);
-  const ty = target?.y ?? (levelInfo?.arenaCenter?.y ?? py);
+  _updateCompassBearing(px, py);
+  const tx = _compassObjectiveX !== null ? _compassObjectiveX : (levelInfo?.arenaCenter?.x ?? px + 180);
+  const ty = _compassObjectiveY !== null ? _compassObjectiveY : (levelInfo?.arenaCenter?.y ?? py);
   const dx = tx - px;
   const dy = ty - py;
   const dist = Math.hypot(dx, dy) || 1;
@@ -1586,11 +1600,19 @@ const _gameContext = {
 
 /** Hooks planos Zero-GC reutilizados por `ProjectileSystem.update()` sin alocar closures por frame */
 const _projectileHooks = {
-  isTileBlockedFn: (wx, wy) => {
+  isTileBlockedFn: (wx, wy, launchElev = 1) => {
     if (!tilemap) return false;
     if (wx < 0 || wy < 0 || wx >= tilemap.width || wy >= tilemap.height) return true;
     const ts = tilemap.tileSize || 32;
-    return tilemap.getTile(Math.floor(wx / ts), Math.floor(wy / ts)) === 2;
+    const col = Math.floor(wx / ts);
+    const row = Math.floor(wy / ts);
+    const t = tilemap.getTile(col, row);
+    if (t === 2) return true;
+    // En 2.5D, un proyectil lanzado desde un nivel inferior choca contra muros de terrazas más altas
+    if (t !== 6 && t !== 4 && tilemap.elevationGrid && tilemap.getElevation(col, row) > launchElev) {
+      return true;
+    }
+    return false;
   },
   queryTargetsFn: (minX, minY, maxX, maxY) => (
     typeof entityManager.queryNearby === 'function'
@@ -1907,7 +1929,7 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
 
   const isCriticalAudio = Boolean(stateManager.get('health_critical'))
     || player.health <= 1
-    || player.currentState === 'STATE_STAGGERED';
+    || player.fsmState === 'STATE_GUARD_BREAK';
   audioManager.setCriticalAudioState(isCriticalAudio);
   if (window.DEBUG_MODE) {
     _lastUpdateMs = performance.now() - _tUpdStart;
@@ -1934,8 +1956,10 @@ function render(deltaTime) {
   const visibleBounds = camera.getVisibleWorldBounds(128);
   const visibleEntities = entityManager.getVisibleEntities(visibleBounds);
 
+  const sunSkewX = Math.round(4 + Math.sin((worldClock.timeOfDay || 0.25) * Math.PI * 2) * 4);
   renderer.drawEnemyGroundDecals(visibleEntities, stealthSystem, CelSpriteAtlas.getProjectileSprite);
-  renderer.drawCanopyShadows(entityManager.getByTag('tree'), camera, simClockSec);
+  renderer.drawBuildingShadows(entityManager.getByTag('house'), camera, sunSkewX);
+  renderer.drawCanopyShadows(entityManager.getByTag('tree'), camera, simClockSec, sunSkewX);
   renderer.drawEntities(visibleEntities, camera, true, _playerCenterCache);
   vfxRenderer.render(renderer.ctx, combatManager.activeAttacks, player);
   projectileSystem.render(renderer.ctx, visibleBounds, CelSpriteAtlas.getProjectileSprite);
@@ -2164,9 +2188,9 @@ const worldPowerRevealState = {
 };
 
 const WORLD_REVEAL_HINTS = {
-  marsh_of_spores: '¡El Núcleo de Raíces descansa en la Isla Druídica del Norte! Quema las zarzas del puente oeste con Fuego y encuéntralo.',
-  ash_caldera: '¡El Núcleo Cinético (Embestida) aguarda en el Yunque del Noreste! Toma el desvío del puente norte entre los géiseres.',
-  astral_citadel: '¡El Núcleo de Éter Magnético brilla en el Observatorio Norte! Quema las zarzas del puente norte en el Vestíbulo.'
+  marsh_of_spores: '¡El Núcleo de Raíces descansa en el Atolón Druida del Oeste! Cruza los palafitos del Poblado Velo Hongar y asciende sus escalinatas.',
+  ash_caldera: '¡El Núcleo Cinético (Embestida) aguarda en la Cumbre del Yunque al Norte! Sigue la espiral volcánica por las terrazas del Bastión Forjaceniza.',
+  astral_citadel: '¡El Núcleo de Éter Magnético brilla en el Observatorio del Ocaso al Oeste! Cruza el puente de cristal desde el Enclave del Prisma.'
 };
 
 // Sin sistema formal de Guardado/Continuar activo, cada arranque inicia una sesión de campaña dormida limpia.

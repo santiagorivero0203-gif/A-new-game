@@ -127,10 +127,15 @@ export class ChunkManager {
 
   /**
    * Activa o desactiva la supresión de enemigos de campo (ej. al iniciar desafío de Hordas).
+   * Limpia referencias en `mountedByChunk` y `_pinnedActiveEnemies` al suprimir, y re-materializa
+   * los enemigos de los chunks actualmente cargados al finalizar la prueba.
    * @param {boolean} suppress
    */
   setFieldEnemiesSuppressed(suppress) {
-    this.suppressFieldEnemies = Boolean(suppress);
+    const next = Boolean(suppress);
+    if (this.suppressFieldEnemies === next) return;
+    this.suppressFieldEnemies = next;
+
     if (this.suppressFieldEnemies && this.entityManager) {
       const enemies = this.entityManager.getByTag('enemy').slice();
       for (let i = 0; i < enemies.length; i++) {
@@ -140,7 +145,21 @@ export class ChunkManager {
         if (e._chunkUid && typeof e.serializeChunkState === 'function') {
           this.entityMemory.set(e._chunkUid, e.serializeChunkState(this.worldClockSec));
         }
+        if (e._homeChunkKey && this.mountedByChunk.has(e._homeChunkKey)) {
+          const list = this.mountedByChunk.get(e._homeChunkKey);
+          const idx = list.indexOf(e);
+          if (idx > -1) list.splice(idx, 1);
+        }
+        if (e._chunkUid) this._pinnedActiveEnemies.delete(e._chunkUid);
         this.entityManager.removeEntity(e);
+      }
+    } else if (!this.suppressFieldEnemies && this.entityManager) {
+      // Re-montar enemigos de campo en los chunks que permanecen visibles al terminar la Horda
+      const activeKeys = Array.from(this.loadedChunks);
+      for (let i = 0; i < activeKeys.length; i++) {
+        const chunkKey = activeKeys[i];
+        this._unmountChunk(chunkKey, true);
+        this._mountChunk(chunkKey);
       }
     }
   }

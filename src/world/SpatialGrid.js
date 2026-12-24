@@ -17,7 +17,9 @@ export class SpatialGrid {
     /** @type {Map<number, Array<Object>>} Celdas indexadas por entero empaquetado */
     this.cells = new Map();
     this._queryStamp = 0;
+    this._generation = 1;
     this._boundsProp = `_sgBounds${slotId}`;
+    this._genProp = `_sgGen${slotId}`;
     this._stampProp = `_sgStamp${slotId}`;
     this._lxProp = `_sgLx${slotId}`;
     this._lyProp = `_sgLy${slotId}`;
@@ -58,11 +60,12 @@ export class SpatialGrid {
     if (!b) {
       b = { minCx: 0, maxCx: -1, minCy: 0, maxCy: -1 };
       entity[this._boundsProp] = b;
-    } else if (b.minCx <= b.maxCx) {
+    } else if (entity[this._genProp] === this._generation && b.minCx <= b.maxCx) {
       this.remove(entity);
     }
 
     this._computeBounds(entity, b);
+    entity[this._genProp] = this._generation;
     entity[this._lxProp] = entity.pos.x;
     entity[this._lyProp] = entity.pos.y;
     for (let cy = b.minCy; cy <= b.maxCy; cy++) {
@@ -85,7 +88,7 @@ export class SpatialGrid {
   updateEntity(entity) {
     if (!entity || !entity.pos) return;
     const b = entity[this._boundsProp];
-    if (!b || b.minCx > b.maxCx) {
+    if (!b || entity[this._genProp] !== this._generation || b.minCx > b.maxCx) {
       this.insert(entity);
       return;
     }
@@ -194,10 +197,12 @@ export class SpatialGrid {
   }
 
   /**
-   * Limpia todas las celdas de la rejilla espacial.
+   * Limpia todas las celdas de la rejilla espacial e incrementa la generación O(1)
+   * para invalidar automáticamente metadatos previos en entidades persistentes.
    */
   clear() {
     this.cells.clear();
+    this._generation++;
   }
 }
 

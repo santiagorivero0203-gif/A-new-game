@@ -338,6 +338,21 @@ sequenceDiagram
 - **Variación real de altura 2.5D:** `Tree.js` (`heightScale`: `0.78`, `1.0`, `1.24`) y `House.js` (`storyProfile`: `'low'`, `'standard'`, `'tall'`), anclados siempre a la base del suelo.
 - **Visor Animado de Habilidades ([`AbilityPreviewCanvas.js`](file:///c:/Users/user/Desktop/video%20proyectos/Be%20a%20legend/src/ui/AbilityPreviewCanvas.js)):** Bucle `rAF` activo únicamente dentro de la pestaña *Habilidades* (0% CPU en partida) con 13 coreografías distintas.
 
+---
+
+## 15. Motor 2.5D Real, Mundos No-Lineales y Auditoría Lógica v6.0
+
+- **Arquitectura 2.5D Completa (`Tilemap.js`, `PhysicsSystem.js`, `ProjectileSystem.js`, `Renderer.js`, `Player.js`, `MinimapRenderer.js`):**
+  - **Terrazas Extruidas y Escalinatas (`tile === 6`):** `_renderElevationTerraces()` renderiza muros de contención verticales de mampostería, cornisas iluminadas y sombras proyectadas en dirección `top-left 35°` sobre niveles inferiores; `_drawBiomeStairs()` dibuja peldaños y balaustradas con detección automática de eje N-S / E-O; puentes (`tile === 4`) añaden pilares de soporte 2.5D sobre fluidos.
+  - **Física, Salto de Cornisa, LOS y Proyectiles 2.5D:** `PhysicsSystem` impide cruzar desniveles sin escaleras/puentes, habilita saltos parabólicos desde cornisas durante `Dash`/`Dive` (`Player.onLedgeDrop` con `_ledgeDropZ` y sombra contráctil), bloquea línea de visión hacia terrazas superiores y detiene proyectiles disparados desde terreno bajo contra muros elevados.
+  - **Sombras Direccionales Dinámicas & Minimapa Topográfico:** `Renderer.drawBuildingShadows()` y `drawCanopyShadows()` modulan la proyección según `WorldClock`; `MinimapRenderer` sombrea relieve 2.5D y escalinatas en el HUD y Mapa `[M]`.
+- **Recreación No-Lineal de los 4 Mundos (`84×80` a `88×84`):**
+  - **Mundo 1 (`cave_exit_intro`):** Valle radial en Hub (Aldea del Alba) con meseta de cueva NO (`elev=2`), ruina SO, Cresta Norte (`elev=3`), Valle Sur de Atalayas en anillo 360° y Gran Santuario Este.
+  - **Mundo 2 (`marsh_of_spores`):** Archipiélago concéntrico Sur ➔ Norte (Embarcadero SO ➔ Palafitos elevados ➔ Atolón Druida Oeste & Nido SE ➔ Anillo de la Laguna ➔ Ápice Norte `elev=3`).
+  - **Mundo 3 (`ash_caldera`):** Espiral volcánica antihoraria ascendente (Llegada SE ➔ Terrazas SO ➔ Bastión Oeste ➔ Yunque Norte `elev=3` ➔ Fundición NE ➔ Gran Crisol en el centro del volcán `elev=3`).
+  - **Mundo 4 (`astral_citadel`):** Constelación cardinal en estrella Sur ➔ Norte sobre el vacío (Llegada Sur ➔ Enclave del Prisma ➔ Alas Oeste/Este `elev=3` ➔ Anillo Superior ➔ Cenit Norte `elev=3`).
+- **Auditoría Lógica:** Resueltos 18 hallazgos (inicialización de `elevationGrid` en Mundo 1, bono 3/3 de Atalayas y `timedGroup` multi-chunk, reaparición de enemigos tras Hordas en `ChunkManager`, Hilo Guía `[G]`, handlers duplicados en `takeEnvironmentalHit`, `targetSpawnId` de portales de retorno, orden de `WaveManager.resetForWorld`, recuperación `.catch()` en teletransporte, filtro `isConsumed`/`isDead` en `InteractionSystem`, viñeta de corredores en `CinematicDirector`, mitigación de `consecrated_bastion`, `fsmState` en audio crítico, `aimAngle`/dedup de proyectiles reflejados, elevación en spawns de oleadas, pesos de `WorldClock`, generación O(1) en `SpatialGrid.clear()` y escalado de efectos en `House.js`).
+
 
 
 

@@ -12,7 +12,7 @@ import { WORLDS_CATALOG } from '../data/worlds.js';
 
 /**
  * Paleta de losetas lógicas reconocidas por el motor gráfico (Tilemap.js).
- * IDs canónicos 0 a 5.
+ * IDs canónicos 0 a 6.
  */
 export const TILE_PALETTE = [
   { id: 0, key: 'grass', name: 'Césped Base', color: '#2d6a4f', border: '#1b4332', desc: 'Suelo caminable principal del bioma' },
@@ -20,7 +20,8 @@ export const TILE_PALETTE = [
   { id: 2, key: 'cliff', name: 'Acantilado Sólido', color: '#4a5568', border: '#2d3748', desc: 'Elevación infranqueable con sombra de gabinete' },
   { id: 3, key: 'liquid', name: 'Agua / Magma / Vacío', color: '#1d4ed8', border: '#1e40af', desc: 'Obstáculo líquido o abismo según bioma' },
   { id: 4, key: 'bridge', name: 'Puente de Madera', color: '#b45309', border: '#78350f', desc: 'Pasarela que permite cruzar sobre líquidos' },
-  { id: 5, key: 'plaza', name: 'Plaza de Losas', color: '#94a3b8', border: '#64748b', desc: 'Piedra tallada del Santuario o terrazas' }
+  { id: 5, key: 'plaza', name: 'Plaza de Losas', color: '#94a3b8', border: '#64748b', desc: 'Piedra tallada del Santuario o terrazas' },
+  { id: 6, key: 'stairs', name: 'Escalinata 2.5D', color: '#d4a349', border: '#854d0e', desc: 'Escalinata o rampa transitable que conecta desniveles 2.5D' }
 ];
 
 /**

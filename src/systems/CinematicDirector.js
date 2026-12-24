@@ -21,6 +21,7 @@ export class CinematicDirector {
   constructor() {
     /** @type {boolean} Verdadero cuando el jugador atraviesa un desfiladero estrecho */
     this.narrowCorridorActive = false;
+    this._cameraVolumeCorridor = false;
     this.corridorLabel = '';
     this._corridorVignetteAlpha = 0;
 
@@ -255,10 +256,10 @@ export class CinematicDirector {
     this.narrowCorridorActive = inside;
     this.corridorLabel = label;
     if (player) {
-      player.inNarrowCorridor = inside;
+      player.inNarrowCorridor = inside || this._cameraVolumeCorridor;
     }
 
-    const targetVignette = inside ? 1 : 0;
+    const targetVignette = (inside || this._cameraVolumeCorridor) ? 1 : 0;
     this._corridorVignetteAlpha += (targetVignette - this._corridorVignetteAlpha) * Math.min(1, rawDt * 6);
 
     if (camera) {
@@ -327,10 +328,8 @@ export class CinematicDirector {
     }
 
     this.activeVolumeType = volType;
+    this._cameraVolumeCorridor = insideCorridor;
     camera.setVolumeOffset(ox, oy);
-    if (insideCorridor && !this.narrowCorridorActive) {
-      this._corridorVignetteAlpha += (1 - this._corridorVignetteAlpha) * Math.min(1, rawDt * 6);
-    }
   }
 
   /**
