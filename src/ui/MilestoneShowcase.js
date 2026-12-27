@@ -1,16 +1,23 @@
 /**
  * @module MilestoneShowcase
- * @description Presentación visual a pantalla completa con fondo atmosférico oscuro (`#0D131C`)
- * y animación SVG/CSS dedicada para hitos e interacciones importantes (Atalayas encendiéndose,
- * Cofres abriéndose con tesoro, Reliquias y Recompensas de Mazmorra) evitando cuadros de diálogo invasivos.
+ * @description Presentación visual en `<canvas>` pixel-art (`PixelStageCanvas 260x160`)
+ * reservada para hitos mayores (Atalayas sincronizadas, Reliquias y Sellos de Mazmorra).
+ * Erradica todos los SVGs geométricos planos y usa los sprites pixel-art reales del motor
+ * junto con partículas `SoAParticlePool` y paleta sobria `#0D131C` / `#D4A349`.
  * @author Be a Legend Team
- * @version 1.0.0
+ * @version 2.0.0
  */
+
+import { PixelStageCanvas, drawPixelText } from '../render/PixelStageCanvas.js';
+import { SoAParticlePool, POOL_STATE } from '../render/SoAParticlePool.js';
+import { CelSpriteAtlas } from '../render/CelSpriteAtlas.js';
+import { easeOutBack } from '../render/EasingLut.js';
 
 export class MilestoneShowcase {
   constructor() {
     this.backdrop = null;
-    this.stageEl = null;
+    this.canvasEl = null;
+    this.pixelStage = null;
     this.eyebrowEl = null;
     this.titleEl = null;
     this.subEl = null;
@@ -20,6 +27,10 @@ export class MilestoneShowcase {
     this._dismissTimer = null;
     this._autoCloseTimer = null;
     this._onCloseCb = null;
+    this._clock = 0;
+    this._kind = 'relic';
+    this._accent = '#D4A349';
+    this._particles = new SoAParticlePool(40);
     this._ensureDOM();
   }
 
@@ -34,11 +45,11 @@ export class MilestoneShowcase {
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-modal', 'true');
       el.innerHTML = `
-        <div class="ms-ambient-grid" aria-hidden="true"></div>
-        <div class="ms-ambient-glow" aria-hidden="true"></div>
-        <div class="ms-content-card">
+        <div class="ms-content-card ms-pixel-card">
           <div id="ms-eyebrow" class="ms-eyebrow">HITO DESCUBIERTO</div>
-          <div id="ms-stage" class="ms-stage" aria-hidden="true"></div>
+          <div id="ms-stage" class="ms-stage" aria-hidden="true">
+            <canvas id="ms-pixel-canvas" class="ms-pixel-canvas" width="260" height="160"></canvas>
+          </div>
           <h2 id="ms-title" class="ms-title">ATALAYA SINCRONIZADA</h2>
           <p id="ms-sub" class="ms-sub"></p>
           <div id="ms-hint" class="ms-hint">Toca o pulsa cualquier tecla para continuar</div>
@@ -48,7 +59,10 @@ export class MilestoneShowcase {
       container.appendChild(el);
     }
     this.backdrop = el;
-    this.stageEl = el.querySelector('#ms-stage');
+    this.canvasEl = el.querySelector('#ms-pixel-canvas');
+    if (this.canvasEl) {
+      this.pixelStage = new PixelStageCanvas(this.canvasEl, 260, 160);
+    }
     this.eyebrowEl = el.querySelector('#ms-eyebrow');
     this.titleEl = el.querySelector('#ms-title');
     this.subEl = el.querySelector('#ms-sub');
@@ -74,76 +88,23 @@ export class MilestoneShowcase {
   }
 
   /**
-   * Construye la escena SVG animada acorde al tipo de objeto interactuado.
-   * @private
-   */
-  _buildArtwork(kind, accent) {
-    if (kind === 'watchtower') {
-      return `
-        <svg class="ms-svg ms-svg-watchtower" viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle class="ms-pulse-ring r1" cx="110" cy="46" r="22" stroke="${accent}" stroke-width="2" />
-          <circle class="ms-pulse-ring r2" cx="110" cy="46" r="38" stroke="${accent}" stroke-width="1.5" />
-          <circle class="ms-pulse-ring r3" cx="110" cy="46" r="56" stroke="${accent}" stroke-width="1" />
-          <path d="M52 158 H168" stroke="#2F4054" stroke-width="3" stroke-linecap="round" />
-          <path class="ms-tower-body" d="M84 156 L92 66 H128 L136 156 Z" fill="#192330" stroke="#94A3B8" stroke-width="2.2" />
-          <path d="M80 66 L110 48 L140 66 Z" fill="#223041" stroke="${accent}" stroke-width="2.2" stroke-linejoin="round" />
-          <path class="ms-tower-runes" d="M110 144 V82 M100 116 H120 M103 98 H117" stroke="${accent}" stroke-width="2.5" stroke-linecap="round" />
-          <circle class="ms-beacon-core" cx="110" cy="44" r="10" fill="${accent}" />
-          <circle class="ms-beacon-halo" cx="110" cy="44" r="18" fill="${accent}" opacity="0.28" />
-        </svg>
-      `;
-    }
-
-    if (kind === 'treasure_chest') {
-      return `
-        <svg class="ms-svg ms-svg-chest" viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <ellipse cx="110" cy="148" rx="64" ry="12" fill="rgba(0,0,0,0.45)" />
-          <g class="ms-chest-rays">
-            <polygon points="110,86 72,22 96,22" fill="${accent}" opacity="0.22" />
-            <polygon points="110,86 124,22 148,22" fill="${accent}" opacity="0.22" />
-            <polygon points="110,86 100,16 120,16" fill="#FEF08A" opacity="0.34" />
-          </g>
-          <rect x="64" y="92" width="92" height="52" rx="5" fill="#6B4423" stroke="#0D131C" stroke-width="3" />
-          <rect x="70" y="96" width="80" height="12" fill="#1E1510" />
-          <rect x="74" y="92" width="8" height="52" fill="#D4A349" />
-          <rect x="138" y="92" width="8" height="52" fill="#D4A349" />
-          <g class="ms-chest-lid">
-            <path d="M62 92 C62 66 158 66 158 92 Z" fill="#8A5A32" stroke="#0D131C" stroke-width="3" />
-            <rect x="74" y="74" width="8" height="18" fill="#D4A349" />
-            <rect x="138" y="74" width="8" height="18" fill="#D4A349" />
-            <rect x="103" y="84" width="14" height="12" rx="2" fill="#FACC15" stroke="#0D131C" stroke-width="2" />
-          </g>
-          <g class="ms-chest-loot">
-            <polygon points="110,42 122,58 110,74 98,58" fill="${accent}" stroke="#FEF08A" stroke-width="2" />
-            <circle cx="88" cy="56" r="3" fill="#FEF08A" />
-            <circle cx="134" cy="50" r="2.5" fill="#FEF08A" />
-          </g>
-        </svg>
-      `;
-    }
-
-    // relic / dungeon_reward / shrine
-    return `
-      <svg class="ms-svg ms-svg-relic" viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle class="ms-pulse-ring r1" cx="110" cy="90" r="46" stroke="${accent}" stroke-width="1.8" stroke-dasharray="6 5" />
-        <circle class="ms-pulse-ring r2" cx="110" cy="90" r="64" stroke="#94A3B8" stroke-width="1.2" />
-        <polygon class="ms-relic-gem" points="110,36 146,90 110,144 74,90" fill="#192330" stroke="${accent}" stroke-width="3" />
-        <polygon points="110,54 132,90 110,126 88,90" fill="${accent}" opacity="0.28" />
-        <circle class="ms-beacon-core" cx="110" cy="90" r="10" fill="${accent}" />
-      </svg>
-    `;
-  }
-
-  /**
-   * Abre la presentación animada en pantalla completa.
+   * Abre la presentación animada en `<canvas>` pixel-art.
    * @param {{ kind?: 'watchtower'|'treasure_chest'|'relic', eyebrow?: string, title?: string, subtitle?: string, accent?: string, isMobile?: boolean, autoCloseMs?: number, onClose?: Function }} opts
    */
   show(opts = {}) {
     if (!this.backdrop) this._ensureDOM();
-    const kind = opts.kind || 'relic';
-    const accent = opts.accent || '#D4A349';
+    this._kind = opts.kind || 'relic';
+    this._accent = opts.accent || '#D4A349';
+    this._clock = 0;
+    this._particles.clear();
 
-    this.backdrop.style.setProperty('--ms-accent', accent);
+    for (let i = 0; i < 18; i++) {
+      const a = (Math.PI * 2 * i) / 18;
+      const sp = 28 + (i % 4) * 14;
+      this._particles.spawn(130, 84, 6, Math.cos(a) * sp, Math.sin(a) * sp * 0.65, 85 + (i % 3) * 35, 2.2, 0, i % 2, 0, 2, POOL_STATE.BALLISTIC);
+    }
+
+    this.backdrop.style.setProperty('--ms-accent', this._accent);
     if (this.eyebrowEl) this.eyebrowEl.textContent = opts.eyebrow || 'REVELACIÓN';
     if (this.titleEl) this.titleEl.textContent = opts.title || 'HITO COMPLETADO';
     if (this.subEl) {
@@ -155,26 +116,23 @@ export class MilestoneShowcase {
         ? 'Toca para continuar'
         : 'Clic o pulsa [Espacio] / [Esc] para continuar';
     }
-    if (this.stageEl) {
-      this.stageEl.innerHTML = this._buildArtwork(kind, accent);
-    }
 
     this._onCloseCb = typeof opts.onClose === 'function' ? opts.onClose : null;
     this.isOpen = true;
     this._canDismiss = false;
     this.backdrop.classList.remove('hidden');
-    // Reiniciar animaciones SVG
-    this.backdrop.classList.remove('is-active');
-    void this.backdrop.offsetWidth;
-    this.backdrop.classList.add('is-active');
+
+    if (this.pixelStage) {
+      this.pixelStage.start((ctx, dt, w, h) => this._render(ctx, dt, w, h));
+    }
 
     clearTimeout(this._dismissTimer);
     clearTimeout(this._autoCloseTimer);
     this._dismissTimer = setTimeout(() => {
       this._canDismiss = true;
-    }, 480);
+    }, 450);
 
-    const autoMs = typeof opts.autoCloseMs === 'number' ? opts.autoCloseMs : 3800;
+    const autoMs = typeof opts.autoCloseMs === 'number' ? opts.autoCloseMs : 3600;
     if (autoMs > 0) {
       this._autoCloseTimer = setTimeout(() => {
         if (this.isOpen) this.close();
@@ -182,16 +140,106 @@ export class MilestoneShowcase {
     }
   }
 
+  /** @private */
+  _render(ctx, dt, w, h) {
+    this._clock += dt;
+    this._particles.stepBallistics(dt, { gravity: 180, airDrag: 1.4, restitution: 0.4, expireOnMaxAge: true });
+
+    // Fondo arquitectónico frío 60-30-10
+    ctx.fillStyle = '#0D131C';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#121A24';
+    ctx.fillRect(6, 6, w - 12, h - 12);
+    // Suelo de piedra
+    ctx.fillStyle = '#192330';
+    ctx.fillRect(6, 122, w - 12, 32);
+    ctx.fillStyle = '#2F4054';
+    ctx.fillRect(6, 122, w - 12, 2);
+
+    const cx = Math.round(w * 0.5);
+    const intro = Math.min(1, this._clock / 0.45);
+    const scalePop = easeOutBack(intro);
+
+    // Halo radial contenido
+    const grad = ctx.createRadialGradient(cx, 74, 4, cx, 74, 68);
+    grad.addColorStop(0, 'rgba(212, 163, 73, 0.28)');
+    grad.addColorStop(1, 'rgba(13, 19, 28, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(cx - 68, 6, 136, 136);
+
+    if (this._kind === 'watchtower') {
+      // Ondas de sincronización cartográfica expandiéndose desde el faro
+      for (let r = 0; r < 3; r++) {
+        const p = (this._clock * 0.65 + r * 0.33) % 1;
+        ctx.strokeStyle = this._accent;
+        ctx.globalAlpha = (1 - p) * 0.6;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx, 38, Math.round(10 + p * 54), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      // Torre pixel-art de 4 tonos
+      const ty = Math.round(126 - 92 * Math.min(1, scalePop));
+      ctx.fillStyle = '#0D131C';
+      ctx.fillRect(cx - 18, ty + 18, 36, 74);
+      ctx.fillStyle = '#192330';
+      ctx.fillRect(cx - 16, ty + 20, 32, 70);
+      ctx.fillStyle = '#2F4054';
+      ctx.fillRect(cx - 14, ty + 20, 12, 70);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(cx - 22, ty + 14, 44, 8);
+      // Faro dorado encendido
+      ctx.fillStyle = this._accent;
+      ctx.fillRect(cx - 5, ty + 4, 10, 10);
+      ctx.fillRect(cx - 2, ty + 30, 4, 46);
+      ctx.fillStyle = '#FFF7E0';
+      ctx.fillRect(cx - 3, ty + 6, 6, 6);
+    } else if (this._kind === 'treasure_chest') {
+      // Tira real de 5 frames del cofre abriéndose fotograma a fotograma
+      const strip = CelSpriteAtlas.getTreasureChestStrip();
+      const frame = this._clock < 0.14 ? 0 : this._clock < 0.24 ? 1 : this._clock < 0.38 ? 2 : this._clock < 0.56 ? 3 : 4;
+      if (strip) {
+        ctx.drawImage(strip, frame * 48, 0, 48, 48, cx - 48, 42, 96, 96);
+      }
+    } else {
+      // Sello / Reliquia pixel-art rotando con runas orbitantes
+      const bob = Math.round(Math.sin(this._clock * 3.2) * 4);
+      const crystal = CelSpriteAtlas.getEssenceCrystalSprite(2);
+      ctx.strokeStyle = '#2F4054';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, 74, 34, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let k = 0; k < 4; k++) {
+        const a = this._clock * 1.4 + (k * Math.PI * 0.5);
+        const rx = Math.round(cx + Math.cos(a) * 34);
+        const ry = Math.round(74 + Math.sin(a) * 34);
+        ctx.fillStyle = this._accent;
+        ctx.fillRect(rx - 2, ry - 2, 4, 4);
+      }
+      if (crystal) {
+        const sz = Math.round(48 * Math.min(1.08, scalePop));
+        ctx.drawImage(crystal, 0, 0, 16, 16, Math.round(cx - sz * 0.5), Math.round(74 - sz * 0.5 + bob), sz, sz);
+      }
+      drawPixelText(ctx, 'SELLO DESPIERTO', cx, 134, '#E6D3A3', 1, '#0D131C', 'center');
+    }
+
+    // Partículas SoA pixeladas
+    const p = this._particles;
+    for (let i = 0; i < p.count; i++) {
+      ctx.fillStyle = p.kind[i] === 0 ? '#FFF7E0' : this._accent;
+      ctx.fillRect(Math.round(p.x[i]), Math.round(p.y[i] - p.z[i] * 0.45), 2, 2);
+    }
+  }
+
   close() {
     if (!this.isOpen) return;
     this.isOpen = false;
-    this._canDismiss = false;
     clearTimeout(this._dismissTimer);
     clearTimeout(this._autoCloseTimer);
-    if (this.backdrop) {
-      this.backdrop.classList.remove('is-active');
-      this.backdrop.classList.add('hidden');
-    }
+    if (this.pixelStage) this.pixelStage.stop();
+    if (this.backdrop) this.backdrop.classList.add('hidden');
     const cb = this._onCloseCb;
     this._onCloseCb = null;
     if (cb) cb();

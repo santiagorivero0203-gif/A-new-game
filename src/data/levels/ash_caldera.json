@@ -339,7 +339,7 @@
       "label": "Compuerta del Crisol",
       "sealedHint": "Activa ambos Pilares Cinéticos y derrota al Alcaide de Magma en la cámara del sureste.",
       "x": 1152,
-      "y": 716
+      "y": 700
     },
     {
       "id": "m3_sanctuary_altar",
@@ -448,7 +448,7 @@
     {
       "id": "m3_citadel_gate",
       "propType": "runic_gate",
-      "x": 1584,
+      "x": 1564,
       "y": 992,
       "biomeTint": "ash",
       "runeColor": "#38bdf8",
@@ -456,6 +456,18 @@
         "forge_pillar_c"
       ],
       "sealedHint": "Viaducto del Crisol sellado. Golpea el Pilar Cinético del Bastión Norte con Embestida [Clic Der / K]."
+    },
+    {
+      "id": "m3_east_crisol_gate",
+      "propType": "runic_gate",
+      "x": 2016,
+      "y": 1372,
+      "biomeTint": "ash",
+      "runeColor": "#38bdf8",
+      "sealedBy": [
+        "forge_pillar_c"
+      ],
+      "sealedHint": "Acceso Este del Crisol sellado. Golpea el Pilar Cinético del Bastión Norte con Embestida [Clic Der / K]."
     },
     {
       "id": "m3_frontier_geyser_1",
@@ -752,8 +764,8 @@
       "role": "villager",
       "biome": "ash_caldera",
       "wanderRadius": 44,
-      "x": 459,
-      "y": 1178,
+      "x": 491,
+      "y": 1222,
       "dialogues": {
         "lines": [
           "El herrero Borin bajó a la Fragua Sur y no ha regresado; por favor échale un ojo."
@@ -965,18 +977,18 @@
       "variant": 2
     },
     {
-      "x": 1729,
-      "y": 1219,
+      "x": 1825,
+      "y": 1091,
       "variant": 3
     },
     {
-      "x": 1424,
-      "y": 559,
+      "x": 1328,
+      "y": 463,
       "variant": 0
     },
     {
-      "x": 1736,
-      "y": 559,
+      "x": 1704,
+      "y": 527,
       "variant": 1
     },
     {
@@ -1000,8 +1012,8 @@
       "variant": 0
     },
     {
-      "x": 1390,
-      "y": 1170,
+      "x": 1294,
+      "y": 1074,
       "variant": 1
     },
     {
@@ -1010,8 +1022,8 @@
       "variant": 2
     },
     {
-      "x": 2391,
-      "y": 727,
+      "x": 2455,
+      "y": 663,
       "variant": 3
     },
     {
@@ -1045,8 +1057,8 @@
       "variant": 2
     },
     {
-      "x": 294,
-      "y": 2315,
+      "x": 262,
+      "y": 2283,
       "variant": 3
     },
     {
@@ -1055,8 +1067,8 @@
       "variant": 0
     },
     {
-      "x": 2177,
-      "y": 450,
+      "x": 2081,
+      "y": 482,
       "variant": 2
     },
     {
@@ -1076,7 +1088,7 @@
     },
     {
       "x": 2385,
-      "y": 1507,
+      "y": 1603,
       "variant": 2
     },
     {
@@ -1085,8 +1097,8 @@
       "variant": 0
     },
     {
-      "x": 1094,
-      "y": 2379,
+      "x": 1030,
+      "y": 2315,
       "variant": 1
     },
     {
@@ -1101,7 +1113,7 @@
     },
     {
       "x": 2239,
-      "y": 354,
+      "y": 322,
       "variant": 0
     },
     {
@@ -1115,8 +1127,8 @@
       "variant": 3
     },
     {
-      "x": 2545,
-      "y": 1197,
+      "x": 2468,
+      "y": 1042,
       "variant": 1
     }
   ],

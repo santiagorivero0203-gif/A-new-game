@@ -102,14 +102,16 @@ export class Renderer {
   }
 
   /**
-   * Proyecta sombras pixel-art direccionales 2.5D (luz top-left 35° modulada por ciclo solar)
-   * bajo cada árbol visible escalando según `heightScale`.
+   * Proyecta sombras pixel-art direccionales 2.5D moduladas por ciclo solar continuo
+   * y por fuentes de luz cercanas (`LightManager.getNearestLight`) en Zero-GC.
    * @param {Array<Object>} treeEntities
    * @param {import('./Camera.js').Camera|null} [camera=null]
    * @param {number} [time=0] - Reloj continuo en segundos.
-   * @param {number} [sunSkewX=6] - Desplazamiento horizontal solar hacia el sureste.
+   * @param {number} [sunSkewX=6] - Desplazamiento horizontal solar continuo.
+   * @param {number} [sunSkewY=6] - Desplazamiento vertical solar continuo.
+   * @param {number} [shadowAlpha=0.22] - Densidad de sombra según elevación solar.
    */
-  drawCanopyShadows(treeEntities, camera = null, time = 0, sunSkewX = 6) {
+  drawCanopyShadows(treeEntities, camera = null, time = 0, sunSkewX = 6, sunSkewY = 6, shadowAlpha = 0.22) {
     if (!treeEntities || treeEntities.length === 0) return;
 
     const bounds = (camera && typeof camera.getVisibleWorldBounds === 'function')
@@ -118,6 +120,7 @@ export class Renderer {
 
     const ctx = this.ctx;
     const sway = Math.round(Math.sin(time * 0.75) * 2);
+    const prevAlpha = ctx.globalAlpha;
 
     for (let i = 0; i < treeEntities.length; i++) {
       const ent = treeEntities[i];
@@ -136,31 +139,34 @@ export class Renderer {
 
       const hScale = ent.heightScale || 1.0;
       const cx = Math.round(ent.pos.x + ent.width * 0.5 + sway + sunSkewX * hScale);
-      const cy = Math.round(ent.pos.y + ent.height - 8);
+      const cy = Math.round(ent.pos.y + ent.height - 10 + Math.round((sunSkewY - 6) * 0.6));
       const tv = (ent.variant || 0) & 3;
       const outerW = Math.round((tv === 2 ? 48 : tv === 1 ? 54 : 64) * hScale);
       const midW = outerW - 8;
       const innerW = Math.round(outerW * 0.68);
 
-      // Óvalo pixel-art escalonado exterior adaptado al ancho y altura de la especie
-      ctx.fillStyle = 'rgba(12, 20, 48, 0.22)';
+      // Óvalo pixel-art escalonado exterior (hex fijo + globalAlpha para 0 strings por frame)
+      ctx.fillStyle = '#0C1430';
+      ctx.globalAlpha = shadowAlpha;
       ctx.fillRect(cx - Math.floor(outerW * 0.5), cy - 7, outerW, 14);
       ctx.fillRect(cx - Math.floor(midW * 0.5), cy - 9, midW, 18);
 
-      // Núcleo de sombra interior densa
-      ctx.fillStyle = 'rgba(12, 20, 48, 0.14)';
+      ctx.globalAlpha = shadowAlpha * 0.64;
       ctx.fillRect(cx - Math.floor(innerW * 0.5), cy - 5, innerW, 10);
     }
+    ctx.globalAlpha = prevAlpha;
   }
 
   /**
-   * Proyecta sombras arquitectónicas 2.5D direccionales (luz top-left 35° hacia el sureste)
+   * Proyecta sombras arquitectónicas 2.5D direccionales moduladas por ciclo solar
    * bajo edificios visibles (`House`), reforzando el anclaje volumétrico al suelo.
    * @param {Array<Object>} houseEntities
    * @param {import('./Camera.js').Camera|null} [camera=null]
    * @param {number} [sunSkewX=8]
+   * @param {number} [sunSkewY=6]
+   * @param {number} [shadowAlpha=0.22]
    */
-  drawBuildingShadows(houseEntities, camera = null, sunSkewX = 8) {
+  drawBuildingShadows(houseEntities, camera = null, sunSkewX = 8, sunSkewY = 6, shadowAlpha = 0.22) {
     if (!houseEntities || houseEntities.length === 0) return;
 
     const bounds = (camera && typeof camera.getVisibleWorldBounds === 'function')
@@ -168,6 +174,9 @@ export class Renderer {
       : null;
 
     const ctx = this.ctx;
+    const prevAlpha = ctx.globalAlpha;
+    ctx.fillStyle = '#0B101D';
+
     for (let i = 0; i < houseEntities.length; i++) {
       const h = houseEntities[i];
       if (!h) continue;
@@ -183,15 +192,67 @@ export class Renderer {
       }
       const hb = h.getHitbox();
       const tallBonus = h.storyProfile === 'tall' ? 6 : (h.storyProfile === 'low' ? -2 : 2);
-      const offX = Math.round(sunSkewX + tallBonus * 0.5);
-      const offY = Math.round(6 + tallBonus * 0.5);
-      // Sombra proyectada hacia el sureste
-      ctx.fillStyle = 'rgba(11, 16, 29, 0.24)';
+      const offX = Math.round(sunSkewX + (sunSkewX >= 0 ? tallBonus * 0.45 : -tallBonus * 0.45));
+      const offY = Math.round(sunSkewY + tallBonus * 0.4);
+      ctx.globalAlpha = shadowAlpha;
       ctx.fillRect(Math.round(hb.x + offX), Math.round(hb.y + offY), Math.round(hb.width), Math.round(hb.height + 4));
-      // Oclusión ambiental inmediata bajo los cimientos
-      ctx.fillStyle = 'rgba(11, 16, 29, 0.18)';
+      ctx.globalAlpha = shadowAlpha * 0.78;
       ctx.fillRect(Math.round(hb.x - 2), Math.round(hb.y + hb.height - 2), Math.round(hb.width + 6), 6);
     }
+    ctx.globalAlpha = prevAlpha;
+  }
+
+  /**
+   * Proyecta sombras direccionales dinámicas bajo actores (Santi, NPCs, enemigos),
+   * mezclando el ángulo solar con la fuente de luz puntual más cercana (Antorcha/Fogata) en Zero-GC.
+   * @param {Array<Object>} entities
+   * @param {import('./LightManager.js').LightManager|null} lightManager
+   * @param {number} [sunSkewX=4]
+   * @param {number} [shadowAlpha=0.26]
+   */
+  drawDynamicActorShadows(entities, lightManager = null, sunSkewX = 4, shadowAlpha = 0.26) {
+    if (!entities || entities.length === 0) return;
+    const ctx = this.ctx;
+    const prevAlpha = ctx.globalAlpha;
+    ctx.fillStyle = '#090E18';
+
+    for (let i = 0; i < entities.length; i++) {
+      const ent = entities[i];
+      if (!ent || ent.active === false || ent.isDead) continue;
+      const isActor = typeof ent.hasTag === 'function'
+        && (ent.hasTag('player') || ent.hasTag('enemy') || ent.hasTag('npc'));
+      if (!isActor) continue;
+
+      const fx = ent.pos.x + ent.width * 0.5;
+      const fy = ent.pos.y + ent.height - 3;
+      let sx = sunSkewX * 0.45;
+      let sy = 2;
+
+      if (lightManager && typeof lightManager.getNearestLight === 'function') {
+        const near = lightManager.getNearestLight(fx, fy, 220);
+        if (near.found && near.light && near.distSq > 9) {
+          const r = near.light.radius || 160;
+          const rSq = r * r;
+          if (near.distSq < rSq) {
+            const t = 1 - (near.distSq / rSq);
+            const wL = t * t;
+            const dist = Math.sqrt(near.distSq);
+            const lx = (near.dx / dist) * 9;
+            const ly = (near.dy / dist) * 4;
+            sx = sx * (1 - wL) + lx * wL;
+            sy = sy * (1 - wL) + ly * wL;
+          }
+        }
+      }
+
+      const cx = Math.round(fx + sx);
+      const cy = Math.round(fy + sy);
+      const w = ent.width >= 48 ? 30 : 18;
+      ctx.globalAlpha = shadowAlpha;
+      ctx.fillRect(cx - (w >> 1), cy - 3, w, 6);
+      ctx.fillRect(cx - ((w - 4) >> 1), cy - 4, w - 4, 8);
+    }
+    ctx.globalAlpha = prevAlpha;
   }
 
   /**

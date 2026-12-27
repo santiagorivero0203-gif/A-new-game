@@ -3140,6 +3140,76 @@ export class CelSpriteAtlas {
   }
 
   /**
+   * Tira SpriteSheet única (192x48 = 4 fotogramas de 48x48) para la Fogata del Tiempo.
+   * Sombreado de 4 tonos con brillo cálido interno en las piedras y lenguas de fuego orgánicas.
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getCampfireStrip() {
+    if (typeof document === 'undefined') return null;
+    return CelSpriteAtlas.getOrBake('campfire_strip_v2', 192, 48, (ctx) => {
+      const stones = [[7, 29], [15, 34], [25, 34], [33, 29], [31, 21], [9, 21]];
+      const tips = [
+        [21, 8, 6, 15, 22, 6, 2, 3],
+        [20, 9, 8, 14, 24, 7, 2, 3],
+        [22, 7, 6, 16, 20, 9, 2, 3],
+        [21, 9, 7, 14, 23, 6, 3, 3]
+      ];
+      for (let f = 0; f < 4; f++) {
+        const ox = f * 48;
+        // Sombra suave elíptica pixelada
+        ctx.fillStyle = 'rgba(13, 19, 28, 0.42)';
+        ctx.fillRect(ox + 6, 33, 36, 9);
+        ctx.fillRect(ox + 10, 31, 28, 13);
+        // Cama de ceniza oscura y rescoldos
+        ctx.fillStyle = '#192330';
+        ctx.fillRect(ox + 13, 24, 22, 11);
+        ctx.fillStyle = '#7C2D12';
+        ctx.fillRect(ox + 16, 26, 16, 7);
+        // Anillo de piedras con rebote cálido hacia el fuego
+        for (let s = 0; s < stones.length; s++) {
+          const sx = ox + stones[s][0];
+          const sy = stones[s][1];
+          ctx.fillStyle = INK;
+          ctx.fillRect(sx, sy, 8, 7);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(sx + 1, sy + 1, 6, 5);
+          ctx.fillStyle = '#64748B';
+          ctx.fillRect(sx + 1, sy + 1, 4, 2);
+          // Rebote cálido del fuego en el borde interno de la piedra
+          ctx.fillStyle = '#B45309';
+          ctx.fillRect(sx + (s < 3 ? 2 : 1), sy + (s === 1 || s === 2 ? 1 : 4), 4, 1);
+        }
+        // Troncos cruzados de roble con veta
+        ctx.fillStyle = INK;
+        ctx.fillRect(ox + 12, 25, 24, 6);
+        ctx.fillRect(ox + 15, 22, 18, 8);
+        ctx.fillStyle = '#633D20';
+        ctx.fillRect(ox + 13, 26, 22, 4);
+        ctx.fillStyle = '#8A5A32';
+        ctx.fillRect(ox + 15, 26, 16, 2);
+        // Rescoldos vivos sobre el tronco
+        ctx.fillStyle = (f & 1) === 0 ? '#E06D3B' : '#EA580C';
+        ctx.fillRect(ox + 18, 25, 12, 3);
+        ctx.fillStyle = '#D4A349';
+        ctx.fillRect(ox + 20, 26, 8, 2);
+        // Llama orgánica de 4 tonos (rojo brasa -> naranja -> oro mate -> núcleo crema)
+        const [fx, fy, fw, fh, lx, ly, lw, lh] = tips[f];
+        ctx.fillStyle = '#C2410C';
+        ctx.fillRect(ox + 17, 16, 14, 10);
+        ctx.fillRect(ox + fx - 1, fy + 2, fw + 2, fh - 2);
+        ctx.fillStyle = '#F97316';
+        ctx.fillRect(ox + 18, 14, 12, 11);
+        ctx.fillRect(ox + fx, fy, fw, fh);
+        ctx.fillRect(ox + lx, ly, lw, lh);
+        ctx.fillStyle = '#D4A349';
+        ctx.fillRect(ox + 20, 13 + (f & 1), 8, 11);
+        ctx.fillStyle = '#FFF7E0';
+        ctx.fillRect(ox + 22, 17 + ((f + 1) & 1), 4, 7);
+      }
+    }, true);
+  }
+
+  /**
    * Horneado limpio Cel-Shaded de la Fogata del Tiempo (`campfire_clock`, 48x48).
    * @param {boolean} [lit=true]
    * @returns {HTMLCanvasElement|null}
@@ -3371,34 +3441,372 @@ export class CelSpriteAtlas {
   }
 
   /**
-   * Horneado limpio del Cofre del Tesoro (`treasure_chest`, 44x44).
+   * Tira SpriteSheet única de 5 fotogramas (240x48 = 5 frames de 48x48) del Cofre del Tesoro.
+   * Kit de Carpintería de 4 tonos + bandas y remaches en latón antiguo `#C8A25A` (cero amarillo neón):
+   * - F0: Cerrado con tapa abovedada y cerradura brillante.
+   * - F1: Anticipación (compresión 1px) + salto del pestillo con destello.
+   * - F2: Tapa levantándose a 45° revelando interior y haz dorado cálido.
+   * - F3: Overshoot a 105° con chispas finas saliendo del interior forrado.
+   * - F4: Reposo abierto a 90° persistente.
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getTreasureChestStrip() {
+    if (typeof document === 'undefined') return null;
+    return CelSpriteAtlas.getOrBake('treasure_chest_strip_v2', 240, 48, (ctx) => {
+      const drawBaseBox = (ox, oy) => {
+        // Sombra proyectada en el suelo
+        ctx.fillStyle = 'rgba(13, 19, 28, 0.40)';
+        ctx.fillRect(ox + 5, 39, 38, 6);
+        ctx.fillRect(ox + 8, 37, 32, 9);
+        // Contorno principal del cajón inferior
+        ctx.fillStyle = INK;
+        ctx.fillRect(ox + 7, oy + 23, 34, 18);
+        // Madera de 4 tonos con tablas horizontales
+        ctx.fillStyle = '#633D20';
+        ctx.fillRect(ox + 9, oy + 25, 30, 14);
+        ctx.fillStyle = '#8A5A32';
+        ctx.fillRect(ox + 9, oy + 25, 28, 4);
+        ctx.fillRect(ox + 9, oy + 31, 28, 3);
+        ctx.fillStyle = '#3B2313';
+        ctx.fillRect(ox + 9, oy + 29, 30, 1);
+        ctx.fillRect(ox + 9, oy + 35, 30, 1);
+        ctx.fillRect(ox + 9, oy + 37, 30, 2);
+        // Bandas metálicas de latón envejecido + remaches
+        for (const bx of [12, 32]) {
+          ctx.fillStyle = '#7C5A24';
+          ctx.fillRect(ox + bx, oy + 25, 4, 14);
+          ctx.fillStyle = '#C8A25A';
+          ctx.fillRect(ox + bx, oy + 25, 3, 13);
+          ctx.fillStyle = '#E6D3A3';
+          ctx.fillRect(ox + bx + 1, oy + 27, 1, 2);
+          ctx.fillRect(ox + bx + 1, oy + 35, 1, 2);
+        }
+      };
+
+      // Frame 0: Cerrado abovedado
+      {
+        const ox = 0;
+        drawBaseBox(ox, 0);
+        ctx.fillStyle = INK;
+        ctx.fillRect(ox + 8, 13, 32, 12);
+        ctx.fillRect(ox + 10, 11, 28, 3);
+        ctx.fillStyle = '#8A5A32';
+        ctx.fillRect(ox + 10, 14, 28, 9);
+        ctx.fillStyle = '#B07D4F';
+        ctx.fillRect(ox + 11, 13, 26, 4);
+        ctx.fillStyle = '#633D20';
+        ctx.fillRect(ox + 10, 20, 28, 3);
+        for (const bx of [12, 32]) {
+          ctx.fillStyle = '#C8A25A';
+          ctx.fillRect(ox + bx, 13, 3, 10);
+          ctx.fillStyle = '#E6D3A3';
+          ctx.fillRect(ox + bx, 13, 2, 3);
+        }
+        // Cerradura frontal de latón
+        ctx.fillStyle = INK;
+        ctx.fillRect(ox + 20, 20, 8, 9);
+        ctx.fillStyle = '#C8A25A';
+        ctx.fillRect(ox + 21, 21, 6, 7);
+        ctx.fillStyle = '#E6D3A3';
+        ctx.fillRect(ox + 22, 22, 3, 2);
+        ctx.fillStyle = INK;
+        ctx.fillRect(ox + 23, 24, 2, 3);
+      }
+
+      // Frame 1: Compresión 1px + pestillo saltando
+      {
+        const ox = 48;
+        drawBaseBox(ox, 1);
+        ctx.fillStyle = INK;
+        ctx.fillRect(ox + 7, 14, 34, 12);
+        ctx.fillRect(ox + 9, 12, 30, 3);
+        ctx.fillStyle = '#8A5A32';
+        ctx.fillRect(ox + 9, 15, 30, 9);
+        ctx.fillStyle = '#B07D4F';
+        ctx.fillRect(ox + 10, 14, 28, 4);
+        for (const bx of [12, 32]) {
+          ctx.fillStyle = '#C8A25A';
+          ctx.fillRect(ox + bx, 14, 3, 10);
+        }
+        // Pestillo saltando hacia arriba con brillo
+        ctx.fillStyle = INK;
+        ctx.fillRect(ox + 20, 17, 8, 8);
+        ctx.fillStyle = '#E6D3A3';
+        ctx.fillRect(ox + 21, 18, 6, 6);
+        ctx.fillStyle = '#FFF7E0';
+        ctx.fillRect(ox + 23, 14, 2, 3);
+        ctx.fillRect(ox + 18, 17, 2, 2);
+        ctx.fillRect(ox + 28, 17, 2, 2);
+      }
+
+      // Frame 2: Tapa abriéndose a 45° + haz cálido saliendo
+      {
+        const ox = 96;
+        drawBaseBox(ox, -1);
+        // Interior oscuro con reborde
+        ctx.fillStyle = INK;
+        ctx.fillRect(ox + 8, 16, 32, 9);
+        ctx.fillStyle = '#1E140E';
+        ctx.fillRect(ox + 10, 18, 28, 6);
+        // Tapa inclinada atrás
+        ctx.fillStyle = INK;
+        ctx.fillRect(ox + 8, 8, 32, 10);
+        ctx.fillStyle = '#633D20';
+        ctx.fillRect(ox + 10, 10, 28, 7);
+        ctx.fillStyle = '#B07D4F';
+        ctx.fillRect(ox + 11, 10, 26, 3);
+        for (const bx of [12, 32]) {
+          ctx.fillStyle = '#C8A25A';
+          ctx.fillRect(ox + bx, 10, 3, 7);
+        }
+        // Haz cálido interior en oro mate
+        ctx.fillStyle = '#D4A349';
+        ctx.fillRect(ox + 14, 17, 20, 6);
+        ctx.fillStyle = '#FFF7E0';
+        ctx.fillRect(ox + 18, 15, 12, 7);
+        ctx.fillRect(ox + 22, 11, 4, 4);
+      }
+
+      // Frame 3: Overshoot 105° + destello fino
+      {
+        const ox = 144;
+        drawBaseBox(ox, -1);
+        // Tapa rebatida arriba en overshoot
+        ctx.fillStyle = INK;
+        ctx.fillRect(ox + 7, 4, 34, 14);
+        ctx.fillStyle = '#3B2313';
+        ctx.fillRect(ox + 9, 6, 30, 11);
+        ctx.fillStyle = '#8A5A32';
+        ctx.fillRect(ox + 9, 6, 30, 3);
+        for (const bx of [12, 32]) {
+          ctx.fillStyle = '#C8A25A';
+          ctx.fillRect(ox + bx, 6, 3, 11);
+        }
+        // Interior forrado iluminado
+        ctx.fillStyle = INK;
+        ctx.fillRect(ox + 8, 17, 32, 7);
+        ctx.fillStyle = '#2B1B12';
+        ctx.fillRect(ox + 10, 18, 28, 5);
+        ctx.fillStyle = '#E6D3A3';
+        ctx.fillRect(ox + 15, 19, 18, 3);
+        // Chispas pixeladas discretas
+        ctx.fillStyle = '#FFF7E0';
+        ctx.fillRect(ox + 16, 11, 2, 2);
+        ctx.fillRect(ox + 29, 9, 2, 2);
+        ctx.fillRect(ox + 23, 3, 2, 3);
+      }
+
+      // Frame 4: Reposo abierto 90° persistente
+      {
+        const ox = 192;
+        drawBaseBox(ox, 0);
+        // Tapa apoyada verticalmente atrás
+        ctx.fillStyle = INK;
+        ctx.fillRect(ox + 8, 7, 32, 12);
+        ctx.fillStyle = '#3B2313';
+        ctx.fillRect(ox + 10, 9, 28, 9);
+        ctx.fillStyle = '#633D20';
+        ctx.fillRect(ox + 10, 9, 28, 3);
+        for (const bx of [12, 32]) {
+          ctx.fillStyle = '#8F6A2E';
+          ctx.fillRect(ox + bx, 9, 3, 9);
+        }
+        // Interior vacío sombreado
+        ctx.fillStyle = INK;
+        ctx.fillRect(ox + 8, 18, 32, 7);
+        ctx.fillStyle = '#19110D';
+        ctx.fillRect(ox + 10, 19, 28, 5);
+        ctx.fillStyle = '#2B1B12';
+        ctx.fillRect(ox + 12, 21, 24, 2);
+      }
+    }, true);
+  }
+
+  /**
+   * Horneado limpio del Cofre del Tesoro (`treasure_chest`, 48x48) usando el nuevo SpriteSheet.
    * @param {boolean} [opened=false]
    * @returns {HTMLCanvasElement|null}
    */
   static getTreasureChestSprite(opened = false) {
     if (typeof document === 'undefined') return null;
-    const key = `treasure_chest_v1_${opened ? 'open' : 'closed'}`;
-    return CelSpriteAtlas.getOrBake(key, 44, 44, (ctx) => {
-      ctx.fillStyle = 'rgba(13, 19, 28, 0.35)';
-      ctx.fillRect(4, 34, 36, 7);
-      ctx.fillStyle = INK;
-      ctx.fillRect(6, opened ? 10 : 16, 32, opened ? 28 : 22);
-      ctx.fillStyle = '#6B4423';
-      ctx.fillRect(8, 22, 28, 14);
-      if (opened) {
-        ctx.fillStyle = '#1E1510';
-        ctx.fillRect(8, 12, 28, 10);
-        ctx.fillStyle = '#8A5A32';
-        ctx.fillRect(8, 10, 28, 4);
+    const key = `treasure_chest_v2_${opened ? 'open' : 'closed'}`;
+    return CelSpriteAtlas.getOrBake(key, 48, 48, (ctx) => {
+      const strip = CelSpriteAtlas.getTreasureChestStrip();
+      if (strip) ctx.drawImage(strip, opened ? 192 : 0, 0, 48, 48, 0, 0, 48, 48);
+    }, true);
+  }
+
+  /**
+   * Familia de Cristales Físicos de Esencia (3 tallas: 0=mota, 1=lasca, 2=cristal puro, 16x16).
+   * @param {0|1|2} [tier=0]
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getEssenceCrystalSprite(tier = 0) {
+    if (typeof document === 'undefined') return null;
+    const t = Math.max(0, Math.min(2, tier | 0));
+    return CelSpriteAtlas.getOrBake(`essence_crystal_v1_${t}`, 16, 16, (ctx) => {
+      if (t === 0) {
+        // Mota pequeña (valor 1-2)
+        ctx.fillStyle = INK;
+        ctx.fillRect(6, 4, 4, 8);
+        ctx.fillRect(5, 6, 6, 4);
+        ctx.fillStyle = '#D4A349';
+        ctx.fillRect(6, 6, 4, 4);
+        ctx.fillStyle = '#FFF7E0';
+        ctx.fillRect(7, 5, 2, 3);
+      } else if (t === 1) {
+        // Lasca facetada (valor 3-8)
+        ctx.fillStyle = INK;
+        ctx.fillRect(6, 2, 4, 12);
+        ctx.fillRect(4, 5, 8, 6);
+        ctx.fillStyle = '#8B6220';
+        ctx.fillRect(8, 5, 3, 6);
+        ctx.fillStyle = '#D4A349';
+        ctx.fillRect(5, 5, 4, 6);
+        ctx.fillStyle = '#E6D3A3';
+        ctx.fillRect(6, 3, 3, 5);
+        ctx.fillStyle = '#FFF7E0';
+        ctx.fillRect(7, 4, 1, 3);
       } else {
-        ctx.fillStyle = '#8A5A32';
-        ctx.fillRect(8, 18, 28, 6);
-        ctx.fillStyle = '#C8A25A';
-        ctx.fillRect(19, 21, 6, 6);
+        // Cristal puro grande (valor >= 10)
+        ctx.fillStyle = INK;
+        ctx.fillRect(6, 1, 4, 14);
+        ctx.fillRect(4, 3, 8, 10);
+        ctx.fillRect(3, 5, 10, 6);
+        ctx.fillStyle = '#8B6220';
+        ctx.fillRect(8, 4, 4, 8);
+        ctx.fillStyle = '#D4A349';
+        ctx.fillRect(4, 4, 5, 8);
+        ctx.fillStyle = '#E6D3A3';
+        ctx.fillRect(5, 2, 4, 6);
+        ctx.fillStyle = '#FFF7E0';
+        ctx.fillRect(6, 3, 2, 4);
       }
-      ctx.fillStyle = '#C8A25A';
-      ctx.fillRect(10, 22, 3, 14);
-      ctx.fillRect(31, 22, 3, 14);
+    }, true);
+  }
+
+  /**
+   * Tira SpriteSheet de Antorcha Portátil de Expedición (48x16 = 4 frames de 12x16).
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getTorchFlameStrip() {
+    if (typeof document === 'undefined') return null;
+    return CelSpriteAtlas.getOrBake('torch_strip_v1', 48, 16, (ctx) => {
+      const fOff = [0, -1, 1, 0];
+      for (let f = 0; f < 4; f++) {
+        const ox = f * 12;
+        // Mango de madera y aro de hierro
+        ctx.fillStyle = INK;
+        ctx.fillRect(ox + 4, 7, 4, 8);
+        ctx.fillStyle = '#633D20';
+        ctx.fillRect(ox + 5, 8, 2, 6);
+        ctx.fillStyle = '#64748B';
+        ctx.fillRect(ox + 4, 7, 4, 2);
+        // Llama de 3 tonos
+        const dx = fOff[f];
+        ctx.fillStyle = '#C2410C';
+        ctx.fillRect(ox + 3 + dx, 2, 6, 5);
+        ctx.fillStyle = '#F97316';
+        ctx.fillRect(ox + 4 + dx, 1 + (f & 1), 4, 5);
+        ctx.fillStyle = '#FFF7E0';
+        ctx.fillRect(ox + 5, 3, 2, 3);
+      }
+    }, true);
+  }
+
+  /**
+   * Estalactita colgante de caverna (32x48) y Estalagmita (32x40) por bioma subterráneo.
+   * @param {string} [biome='cave_grotto']
+   * @param {boolean} [isStalagmite=false]
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getCaveFormationSprite(biome = 'cave_grotto', isStalagmite = false) {
+    if (typeof document === 'undefined') return null;
+    const pal = {
+      cave_mycelium: { rock: '#2B3E44', hi: '#4A6870', sh: '#152228', vein: '#34D399' },
+      cave_basalt: { rock: '#3B2F30', hi: '#5C4848', sh: '#1A1415', vein: '#38BDF8' },
+      cave_astral: { rock: '#333654', hi: '#515780', sh: '#17192E', vein: '#A855F7' }
+    }[biome] || { rock: '#3B4654', hi: '#5C6B7E', sh: '#192330', vein: '#D4A349' };
+    const key = `cave_form_v1_${biome}_${isStalagmite ? 'up' : 'dn'}`;
+    return CelSpriteAtlas.getOrBake(key, 32, isStalagmite ? 40 : 48, (ctx) => {
+      if (!isStalagmite) {
+        // Estalactita colgando de cornisa norte
+        const bands = [[0, 6, 4, 24], [7, 15, 7, 18], [16, 25, 10, 12], [26, 35, 12, 8], [36, 42, 14, 4]];
+        CelSpriteAtlas._fillRowBands(ctx, bands, pal.rock, INK);
+        ctx.fillStyle = pal.hi;
+        ctx.fillRect(6, 2, 8, 12);
+        ctx.fillRect(11, 14, 4, 16);
+        ctx.fillStyle = pal.sh;
+        ctx.fillRect(19, 4, 6, 12);
+        ctx.fillRect(16, 18, 4, 12);
+        // Veta mineral sutil
+        ctx.fillStyle = pal.vein;
+        ctx.fillRect(14, 22, 2, 5);
+        ctx.fillRect(15, 31, 2, 4);
+      } else {
+        // Estalagmita brotando del suelo con sombra basal
+        ctx.fillStyle = 'rgba(13, 19, 28, 0.42)';
+        ctx.fillRect(4, 33, 24, 6);
+        const bands = [[6, 11, 14, 4], [12, 19, 12, 8], [20, 27, 9, 14], [28, 35, 6, 20]];
+        CelSpriteAtlas._fillRowBands(ctx, bands, pal.rock, INK);
+        ctx.fillStyle = pal.hi;
+        ctx.fillRect(11, 14, 4, 16);
+        ctx.fillRect(8, 28, 6, 6);
+        ctx.fillStyle = pal.vein;
+        ctx.fillRect(14, 16, 2, 6);
+      }
+    }, true);
+  }
+
+  /**
+   * Bloque rúnico empujable (`push_block`, 40x40) y Caja/Barril rompible (`breakable_crate`, 36x36).
+   * @param {'push_block'|'breakable_crate'} kind
+   * @param {boolean} [solved=false]
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getInteractiveWorldPropSprite(kind = 'push_block', solved = false) {
+    if (typeof document === 'undefined') return null;
+    if (kind === 'breakable_crate') {
+      return CelSpriteAtlas.getOrBake('breakable_crate_v1', 36, 36, (ctx) => {
+        ctx.fillStyle = 'rgba(13, 19, 28, 0.36)';
+        ctx.fillRect(4, 28, 28, 6);
+        ctx.fillStyle = INK;
+        ctx.fillRect(5, 6, 26, 25);
+        ctx.fillStyle = '#633D20';
+        ctx.fillRect(7, 8, 22, 21);
+        ctx.fillStyle = '#8A5A32';
+        ctx.fillRect(7, 8, 22, 5);
+        ctx.fillRect(9, 15, 18, 11);
+        // Travesaños diagonales y clavos de latón
+        ctx.fillStyle = '#3B2313';
+        ctx.fillRect(7, 13, 22, 2);
+        ctx.fillRect(7, 25, 22, 2);
+        ctx.fillStyle = '#B07D4F';
+        for (let i = 0; i < 10; i++) ctx.fillRect(10 + i * 1.4, 15 + i, 3, 2);
+        ctx.fillStyle = '#C8A25A';
+        ctx.fillRect(8, 9, 2, 2);
+        ctx.fillRect(26, 9, 2, 2);
+        ctx.fillRect(8, 26, 2, 2);
+        ctx.fillRect(26, 26, 2, 2);
+      }, true);
+    }
+    return CelSpriteAtlas.getOrBake(`push_block_v1_${solved ? 'on' : 'off'}`, 40, 40, (ctx) => {
+      ctx.fillStyle = 'rgba(13, 19, 28, 0.40)';
+      ctx.fillRect(4, 32, 32, 6);
+      ctx.fillStyle = INK;
+      ctx.fillRect(4, 4, 32, 31);
+      ctx.fillStyle = '#2F4054';
+      ctx.fillRect(6, 6, 28, 27);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(6, 6, 28, 9);
+      ctx.fillStyle = '#192330';
+      ctx.fillRect(10, 12, 20, 16);
+      // Glifo central cinético
+      ctx.fillStyle = solved ? '#38BDF8' : '#C8A25A';
+      ctx.fillRect(18, 14, 4, 12);
+      ctx.fillRect(14, 18, 12, 4);
+      ctx.fillStyle = solved ? '#E0F2FE' : '#E6D3A3';
+      ctx.fillRect(19, 19, 2, 2);
     }, true);
   }
 

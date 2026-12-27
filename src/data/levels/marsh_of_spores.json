@@ -37,8 +37,8 @@
     {
       "id": "eastern_archipelago",
       "label": "Archipiélago Bioluminiscente",
-      "x": 1376,
-      "y": 832
+      "x": 1432,
+      "y": 852
     }
   ],
   "arenaCenter": {
@@ -203,22 +203,10 @@
       "essenceReward": 8
     },
     {
-      "id": "m2_west_bridge_rock_n",
-      "propType": "cliff_rock",
-      "x": 435,
-      "y": 1914
-    },
-    {
       "id": "m2_west_bridge_vines",
       "propType": "burnable_vines",
-      "x": 433,
-      "y": 1936
-    },
-    {
-      "id": "m2_west_bridge_rock_s",
-      "propType": "cliff_rock",
-      "x": 435,
-      "y": 1969
+      "x": 500,
+      "y": 1878
     },
     {
       "id": "m2_rusted_greatsword",
@@ -283,7 +271,7 @@
       "runeColor": "#4ade80",
       "label": "Compuerta de Esporas",
       "sealedHint": "Ancla los 2 Tótems Silvestres (Norte y Sur) y derrota a la Tejedora del Cieno al sureste.",
-      "x": 1344,
+      "x": 1340,
       "y": 1488
     },
     {
@@ -381,7 +369,7 @@
     {
       "id": "m2_citadel_gate",
       "propType": "runic_gate",
-      "x": 1344,
+      "x": 1340,
       "y": 640,
       "biomeTint": "marsh",
       "runeColor": "#4ade80",
@@ -403,7 +391,7 @@
     {
       "id": "m2_vault_pylon",
       "propType": "ether_pylon",
-      "x": 1155,
+      "x": 1219,
       "y": 1716,
       "isBacktrackSecret": true,
       "optional": true,
@@ -479,8 +467,8 @@
       "propType": "signpost",
       "label": "Poste de la Ruta",
       "directionsText": "← Poblado Central · ↑ Mirador Norte · → Santuario de la Matriarca",
-      "x": 1336,
-      "y": 840,
+      "x": 1412,
+      "y": 880,
       "optional": true
     },
     {
@@ -849,7 +837,7 @@
       "archetype": "hound",
       "element": "plantas",
       "name": "Acechador de Ciénaga Sur",
-      "x": 1395,
+      "x": 1453,
       "y": 1288
     },
     {
@@ -869,8 +857,8 @@
       "variant": 1
     },
     {
-      "x": 521,
-      "y": 1105,
+      "x": 617,
+      "y": 1201,
       "variant": 3
     },
     {
@@ -884,8 +872,8 @@
       "variant": 3
     },
     {
-      "x": 993,
-      "y": 864,
+      "x": 865,
+      "y": 800,
       "variant": 0
     },
     {
@@ -899,8 +887,8 @@
       "variant": 2
     },
     {
-      "x": 774,
-      "y": 1959,
+      "x": 710,
+      "y": 2023,
       "variant": 0
     },
     {
@@ -909,8 +897,8 @@
       "variant": 1
     },
     {
-      "x": 1219,
-      "y": 500,
+      "x": 1155,
+      "y": 516,
       "variant": 2
     },
     {
@@ -924,8 +912,8 @@
       "variant": 0
     },
     {
-      "x": 2271,
-      "y": 2036,
+      "x": 2303,
+      "y": 2100,
       "variant": 1
     },
     {
@@ -934,13 +922,13 @@
       "variant": 2
     },
     {
-      "x": 1830,
-      "y": 2187,
+      "x": 1798,
+      "y": 2155,
       "variant": 3
     },
     {
-      "x": 1318,
-      "y": 875,
+      "x": 1094,
+      "y": 651,
       "variant": 1
     },
     {
@@ -949,8 +937,8 @@
       "variant": 2
     },
     {
-      "x": 2030,
-      "y": 1743,
+      "x": 2094,
+      "y": 1871,
       "variant": 3
     },
     {
@@ -959,18 +947,18 @@
       "variant": 0
     },
     {
-      "x": 1787,
-      "y": 1229,
+      "x": 1691,
+      "y": 1101,
       "variant": 1
     },
     {
       "x": 2096,
-      "y": 2036,
+      "y": 1972,
       "variant": 2
     },
     {
-      "x": 1606,
-      "y": 1291,
+      "x": 1510,
+      "y": 1195,
       "variant": 3
     },
     {
@@ -984,8 +972,8 @@
       "variant": 2
     },
     {
-      "x": 1401,
-      "y": 185,
+      "x": 1465,
+      "y": 89,
       "variant": 3
     },
     {
@@ -994,8 +982,8 @@
       "variant": 0
     },
     {
-      "x": 1171,
-      "y": 1900,
+      "x": 1072,
+      "y": 2088,
       "variant": 1
     },
     {
@@ -1004,23 +992,23 @@
       "variant": 2
     },
     {
-      "x": 914,
-      "y": 1157,
+      "x": 1010,
+      "y": 1061,
       "variant": 3
     },
     {
-      "x": 1822,
-      "y": 2026,
+      "x": 1758,
+      "y": 2090,
       "variant": 0
     },
     {
-      "x": 1583,
-      "y": 263,
+      "x": 1679,
+      "y": 135,
       "variant": 1
     },
     {
-      "x": 2054,
-      "y": 1707,
+      "x": 2086,
+      "y": 1579,
       "variant": 2
     },
     {
@@ -1029,8 +1017,8 @@
       "variant": 0
     },
     {
-      "x": 365,
-      "y": 1817,
+      "x": 205,
+      "y": 1689,
       "variant": 1
     }
   ],

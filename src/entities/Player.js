@@ -498,7 +498,21 @@ export class Player extends Entity {
   takeDamage(amount, attack, context = {}) {
     if (this.hasTag('iframe') || this.teleportState || this.itemGetTimer > 0) return;
 
-    // 1. Verificar Escudo de Vitalidad / Halo de la Égida Eterna (absorbe 1 golpe completo sin perder vida)
+    // 1. Verificar Escudo de Vitalidad / Égida de Brasa (Ofrenda de Llama en Fogata)
+    if (this.emberShieldHits > 0) {
+      this.emberShieldHits--;
+      this.applyEffect('iframe', 0.55);
+      if (context.audioManager) context.audioManager.playParry();
+      if (context.vfxRenderer) {
+        context.vfxRenderer.spawnImpact('fire_burst', this.pos.x + 16, this.pos.y + 16, { radius: 36, duration: 0.36 });
+      }
+      if (context.uiManager && context.camera) {
+        context.uiManager.spawnDamageNumber(this.pos.x + 16, this.pos.y - 4, '¡ÉGIDA BRASA!', '#E06D3B');
+      }
+      if (context.camera) context.camera.shake(0.24, 0.14);
+      return;
+    }
+
     if (this.hasTag('vitality_shield')) {
       this.activeEffects.delete('vitality_shield');
       this.applyEffect('iframe', 0.55);
@@ -518,6 +532,9 @@ export class Player extends Entity {
     }
 
     // 2. Aplicar daño real (honrando mitigación de Bastión Consagrado `_consecratedTimer > 0`)
+    if (context?.essenceOrbSystem && typeof context.essenceOrbSystem.resetResonance === 'function') {
+      context.essenceOrbSystem.resetResonance(context.state || null);
+    }
     let heartLoss = (attack && attack.heartDamage) ? attack.heartDamage : 1;
     if (this._consecratedTimer > 0) {
       if (heartLoss > 1) {
@@ -623,6 +640,32 @@ export class Player extends Entity {
     if (context && context.physics && typeof context.physics.moveWithCollisions === 'function') {
       const safePos = context.physics.moveWithCollisions(this, this.pos.x, this.pos.y);
       this.pos.set(safePos.x, safePos.y);
+      // Rescate de emergencia en mapas extensos: si sigue sobre agua/acantilado, buscar la loseta firme más cercana
+      const tm = context.physics.tilemap;
+      if (tm && typeof tm.getTile === 'function') {
+        const ts = tm.tileSize || 32;
+        const c0 = Math.floor((this.pos.x + 16) / ts);
+        const r0 = Math.floor((this.pos.y + 24) / ts);
+        const t0 = tm.getTile(c0, r0);
+        if (t0 === 2 || t0 === 3) {
+          let found = false;
+          for (let rad = 1; rad <= 36 && !found; rad++) {
+            for (let dr = -rad; dr <= rad && !found; dr++) {
+              for (let dc = -rad; dc <= rad && !found; dc++) {
+                if (Math.abs(dr) !== rad && Math.abs(dc) !== rad) continue;
+                const cc = c0 + dc;
+                const rr = r0 + dr;
+                if (cc < 1 || rr < 1 || cc >= tm.cols - 1 || rr >= tm.rows - 1) continue;
+                const tt = tm.getTile(cc, rr);
+                if (tt === 0 || tt === 1) {
+                  this.pos.set(cc * ts, rr * ts);
+                  found = true;
+                }
+              }
+            }
+          }
+        }
+      }
     }
 
     const cx = this.pos.x + 16;
@@ -2014,6 +2057,27 @@ export class Player extends Entity {
       ctx.fillStyle = '#facc15';
       ctx.fillRect(5, -5, 3, 10);
       ctx.restore();
+    }
+
+    // 3.4 Antorcha Portátil de Expedición (en cuevas o activada con [T])
+    if (this.torchLit) {
+      const torchStrip = CelSpriteAtlas.getTorchFlameStrip();
+      const tIdx = Math.floor(CelSpriteAtlas.renderClockSec * 8.5) & 3;
+      const tx = this.facing === 'left' ? x + 22 : x - 3;
+      const ty = y + 9 + (Math.sin(CelSpriteAtlas.renderClockSec * 7) > 0 ? 0 : 1);
+      if (torchStrip) {
+        ctx.drawImage(torchStrip, tIdx * 12, 0, 12, 16, tx, ty, 12, 16);
+      }
+    }
+
+    // 3.45 Halo discreto de Égida de Brasa si está cargada desde una Fogata
+    if (this.emberShieldHits > 0) {
+      const pulseR = 15 + Math.sin(CelSpriteAtlas.renderClockSec * 5) * 1.5;
+      ctx.strokeStyle = 'rgba(224, 109, 59, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x + 16, y + 17, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     // 3.5 Celebración icónica estilo The Legend of Zelda al obtener la Espada del Alba, Núcleo Elemental o Encantamiento

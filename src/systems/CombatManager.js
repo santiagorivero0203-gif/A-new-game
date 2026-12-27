@@ -524,6 +524,11 @@ export class CombatManager {
               });
             }
 
+            // Elevar Resonancia de Esencia al lograr un Parry Perfecto
+            if (context && context.essenceOrbSystem && typeof context.essenceOrbSystem.addResonance === 'function') {
+              context.essenceOrbSystem.addResonance(1, context.state);
+            }
+
             // Aturdir al agresor cuerpo a cuerpo + Parry Prismático (`prism_riposte`)
             if (attack.owner && attack.owner.hasTag('enemy') && !attack.isProjectile) {
               attack.owner.applyEffect('staggered', 3.2);
@@ -535,7 +540,7 @@ export class CombatManager {
               }
               this._applyKnockback(attack.owner, entity.pos.x + 16, entity.pos.y + 16, 28, physics);
               if (context && context.uiManager && context.camera) {
-                context.uiManager.spawnDamageNumber(attack.owner.pos.x + 15, attack.owner.pos.y - 6, '¡ATURDIDO!', '#fde047');
+                context.uiManager.spawnDamageNumber(attack.owner.pos.x + 15, attack.owner.pos.y - 6, '¡ATURDIDO!', '#D4A349');
               }
             }
 

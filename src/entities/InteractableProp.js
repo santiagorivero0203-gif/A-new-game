@@ -1,6 +1,7 @@
 import { Entity } from './Entity.js';
 import { Enemy } from './Enemy.js';
 import { CelSpriteAtlas } from '../render/CelSpriteAtlas.js';
+import { SpriteSheetAnimator } from '../render/SpriteSheetAnimator.js';
 import { formatControlPrompts } from '../utils/textFormatter.js';
 import { SENTINEL_VOWS, getVowForWorld } from '../data/monumentVows.js';
 
@@ -229,7 +230,13 @@ export class InteractableProp extends Entity {
       case 'banner_pole': return { w: 36, h: 76 };
       case 'stone_lantern': return { w: 36, h: 64 };
       case 'water_fountain': return { w: 64, h: 64 };
-      case 'treasure_chest': return { w: 44, h: 44 };
+      case 'treasure_chest': return { w: 48, h: 48 };
+      case 'cave_stalactite': return { w: 32, h: 48 };
+      case 'cave_stalagmite': return { w: 32, h: 40 };
+      case 'cave_brazier': return { w: 36, h: 44 };
+      case 'push_block': return { w: 40, h: 40 };
+      case 'breakable_crate': return { w: 36, h: 36 };
+      case 'restoration_site': return { w: 48, h: 56 };
       case 'dungeon_seal_altar': return { w: 64, h: 72 };
       case 'wooden_table': return { w: 64, h: 48 };
       case 'bookshelf': return { w: 64, h: 56 };
@@ -436,6 +443,7 @@ export class InteractableProp extends Entity {
 
       case 'water_fountain':
         this.tags.push('solid');
+        this.tags.push('interactable');
         this.hitbox = { offsetX: 6, offsetY: 22, width: 52, height: 32 };
         break;
 
@@ -443,7 +451,57 @@ export class InteractableProp extends Entity {
         this.tags.push('solid');
         this.tags.push('interactable');
         this.tags.push('treasure_chest');
-        this.hitbox = { offsetX: 6, offsetY: 18, width: 32, height: 20 };
+        this.hitbox = { offsetX: 6, offsetY: 20, width: 36, height: 22 };
+        this._chestAnimator = new SpriteSheetAnimator({
+          frameWidth: 48,
+          frameHeight: 48,
+          durationsMs: [60, 75, 100, 140, 120],
+          mode: 'once'
+        });
+        this._chestAnimator.setFrame(0);
+        break;
+
+      case 'cave_stalactite':
+        // Estalactita colgando de muros norte (no bloquea el tránsito en el suelo)
+        this.tags.push('cave_prop');
+        this.hitbox = { offsetX: 8, offsetY: 6, width: 16, height: 16 };
+        break;
+
+      case 'cave_stalagmite':
+        this.tags.push('solid');
+        this.tags.push('cave_prop');
+        this.hitbox = { offsetX: 6, offsetY: 22, width: 20, height: 14 };
+        break;
+
+      case 'cave_brazier':
+        this.tags.push('solid');
+        this.tags.push('interactable');
+        this.tags.push('destructible_prop');
+        this.tags.push('cave_brazier');
+        this.hitbox = { offsetX: 6, offsetY: 22, width: 24, height: 18 };
+        break;
+
+      case 'push_block':
+        this.tags.push('solid');
+        this.tags.push('destructible_prop');
+        this.tags.push('push_block');
+        this.hitbox = { offsetX: 4, offsetY: 10, width: 32, height: 26 };
+        this._pushVx = 0;
+        this._pushVy = 0;
+        break;
+
+      case 'breakable_crate':
+        this.tags.push('solid');
+        this.tags.push('destructible_prop');
+        this.tags.push('breakable_crate');
+        this.hitbox = { offsetX: 5, offsetY: 12, width: 26, height: 20 };
+        break;
+
+      case 'restoration_site':
+        this.tags.push('solid');
+        this.tags.push('interactable');
+        this.tags.push('restoration_site');
+        this.hitbox = { offsetX: 8, offsetY: 28, width: 32, height: 22 };
         break;
 
       case 'door_portal':
@@ -545,14 +603,107 @@ export class InteractableProp extends Entity {
     if (this._chestOpenAnim > 0) {
       this._chestOpenAnim = Math.max(0, this._chestOpenAnim - dt * 1.4);
     }
+    if (this._chestAnimator) {
+      if ((this.isConsumed || this.isActivated) && !this._chestAnimator.playing && this._chestAnimator.frameIndex === 0) {
+        this._chestAnimator.setFrame(4);
+      }
+      const reached = this._chestAnimator.update(dt);
+      if (reached === 2 && this._pendingChestBurst && context?.essenceOrbSystem) {
+        const b = this._pendingChestBurst;
+        this._pendingChestBurst = null;
+        context.essenceOrbSystem.spawnBurst(this.pos.x + 24, this.pos.y + 22, b.amount, {
+          sourceLabel: b.label,
+          spreadSpeed: 88
+        });
+      }
+    }
 
-    // Encendido automático de faroles de piedra durante fases nocturnas/ocaso/fragua/eclipse
+    // Braseros subterráneos de cueva: se encienden al pasar con la Antorcha y guardan estado persistente
+    if (this.propType === 'cave_brazier') {
+      const worldId = context?.state ? context.state.get('current_world') : null;
+      if (!this.isActivated && worldId && context?.worldMemoryStore?.getWorldFlag(worldId, `brazier_${this.propId}`)) {
+        this.isActivated = true;
+      }
+      if (!this.isActivated && context?.player?.torchLit) {
+        const dx = (context.player.pos.x + context.player.width * 0.5) - (this.pos.x + this.width * 0.5);
+        const dy = (context.player.pos.y + context.player.height * 0.5) - (this.pos.y + this.height * 0.5);
+        if (dx * dx + dy * dy <= 52 * 52) {
+          this.isActivated = true;
+          if (worldId && context?.worldMemoryStore) context.worldMemoryStore.setWorldFlag(worldId, `brazier_${this.propId}`, true);
+          if (context?.audioManager?.playHeal) context.audioManager.playHeal();
+          if (context?.vfxRenderer) context.vfxRenderer.spawnImpact('fire_burst', this.pos.x + 18, this.pos.y + 14, { radius: 28, duration: 0.32 });
+        }
+      }
+      if (this.isActivated && context?.lightManager && !this._lightRef) {
+        this._lightRef = context.lightManager.addLight({
+          x: this.pos.x + 18,
+          y: this.pos.y + 14,
+          radius: 148,
+          color: '#E06D3B',
+          intensity: 0.85,
+          flickerSpeed: 2.8
+        });
+      }
+      return;
+    }
+
+    // Bloque rúnico empujable con fricción dependiente de superficie y snap suave a loseta 32px
+    if (this.propType === 'push_block' && (Math.abs(this._pushVx || 0) > 1 || Math.abs(this._pushVy || 0) > 1)) {
+      const drag = Math.exp(-7.5 * dt);
+      const nextX = this.pos.x + this._pushVx * dt;
+      const nextY = this.pos.y + this._pushVy * dt;
+      if (context?.physicsSystem && typeof context.physicsSystem.moveWithCollisions === 'function') {
+        const res = context.physicsSystem.moveWithCollisions(this, nextX, nextY);
+        this.pos.set(res.x, res.y);
+      } else {
+        this.pos.set(nextX, nextY);
+      }
+      this._pushVx *= drag;
+      this._pushVy *= drag;
+      if (Math.hypot(this._pushVx, this._pushVy) < 12) {
+        this._pushVx = 0;
+        this._pushVy = 0;
+        // Auto-centrado limpio a múltiplos de 16 px al asentarse
+        this.pos.x = Math.round(this.pos.x / 16) * 16;
+        this.pos.y = Math.round(this.pos.y / 16) * 16;
+      }
+    }
+
+    // Encendido automático de faroles de piedra con luz radial real en LightManager (cero cuadrado fillRect)
     if (this.propType === 'stone_lantern') {
       const pi = context?.worldClock && typeof context.worldClock.getPhaseInfo === 'function'
         ? context.worldClock.getPhaseInfo()
         : null;
-      this._lanternLit = Boolean(pi && (pi.isNight || pi.isDusk || pi.isForge || pi.isEclipse));
+      const shouldLit = Boolean(this.isActivated || (pi && (pi.lanternsLit || pi.isNight || pi.isDusk || pi.isForge || pi.isEclipse)));
+      this._lanternLit = shouldLit;
+      if (context && context.lightManager) {
+        if (shouldLit && !this._lightRef) {
+          this._lightRef = context.lightManager.addLight({
+            x: this.pos.x + this.width * 0.5,
+            y: this.pos.y + 20,
+            radius: 108,
+            color: '#E6B86A',
+            intensity: 0.62,
+            flickerSpeed: 2.1
+          });
+        } else if (!shouldLit && this._lightRef) {
+          context.lightManager.removeLight(this._lightRef);
+          this._lightRef = null;
+        }
+      }
       return;
+    }
+
+    // Luz radial cálida real para cada Fogata de Campamento (elimina el cuadrado marrón bugeado)
+    if (this.propType === 'campfire_clock' && context && context.lightManager && !this._lightRef) {
+      this._lightRef = context.lightManager.addLight({
+        x: this.pos.x + this.width * 0.5,
+        y: this.pos.y + 22,
+        radius: 158,
+        color: '#E06D3B',
+        intensity: 0.82,
+        flickerSpeed: 3.1
+      });
     }
 
     // Sincronizar compuertas o portales sellados con ProgressionManager
@@ -772,6 +923,55 @@ export class InteractableProp extends Entity {
     if (this.isDead || this.isBurning) return;
 
     const attackElem = (attack && attack.element) ? attack.element : 'physical';
+
+    // Reacción Fuego -> Brasero subterráneo de cueva (se enciende a distancia de forma persistente)
+    if (this.propType === 'cave_brazier') {
+      if (!this.isActivated && attackElem === 'fuego') {
+        this.isActivated = true;
+        const wId = context?.state?.get('current_world');
+        if (wId && context?.worldMemoryStore) context.worldMemoryStore.setWorldFlag(wId, `brazier_${this.propId}`, true);
+        if (context?.audioManager?.playHeal) context.audioManager.playHeal();
+        if (context?.vfxRenderer) context.vfxRenderer.spawnImpact('fire_burst', this.pos.x + 18, this.pos.y + 14, { radius: 34, duration: 0.36 });
+      }
+      return;
+    }
+
+    // Bloque rúnico empujable (Cinética o tajo pesado aplica impulso direccional con fricción)
+    if (this.propType === 'push_block') {
+      const ox = attack?.originX ?? (context?.player ? context.player.pos.x + 16 : this.pos.x);
+      const oy = attack?.originY ?? (context?.player ? context.player.pos.y + 16 : this.pos.y);
+      const dx = (this.pos.x + this.width * 0.5) - ox;
+      const dy = (this.pos.y + this.height * 0.5) - oy;
+      const imp = attackElem === 'kinetic' ? 320 : 185;
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        this._pushVx = Math.sign(dx || 1) * imp;
+        this._pushVy = 0;
+      } else {
+        this._pushVx = 0;
+        this._pushVy = Math.sign(dy || 1) * imp;
+      }
+      if (context?.audioManager?.playHitImpact) context.audioManager.playHitImpact('resisted', 'stone');
+      if (context?.vfxRenderer) context.vfxRenderer.spawnImpact('dash_dust', this.pos.x + 20, this.pos.y + 34, { radius: 22, duration: 0.28 });
+      return;
+    }
+
+    // Caja / barril rompible: suelta curación o energía táctica (0 Esencia gratuita para evitar inflación)
+    if (this.propType === 'breakable_crate') {
+      this.isConsumed = true;
+      this.isDead = true;
+      const pl = context?.player;
+      if (pl && pl.health < pl.max_health) {
+        if (typeof pl.heal === 'function') pl.heal(1);
+        else pl.health = Math.min(pl.max_health, pl.health + 1);
+        context?.uiManager?.pushRewardFeed?.({ id: 'crate_heal', label: 'Provisiones halladas', text: '+1 Vida', accent: '#34D399' });
+      } else if (pl) {
+        pl.energy = Math.min(pl.max_energy || 100, (pl.energy || 0) + 25);
+        context?.uiManager?.pushRewardFeed?.({ id: 'crate_energy', label: 'Frasco de Ánimo', text: '+25% Energía', accent: '#38BDF8' });
+      }
+      if (context?.audioManager?.playHitImpact) context.audioManager.playHitImpact('wood');
+      if (context?.vfxRenderer) context.vfxRenderer.spawnImpact('dash_dust', this.pos.x + 18, this.pos.y + 18, { radius: 26, duration: 0.3 });
+      return;
+    }
 
     // Caso 0: Peligros Ambientales Interactivos (`hazard_vent` 2.0) — reacciones elementales del jugador
     if (this.propType === 'hazard_vent') {
@@ -1463,29 +1663,44 @@ export class InteractableProp extends Entity {
       }
       if (context && typeof context.openObjectMenu === 'function' && vow) {
         const isActive = prog?.activeVowId === vow.id;
+        const unlockedList = prog ? Array.from(prog.unlockedVows || []) : [];
+        const actions = [
+          {
+            label: isActive ? 'VOTO ACTIVO ✓' : 'ACTIVAR ESTE VOTO',
+            primary: true,
+            onClick: () => {
+              if (prog) prog.setActiveVow(vow.id);
+            }
+          }
+        ];
+        if (unlockedList.length > 1) {
+          actions.push({
+            label: 'ALTERNAR OTRO VOTO',
+            primary: false,
+            onClick: () => {
+              const idx = unlockedList.indexOf(prog.activeVowId);
+              prog.setActiveVow(unlockedList[(idx + 1) % unlockedList.length]);
+            }
+          });
+        }
         context.openObjectMenu({
+          variant: 'vow_stele',
           eyebrow: 'ALTAR DEL CENTINELA',
           title: vow.name,
           accent: '#D4A349',
+          effectText: vow.description,
+          isActivated: isActive,
           bodyHtml: `
             <p class="oam-desc">${this.loreText || 'Los bloques antiguos se reensamblan alrededor de tu Reliquia.'}</p>
-            <div class="oam-stat-box">
-              <span>EFECTO DEL VOTO</span>
-              <strong>${vow.description}</strong>
-            </div>
-            ${isFirst ? `<div class="oam-reward-pill">+${this.essenceReward > 0 ? Math.min(this.essenceReward, 12) : 10} ✦ Esencia</div>` : ''}
           `,
-          actions: [
-            {
-              label: isActive ? 'VOTO ACTIVO ✓' : 'ACTIVAR ESTE VOTO',
-              primary: true,
-              onClick: () => {
-                if (prog) prog.setActiveVow(vow.id);
-              }
-            }
-          ]
+          actions
         });
         return null;
+      }
+      if (!isFirst && prog && prog.unlockedVows && prog.unlockedVows.size > 1) {
+        const unlockedList = Array.from(prog.unlockedVows);
+        const idx = unlockedList.indexOf(prog.activeVowId);
+        prog.setActiveVow(unlockedList[(idx + 1) % unlockedList.length]);
       }
       return `${vow?.name || 'Voto'}: ${vow?.description || ''}`;
     }
@@ -1582,7 +1797,7 @@ export class InteractableProp extends Entity {
       const isMobile = this._isMobileSession(context);
       if (!this.isActivated) {
         this.isActivated = true;
-        const towerEssence = 3;
+        const towerEssence = this.essenceReward > 0 ? this.essenceReward : 3;
         if (context && context.skillTreeManager) {
           context.skillTreeManager.addEssence(towerEssence);
         } else if (stateManager) {
@@ -1684,20 +1899,23 @@ export class InteractableProp extends Entity {
 
     if (this.propType === 'campfire_clock') {
       const worldId = (stateManager && stateManager.get('current_world')) || 'cave_exit_intro';
-      const curPhase = context?.worldClock?.getPhaseInfo?.()?.label || 'Amanecer';
+      const phaseObj = context?.worldClock?.getPhaseInfo?.() || null;
+      const curPhase = phaseObj?.label || 'Amanecer';
       const pl = player || context?.player;
+      // Encender antorcha automáticamente al acercarse a una hoguera en cueva
+      if (pl && worldId.startsWith('cave_')) {
+        pl.torchLit = true;
+      }
+      const curEssence = context?.skillTreeManager?.getEssence?.() ?? (stateManager?.get('player_essence') || 0);
       if (context && typeof context.openObjectMenu === 'function') {
         context.openObjectMenu({
+          variant: 'campfire',
           eyebrow: 'HOGUERA DE CAMPAMENTO',
           title: this.label || 'Fogata del Sendero',
-          accent: '#FB923C',
-          bodyHtml: `
-            <p class="oam-desc">El fuego crepita en calma. Elige cómo preparar tu próxima etapa.</p>
-            <div class="oam-stat-box">
-              <span>FASE ACTUAL DEL CIELO</span>
-              <strong>${curPhase}</strong>
-            </div>
-          `,
+          accent: '#E06D3B',
+          phaseIndex: phaseObj?.phaseIndex ?? 0,
+          effectText: `Fase actual: ${curPhase} · Esencia disponible: ${curEssence}`,
+          bodyHtml: `Fase: ${curPhase}`,
           actions: [
             {
               label: 'DESCANSAR (+VIDA Y ENERGÍA)',
@@ -1714,7 +1932,27 @@ export class InteractableProp extends Entity {
               }
             },
             {
-              label: 'AVANZAR TIEMPO DEL DÍA',
+              label: 'OFRENDA DE LLAMA (10 ✦ · ÉGIDA + CURA)',
+              onClick: () => {
+                const ok = context?.skillTreeManager && typeof context.skillTreeManager.spendEssence === 'function'
+                  ? context.skillTreeManager.spendEssence(10)
+                  : false;
+                if (!ok) {
+                  context?.uiManager?.pushRewardFeed?.({ id: 'no_essence', label: 'Falta Esencia', text: 'Requiere 10 ✦', accent: '#E06D3B' });
+                  return true;
+                }
+                if (pl) {
+                  pl.health = pl.max_health || 3;
+                  pl.energy = pl.max_energy || 100;
+                  pl.emberShieldHits = Math.max(1, pl.emberShieldHits || 0);
+                  if (stateManager) stateManager.set('player_health', pl.health);
+                }
+                if (context?.audioManager?.playCoreAwakening) context.audioManager.playCoreAwakening('Fuego');
+                context?.uiManager?.pushRewardFeed?.({ id: 'ember_aegis', label: 'Égida de Brasa', text: 'Cura + Escudo 1 golpe', accent: '#D4A349' });
+              }
+            },
+            {
+              label: 'AVANZAR RELOJ SOLAR',
               onClick: () => {
                 const nextPhase = context?.worldClock?.advanceToNextPhase?.();
                 const phaseLabel = nextPhase?.label || nextPhase?.name || 'Nueva Fase';
@@ -1725,37 +1963,85 @@ export class InteractableProp extends Entity {
                   `El cielo cambió a ${phaseLabel}. El calor de las brasas templó el rumbo antes de partir.`,
                   worldId
                 );
-                context?.uiManager?.pushRewardFeed?.({ id: 'clock_advance', label: 'Reloj del Mundo', text: phaseLabel, accent: '#FB923C' });
-              }
-            },
-            {
-              label: 'ABRIR DIARIO DE CAMPO',
-              onClick: () => {
-                if (typeof context.openFullscreenJournal === 'function') {
-                  setTimeout(() => context.openFullscreenJournal(), 60);
-                }
+                context?.uiManager?.pushRewardFeed?.({ id: 'clock_advance', label: 'Reloj del Mundo', text: phaseLabel, accent: '#E06D3B' });
               }
             }
           ]
         });
         return null;
       }
-      return null;
+      // Fallback directo sin modal (entorno headless o invocación directa)
+      let phaseLabel = curPhase;
+      if (pl) {
+        pl.health = Math.min(pl.max_health || 3, (pl.health || 0) + 1);
+        pl.energy = pl.max_energy || 100;
+        if (stateManager) stateManager.set('player_health', pl.health);
+      }
+      if (context?.worldClock && typeof context.worldClock.advanceToNextPhase === 'function') {
+        const nextP = context.worldClock.advanceToNextPhase();
+        phaseLabel = nextP?.label || curPhase;
+      }
+      return `Descansas junto a la hoguera (+1 Vida). El tiempo avanza hacia ${phaseLabel}.`;
     }
 
     if (this.propType === 'signpost') {
+      const txt = this.directionsText || this.loreText || 'Sigue la calzada principal hacia el siguiente santuario.';
       if (context && typeof context.openObjectMenu === 'function') {
         context.openObjectMenu({
+          variant: 'signpost',
           eyebrow: 'SEÑAL DEL CAMINO',
           title: this.label || 'Poste de Rutas',
           accent: '#D4A349',
-          bodyHtml: `<p class="oam-desc">${this.directionsText || this.loreText || 'Sigue la calzada principal hacia el siguiente santuario.'}</p>`,
+          lines: txt.split('·').map((s) => s.trim()).filter(Boolean),
+          bodyHtml: txt,
           actions: [
-            { label: 'ENTENDIDO', primary: true, onClick: () => {} }
+            { label: 'SEGUIR RUTA', primary: true, onClick: () => {} }
           ]
         });
         return null;
       }
+      return txt;
+    }
+
+    if (this.propType === 'water_fountain') {
+      const pl = player || context?.player;
+      if (pl) pl.energy = pl.max_energy || 100;
+      if (context?.audioManager?.playWaterDrip) context.audioManager.playWaterDrip();
+      if (context?.uiManager?.pushRewardFeed) {
+        context.uiManager.pushRewardFeed({ id: 'fountain_sip', label: 'Fuente del Alba', text: 'Energía al 100%', accent: '#38BDF8' });
+      }
+      return null;
+    }
+
+    if (this.propType === 'cave_brazier') {
+      if (!this.isActivated) {
+        this.isActivated = true;
+        const worldId = stateManager?.get('current_world');
+        if (worldId && context?.worldMemoryStore) context.worldMemoryStore.setWorldFlag(worldId, `brazier_${this.propId}`, true);
+        if (context?.audioManager?.playHeal) context.audioManager.playHeal();
+        if (context?.vfxRenderer) context.vfxRenderer.spawnImpact('fire_burst', this.pos.x + 18, this.pos.y + 14, { radius: 32, duration: 0.36 });
+        if (context?.uiManager?.pushRewardFeed) {
+          context.uiManager.pushRewardFeed({ id: 'brazier_lit', label: 'Brasero Encendido', text: 'Cámara iluminada', accent: '#E06D3B' });
+        }
+      }
+      return null;
+    }
+
+    if (this.propType === 'restoration_site') {
+      const worldId = stateManager?.get('current_world') || 'cave_exit_intro';
+      const cost = this.essenceReward > 0 ? this.essenceReward : 25;
+      if (this.isActivated) return null;
+      const spent = context?.skillTreeManager?.spendEssence?.(cost);
+      if (!spent) {
+        context?.uiManager?.pushRewardFeed?.({ id: 'restore_need', label: this.label || 'Estructura', text: `Requiere ${cost} ✦`, accent: '#D4A349' });
+        return null;
+      }
+      this.isActivated = true;
+      this.isConsumed = true;
+      context?.worldMemoryStore?.setWorldFlag?.(worldId, `restored_${this.propId}`, true);
+      if (context?.audioManager?.playCoreAwakening) context.audioManager.playCoreAwakening('Éter');
+      if (context?.vfxRenderer) context.vfxRenderer.spawnImpact('parry_spark', this.pos.x + 24, this.pos.y + 24, { radius: 48, duration: 0.48 });
+      context?.uiManager?.pushRewardFeed?.({ id: 'restored_ok', label: this.label || 'Obra Restaurada', text: 'Aldea mejorada', accent: '#34D399' });
       return null;
     }
 
@@ -1766,10 +2052,22 @@ export class InteractableProp extends Entity {
       this.isConsumed = true;
       this.isActivated = true;
       this._chestOpenAnim = 1.0;
-      const isMobile = this._isMobileSession(context);
-      const reward = this.essenceReward > 0 ? Math.min(this.essenceReward, 30) : 20;
-      if (context?.skillTreeManager) {
-        context.skillTreeManager.addEssence(reward);
+      const worldId = stateManager?.get('current_world');
+      if (worldId && context?.worldMemoryStore) {
+        context.worldMemoryStore.setWorldFlag(worldId, `chest_${this.propId}`, true);
+      }
+      const reward = this.essenceReward > 0 ? this.essenceReward : 20;
+      if (this._chestAnimator) {
+        this._chestAnimator.reset(true);
+      }
+      if (context?.essenceOrbSystem) {
+        // Eyectar cristales físicos 2.5D en el fotograma 2 (tapa abriéndose 45°)
+        this._pendingChestBurst = { amount: reward, label: this.label || 'Cofre hallado' };
+      } else {
+        if (context?.skillTreeManager) context.skillTreeManager.addEssence(reward);
+        if (context?.uiManager?.pushRewardFeed) {
+          context.uiManager.pushRewardFeed({ id: 'essence_gain', label: this.label || 'Cofre hallado', amount: reward, accent: '#D4A349' });
+        }
       }
       let extraItemLabel = '';
       if (context?.equipmentManager) {
@@ -1785,26 +2083,16 @@ export class InteractableProp extends Entity {
           extraItemLabel = context.equipmentManager.getShield()?.name || this.grantsShield;
         }
       }
+      if (extraItemLabel && context?.uiManager?.pushRewardFeed) {
+        context.uiManager.pushRewardFeed({ id: 'chest_gear', label: extraItemLabel, text: 'Equipado', accent: '#38BDF8' });
+      }
       if (context?.audioManager && typeof context.audioManager.playZeldaItemFanfare === 'function') {
         context.audioManager.playZeldaItemFanfare('chest');
       } else if (context?.audioManager && typeof context.audioManager.playHeal === 'function') {
         context.audioManager.playHeal();
       }
       if (context?.vfxRenderer) {
-        context.vfxRenderer.spawnImpact('parry_spark', this.pos.x + 22, this.pos.y + 18, { radius: 34, duration: 0.42 });
-      }
-      if (context && typeof context.showMilestoneShowcase === 'function') {
-        context.showMilestoneShowcase({
-          kind: 'treasure_chest',
-          eyebrow: 'COFRE ABIERTO',
-          title: this.label || 'Tesoro Hallado',
-          subtitle: extraItemLabel
-            ? `${extraItemLabel} · +${reward} ✦ Esencia`
-            : `+${reward} ✦ Esencia Ancestral`,
-          accent: '#D4A349',
-          isMobile
-        });
-        return null;
+        context.vfxRenderer.spawnImpact('parry_spark', this.pos.x + 24, this.pos.y + 18, { radius: 34, duration: 0.42 });
       }
       return null;
     }
@@ -1871,7 +2159,7 @@ export class InteractableProp extends Entity {
         });
         return null;
       }
-      return null;
+      return this.loreText || 'Boceto antiguo registrado en el Diario de Campo.';
     }
 
     if (this.propType === 'cozy_bed') {
@@ -2303,7 +2591,7 @@ export class InteractableProp extends Entity {
         CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getStarterSwordBladeSprite(), true);
       }
     } else if (t === 'campfire_clock') {
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getCampfireSprite(true), true);
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getCampfireStrip(), true);
     } else if (t === 'solar_seal') {
       const curAct = Boolean(this.isActivated);
       const col = this.runeColor || '#D4A349';
@@ -2324,9 +2612,17 @@ export class InteractableProp extends Entity {
     } else if (t === 'water_fountain') {
       CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getWaterFountainSprite(), true);
     } else if (t === 'treasure_chest') {
-      const open = Boolean(this.isConsumed || this.isActivated);
-      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTreasureChestSprite(open), true);
-      if (!open) CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTreasureChestSprite(true), false);
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTreasureChestStrip(), true);
+    } else if (t === 'cave_stalactite') {
+      const bm = this.biome || 'cave_grotto';
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getCaveFormationSprite(bm, false), true);
+    } else if (t === 'cave_stalagmite') {
+      const bm = this.biome || 'cave_grotto';
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getCaveFormationSprite(bm, true), true);
+    } else if (t === 'cave_brazier') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getCampfireStrip(), false);
+    } else if (t === 'push_block' || t === 'breakable_crate') {
+      CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getInteractiveWorldPropSprite(t, false), true);
     } else if (t === 'door_portal') {
       const st = this.doorStyle || 'cave_entrance';
       const bm = this.biome || 'cave_exit_intro';
@@ -2398,7 +2694,7 @@ export class InteractableProp extends Entity {
           ctx.globalCompositeOperation = 'lighter';
           ctx.globalAlpha = 0.18 + Math.sin(this.animClock * 1.9) * 0.08;
           ctx.fillRect(x + 26, y - 54, 12, 66);
-          ctx.fillStyle = '#FEF08A';
+          ctx.fillStyle = '#EED6A1';
           ctx.globalAlpha = 0.26;
           ctx.fillRect(x + 30, y - 48, 4, 58);
         }
@@ -2487,20 +2783,28 @@ export class InteractableProp extends Entity {
     } else if (this.propType === 'horde_totem') {
       this._drawHordeTotem(ctx, x, y);
     } else if (this.propType === 'campfire_clock') {
-      const spr = CelSpriteAtlas.getCampfireSprite(true);
-      if (spr) ctx.drawImage(spr, x, y);
-      // Animación viva de llama y brasas ascendentes (Zero-GC)
       const clk = CelSpriteAtlas.renderClockSec + this.animClock;
-      const flicker = Math.round(Math.sin(clk * 9) * 1.5);
-      ctx.fillStyle = 'rgba(224, 109, 59, 0.16)';
-      ctx.fillRect(x + 6, y + 6, 36, 30);
-      ctx.fillStyle = '#E6D3A3';
-      ctx.fillRect(x + 22 + flicker, y + 10, 4, 6);
-      const emberP = (clk * 0.7) % 1;
-      ctx.globalAlpha = 1 - emberP;
-      ctx.fillStyle = '#E06D3B';
-      ctx.fillRect(Math.round(x + 22 + Math.sin(clk * 4) * 5), Math.round(y + 12 - emberP * 18), 2, 2);
-      ctx.globalAlpha = 1;
+      const fIdx = Math.floor(clk * 7.5) & 3;
+      const sheet = typeof CelSpriteAtlas.getCampfireStrip === 'function'
+        ? CelSpriteAtlas.getCampfireStrip()
+        : null;
+      if (sheet) {
+        ctx.drawImage(sheet, fIdx * 48, 0, 48, 48, x, y, 48, 48);
+      } else {
+        const spr = CelSpriteAtlas.getCampfireSprite(true);
+        if (spr) ctx.drawImage(spr, x, y);
+      }
+      // 3 brasas finas ascendentes pixel-art (cero rectángulo translúcido cuadrado sobre la piedra)
+      const prevA = ctx.globalAlpha;
+      for (let e = 0; e < 3; e++) {
+        const p = (clk * (0.62 + e * 0.14) + e * 0.33) % 1;
+        ctx.globalAlpha = (1 - p) * (1 - p);
+        ctx.fillStyle = e === 0 ? '#FFF7E0' : '#E06D3B';
+        const ex = Math.round(x + 23 + Math.sin(clk * 3.8 + e * 2.1) * (4 + p * 3));
+        const ey = Math.round(y + 15 - p * 20);
+        ctx.fillRect(ex, ey, 2, 2);
+      }
+      ctx.globalAlpha = prevA;
     } else if (this.propType === 'solar_seal') {
       const spr = CelSpriteAtlas.getSolarSealSprite(this.isActivated, this.runeColor || '#D4A349');
       if (spr) ctx.drawImage(spr, x, y);
@@ -2534,8 +2838,10 @@ export class InteractableProp extends Entity {
       const spr = CelSpriteAtlas.getStoneLanternSprite(this._lanternLit);
       if (spr) ctx.drawImage(spr, x, y);
       if (this._lanternLit) {
-        ctx.fillStyle = 'rgba(200, 162, 90, 0.16)';
-        ctx.fillRect(x + 2, y + 4, 32, 30);
+        // Destello cálido contenido únicamente en el cristal interior (sin caja cuadrada externa)
+        const clk = CelSpriteAtlas.renderClockSec + this.animClock;
+        ctx.fillStyle = '#FFF7E0';
+        ctx.fillRect(x + 16, y + 18 + (Math.sin(clk * 6) > 0 ? 0 : 1), 4, 4);
       }
     } else if (this.propType === 'water_fountain') {
       const spr = CelSpriteAtlas.getWaterFountainSprite();
@@ -2554,24 +2860,58 @@ export class InteractableProp extends Entity {
       ctx.fillRect(x + 38, dropY + 2, 2, 3);
     } else if (this.propType === 'treasure_chest') {
       const open = Boolean(this.isConsumed || this.isActivated);
-      const spr = CelSpriteAtlas.getTreasureChestSprite(open);
-      if (spr) {
-        if (this._chestOpenAnim > 0) {
-          const bounce = Math.round(Math.sin(this._chestOpenAnim * Math.PI) * 5);
-          ctx.drawImage(spr, x, y - bounce);
-          ctx.fillStyle = `rgba(250, 204, 21, ${this._chestOpenAnim * 0.45})`;
-          ctx.fillRect(x + 8, y - 6, 28, 18);
-        } else {
-          ctx.drawImage(spr, x, y);
+      const strip = CelSpriteAtlas.getTreasureChestStrip();
+      if (strip && this._chestAnimator) {
+        if (open && !this._chestAnimator.playing && this._chestAnimator.frameIndex === 0) {
+          this._chestAnimator.setFrame(4);
         }
+        this._chestAnimator.draw(ctx, strip, x, y);
+      } else {
+        const spr = CelSpriteAtlas.getTreasureChestSprite(open);
+        if (spr) ctx.drawImage(spr, x, y);
       }
       if (!open) {
         const clk = CelSpriteAtlas.renderClockSec + this.animClock;
-        if (Math.sin(clk * 4) > 0.7) {
+        if (Math.sin(clk * 3.6) > 0.78) {
           ctx.fillStyle = '#E6D3A3';
-          ctx.fillRect(x + 21, y + 10, 2, 5);
-          ctx.fillRect(x + 19, y + 12, 6, 2);
+          ctx.fillRect(x + 23, y + 12, 2, 5);
+          ctx.fillRect(x + 21, y + 14, 6, 2);
         }
+      }
+    } else if (this.propType === 'cave_stalactite') {
+      const spr = CelSpriteAtlas.getCaveFormationSprite(this.biome || 'cave_grotto', false);
+      if (spr) ctx.drawImage(spr, x, y);
+    } else if (this.propType === 'cave_stalagmite') {
+      const spr = CelSpriteAtlas.getCaveFormationSprite(this.biome || 'cave_grotto', true);
+      if (spr) ctx.drawImage(spr, x, y);
+    } else if (this.propType === 'cave_brazier') {
+      // Pedestal de hierro + llama de 4 frames si está encendido
+      ctx.fillStyle = 'rgba(13, 19, 28, 0.42)';
+      ctx.fillRect(x + 6, y + 36, 24, 6);
+      ctx.fillStyle = INK;
+      ctx.fillRect(x + 8, y + 18, 20, 22);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x + 10, y + 20, 16, 18);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(x + 10, y + 20, 16, 4);
+      ctx.fillStyle = '#192330';
+      ctx.fillRect(x + 12, y + 24, 12, 6);
+      if (this.isActivated) {
+        const clk = CelSpriteAtlas.renderClockSec + this.animClock;
+        const fIdx = Math.floor(clk * 8) & 3;
+        const strip = CelSpriteAtlas.getTorchFlameStrip();
+        if (strip) ctx.drawImage(strip, fIdx * 12, 0, 12, 16, x + 12, y + 4, 12, 16);
+      }
+    } else if (this.propType === 'push_block' || this.propType === 'breakable_crate') {
+      const spr = CelSpriteAtlas.getInteractiveWorldPropSprite(this.propType, Boolean(this.isActivated));
+      if (spr) ctx.drawImage(spr, x, y);
+    } else if (this.propType === 'restoration_site') {
+      // Sitio de restauración de aldea: ruina apagada vs gran farol restaurado
+      const spr = CelSpriteAtlas.getStoneLanternSprite(Boolean(this.isActivated));
+      if (spr) ctx.drawImage(spr, x + 6, y - 6);
+      if (!this.isActivated) {
+        ctx.fillStyle = '#D4A349';
+        ctx.fillRect(x + 22, y + 12 + Math.round(Math.sin(CelSpriteAtlas.renderClockSec * 3) * 2), 4, 4);
       }
     } else if (
       this.propType === 'wooden_table' ||
@@ -2829,7 +3169,9 @@ export class InteractableProp extends Entity {
    */
   _drawPromptBadge(ctx, cx, topY) {
     const isTouch = CelSpriteAtlas.isTouchMode;
-    const prefix = isTouch ? 'USAR ·' : '[E]';
+    // En móvil táctil la píldora inferior dedicada ya muestra la acción: evitar duplicidad visual sobre el sprite
+    if (isTouch) return;
+    const prefix = '[E]';
     let action = isTouch ? 'VER' : 'EXAMINAR';
     if (this.propType === 'relic_pedestal') action = 'NÚCLEO';
     else if (this.propType === 'starter_sword') action = isTouch ? 'ESPADA' : 'EMPUÑAR ESPADA';
@@ -2874,7 +3216,7 @@ export class InteractableProp extends Entity {
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#fef08a';
+    ctx.fillStyle = '#E6ECF2';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, cx, by + 8.5);

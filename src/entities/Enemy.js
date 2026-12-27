@@ -697,14 +697,23 @@ export class Enemy extends Entity {
       this._journalSeenRecorded = true;
     }
     if (context && context.skillTreeManager) {
-      context.skillTreeManager.addEssence(reward);
-      if (context.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
-        context.uiManager.pushRewardFeed({
-          id: 'essence_gain',
-          label: 'Esencia Ancestral',
-          amount: reward,
-          accent: '#C8A25A'
-        });
+      if (context.essenceOrbSystem && typeof context.essenceOrbSystem.spawnBurst === 'function') {
+        context.essenceOrbSystem.spawnBurst(
+          this.pos.x + this.width * 0.5,
+          this.pos.y + this.height * 0.5,
+          reward,
+          { applyResonance: true, sourceLabel: this.isBoss || this.isMiniBoss ? this.name : 'Esencia Ancestral' }
+        );
+      } else {
+        context.skillTreeManager.addEssence(reward);
+        if (context.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
+          context.uiManager.pushRewardFeed({
+            id: 'essence_gain',
+            label: 'Esencia Ancestral',
+            amount: reward,
+            accent: '#C8A25A'
+          });
+        }
       }
       // Otorgar Sello de Maestría único por derrota de Subjefe, Jefe Regional o Eco de Acero
       if (!this._sealGranted && (this.isMiniBoss || this.isBoss || this.hasTag('echo_champion'))) {
@@ -1383,8 +1392,30 @@ export class Enemy extends Entity {
         this.aiState = 'COOLDOWN';
         this.aiTimer = 0.5;
       }
+      // Ofrecer Remate QTE diegético al quebrar postura de un Élite/Jefe (máx. 1 cada 12s)
+      if (!this._staggerQteOffered && context?.qteEngine && context?.player) {
+        this._staggerQteOffered = true;
+        const self = this;
+        context.qteEngine.tryStartCombatQte({
+          kind: 'stagger_finisher',
+          target: self,
+          player: context.player,
+          onResolve: (grade) => {
+            if (!self || self.isDead) return;
+            if (grade === 'gold' || grade === 'silver') {
+              const bonusDmg = grade === 'gold' ? 38 : 22;
+              self.takeDamage(bonusDmg, { element: context.player.currentAbility || 'physical', isFriendlySynergy: true }, context, false);
+              context.essenceOrbSystem?.addResonance?.(grade === 'gold' ? 2 : 1, context.state || null);
+              context.audioManager?.playParry?.();
+              context.vfxRenderer?.spawnImpact?.('parry_spark', self.pos.x + self.width * 0.5, self.pos.y + self.height * 0.4, { radius: 44, duration: 0.4 });
+              context.uiManager?.spawnDamageNumber?.(self.pos.x + self.width * 0.5, self.pos.y - 8, grade === 'gold' ? '¡REMATE ORO!' : '¡REMATE!', '#D4A349');
+            }
+          }
+        });
+      }
       return;
     }
+    this._staggerQteOffered = false;
 
     if (isRooted) {
       // Inmovilizado en su sitio (aunque el Artillero aún puede orientarse lentamente)
@@ -1943,6 +1974,14 @@ export class Enemy extends Entity {
       } else {
         ctx.drawImage(celSprite, x - 6, y - 8);
       }
+    }
+
+    // Legibilidad garantizada en cuevas oscuras: ojos luminosos contenidos para leer enemigos en penumbra
+    if (CelSpriteAtlas.isDarkCave && !this.isDead) {
+      ctx.fillStyle = this.elementalAffinity === 'plantas' ? '#6EE7B7' : (this.elementalAffinity === 'eter' ? '#DDD6FE' : '#FDBA74');
+      const eyeY = Math.round(y + (this.isBoss ? 12 : 9));
+      ctx.fillRect(Math.round(cx - 4), eyeY, 2, 2);
+      ctx.fillRect(Math.round(cx + 2), eyeY, 2, 2);
     }
 
     // Accesorios tácticos dinámicos orientados hacia `aimDir` (deshacen mirror horizontal para apuntar real)

@@ -17,6 +17,10 @@ export class WorldMemoryStore {
     this._worlds = new Map();
     /** @type {Map<string, Uint32Array>} */
     this._minimapMasks = new Map();
+    /** @type {Map<string, Record<string, any>>} Banderas persistentes por mundo (braseros, restauraciones, cofres) */
+    this._worldFlags = new Map();
+    /** @type {Record<string, any>} Metadatos globales y versión de migración */
+    this._meta = { schemaVersion: 3 };
     /** @type {number|null} Handle de persistencia diferida */
     this._saveTimer = null;
 
@@ -54,6 +58,17 @@ export class WorldMemoryStore {
           }
         }
       }
+
+      if (parsed.flags && typeof parsed.flags === 'object') {
+        for (const [worldId, flagMap] of Object.entries(parsed.flags)) {
+          if (flagMap && typeof flagMap === 'object') {
+            this._worldFlags.set(worldId, { ...flagMap });
+          }
+        }
+      }
+      if (parsed.meta && typeof parsed.meta === 'object') {
+        this._meta = { schemaVersion: 3, ...parsed.meta };
+      }
     } catch (_) {
       // Ignorar fallos de almacenamiento en entornos restringidos
     }
@@ -89,10 +104,16 @@ export class WorldMemoryStore {
       for (const [worldId, mask] of this._minimapMasks.entries()) {
         masksObj[worldId] = Array.from(mask);
       }
+      const flagsObj = {};
+      for (const [worldId, flagMap] of this._worldFlags.entries()) {
+        flagsObj[worldId] = flagMap;
+      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        v: 2,
+        v: 3,
         worlds: worldsObj,
-        masks: masksObj
+        masks: masksObj,
+        flags: flagsObj,
+        meta: this._meta
       }));
     } catch (_) {
       // Evitar interrupciones por cuota llena o modo privado
@@ -141,6 +162,56 @@ export class WorldMemoryStore {
   }
 
   /**
+   * Guarda una bandera persistente de estado del mundo (brasero encendido, puente restaurado, puzle).
+   * @param {string} worldId
+   * @param {string} key
+   * @param {any} value
+   */
+  setWorldFlag(worldId, key, value = true) {
+    if (!worldId || !key) return;
+    let map = this._worldFlags.get(worldId);
+    if (!map) {
+      map = {};
+      this._worldFlags.set(worldId, map);
+    }
+    if (map[key] === value) return;
+    map[key] = value;
+    this._schedulePersist();
+  }
+
+  /**
+   * Consulta una bandera persistente de estado del mundo.
+   * @param {string} worldId
+   * @param {string} key
+   * @param {any} [fallback=false]
+   * @returns {any}
+   */
+  getWorldFlag(worldId, key, fallback = false) {
+    const map = this._worldFlags.get(worldId);
+    return (map && key in map) ? map[key] : fallback;
+  }
+
+  /**
+   * Lee o escribe metadatos globales (ej. versión de migración económica).
+   * @param {string} key
+   * @param {any} [fallback=null]
+   * @returns {any}
+   */
+  getMeta(key, fallback = null) {
+    return (this._meta && key in this._meta) ? this._meta[key] : fallback;
+  }
+
+  /**
+   * @param {string} key
+   * @param {any} value
+   */
+  setMeta(key, value) {
+    if (!key) return;
+    this._meta[key] = value;
+    this._schedulePersist();
+  }
+
+  /**
    * Limpia toda la memoria entre mundos tanto en RAM como en `localStorage` (ej. nueva campaña).
    */
   clear() {
@@ -150,6 +221,8 @@ export class WorldMemoryStore {
     }
     this._worlds.clear();
     this._minimapMasks.clear();
+    this._worldFlags.clear();
+    this._meta = { schemaVersion: 3 };
     if (typeof localStorage !== 'undefined') {
       try {
         localStorage.removeItem(STORAGE_KEY);

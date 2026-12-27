@@ -263,12 +263,13 @@ export class LightManager {
     const h = this.canvas.height;
     if (w <= 0 || h <= 0) return;
 
-    const camX = camera && camera.position ? camera.position.x : 0;
-    const camY = camera && camera.position ? camera.position.y : 0;
+    const camPos = camera ? (camera.pos || camera.position) : null;
+    const camX = camPos ? camPos.x : 0;
+    const camY = camPos ? camPos.y : 0;
     const zoom = (camera && camera.zoom) ? camera.zoom : 1;
     const largeJump =
-      Math.abs(camX - this._lastCamX) >= 24 ||
-      Math.abs(camY - this._lastCamY) >= 24 ||
+      Math.abs(camX - this._lastCamX) >= 18 ||
+      Math.abs(camY - this._lastCamY) >= 18 ||
       zoom !== this._lastZoom;
 
     if (!this._dirty && !largeJump && this._renderCooldown > 0) {

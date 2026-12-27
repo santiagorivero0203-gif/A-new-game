@@ -587,8 +587,8 @@ export class Tilemap {
     // Puente Este sobre el foso (rows 21..23, cols 27..30)
     this._fillRect(27, 21, 30, 23, 4);
 
-    // 6. Gran Puente Norte hacia el Sagrario del Mini-Jefe (cols 20..23, rows 12..17)
-    this._fillRect(20, 12, 23, 17, 4);
+    // 6. Gran Puente Norte hacia el Sagrario del Mini-Jefe (cols 21..22, ancho 64px exacto para grotto*_north_gate)
+    this._fillRect(21, 12, 22, 17, 4);
 
     // 7. Sagrario Norte del Mini-Jefe y Relicario Final (cols 12..31, rows 3..12)
     this._fillRect(12, 4, 31, 12, 0);
@@ -762,9 +762,9 @@ export class Tilemap {
     this._fillRect(3, 10, 12, 11, 2);
     this._fillRect(16, 10, 22, 11, 2);
 
-    // Contrafuerte natural separando Aldea del Alba del Valle Sur (paso por Garganta del Roble en x=35..38)
-    this._fillRect(25, 33, 34, 35, 2);
-    this._fillRect(39, 33, 55, 35, 2);
+    // Contrafuerte natural separando Aldea del Alba del Valle Sur (paso exacto 64px por Garganta del Roble en x=36..37)
+    this._fillRect(25, 33, 35, 35, 2);
+    this._fillRect(38, 33, 55, 35, 2);
 
     // Río cristalino Oeste (baja de N a S entre x=22..25, formando meandro hacia las lagunas del Sur)
     for (let y = 3; y < this.rows - 3; y++) {
@@ -824,26 +824,7 @@ export class Tilemap {
     this._carvePathChain([[60, 43], [64, 37], [70, 36], [74, 41], [75, 43]], 1, 1, prot, 0.35, 1.4);
     this._carvePathChain([[60, 44], [64, 49], [70, 50], [74, 45], [75, 43]], 1, 1, prot, 0.35, 2.6);
 
-    // 4. Puentes de madera (tile = 4)
-    this._fillRect(21, 17, 26, 19, 4); // Puente del Umbral (Oeste -> Aldea)
-    this._fillRect(19, 45, 25, 47, 4); // Puente Atajo SO -> Valle Sur
-    this._fillRect(36, 51, 38, 53, 4); // Pasarela entre Lagunas Gemelas
-    this._fillRect(54, 42, 60, 44, 4); // Viaducto del Vigía (Valle Sur -> Gran Santuario)
-
-    // 5. Escalinatas 2.5D de piedra tallada (tile = 6) conectando cada terraza elevada
-    this._fillRect(13, 10, 15, 11, 6); // Bajada de la Meseta de la Cueva (elev 2 -> 1)
-    this._fillRect(13, 24, 15, 25, 6); // Subida al Pedestal del Núcleo de Fuego (elev 1 -> 2)
-    this._fillRect(34, 12, 36, 13, 6); // Subida Central despejada a la Cresta Norte (elev 1 -> 2)
-    this._fillRect(45, 12, 47, 13, 6); // Subida Este a la Cresta Norte (elev 1 -> 2)
-    this._fillRect(41, 7, 42, 9, 6);   // Escalinata a la Cumbre del Ciervo (elev 2 -> 3)
-    this._fillRect(36, 33, 38, 35, 6); // Garganta del Roble hacia Valle Sur
-    this._fillRect(22, 49, 24, 50, 6); // Escalinata Atalaya Oeste del Valle (elev 1 -> 2)
-    this._fillRect(36, 63, 38, 64, 6); // Escalinata Atalaya Sur del Valle (elev 1 -> 2)
-    this._fillRect(49, 49, 51, 50, 6); // Escalinata Atalaya Este del Valle (elev 1 -> 2)
-    this._fillRect(61, 42, 62, 44, 6); // Escalinata de entrada al Gran Santuario (elev 1 -> 2)
-    this._fillRect(73, 42, 74, 44, 6); // Escalinata al Mirador del Portal (elev 2 -> 3)
-
-    // 6. Plazas de losas talladas simétricas (tile = 5)
+    // 4. Plazas de losas talladas simétricas (tile = 5) — pintadas ANTES de puentes y escaleras
     this._fillRect(6, 5, 11, 9, 5);      // Patio exterior de la Cueva (NO, elev 2)
     this._fillRect(11, 26, 17, 31, 5);   // Ruina SO (Núcleo de Fuego, elev 2)
     this._fillRect(34, 19, 39, 24, 5);   // Plaza Mayor de Aldea del Alba
@@ -858,6 +839,27 @@ export class Tilemap {
       }
     }
     this._fillRect(74, 41, 78, 45, 5);   // Mirador del Portal Este (elev 3)
+
+    // 5. Puentes de madera (tile = 4) — solo sobre cauces de agua reales conectando ambas orillas
+    this._fillRect(21, 17, 26, 19, 4); // Puente del Umbral (Oeste -> Aldea)
+    this._fillRect(15, 45, 20, 47, 4); // Puente Atajo SO -> Terraza Atalaya Oeste (sin solapar plaza)
+    this._fillRect(36, 51, 38, 53, 1); // Calzada seca entre Lagunas Gemelas (sin agua => camino, no puente)
+    this._fillRect(54, 42, 60, 43, 4); // Viaducto del Vigía (ancho 64px exacto para m1_citadel_gate)
+
+    // 6. Escalinatas 2.5D de piedra tallada (tile = 6) con desembarco 100% sobre terreno firme
+    this._fillRect(13, 10, 15, 11, 6); // Bajada de la Meseta de la Cueva (elev 2 -> 1)
+    this._fillRect(13, 24, 15, 25, 6); // Subida al Pedestal del Núcleo de Fuego (elev 1 -> 2)
+    this._fillRect(34, 12, 36, 13, 6); // Subida Central despejada a la Cresta Norte (elev 1 -> 2)
+    this._fillRect(45, 12, 47, 13, 6); // Subida Este a la Cresta Norte (elev 1 -> 2)
+    this._fillRect(41, 7, 42, 9, 6);   // Escalinata a la Cumbre del Ciervo (elev 2 -> 3)
+    this._fillRect(36, 33, 37, 35, 6); // Garganta del Roble hacia Valle Sur (ancho 64px exacto para m1_gorge_gate)
+    this._fillRect(21, 51, 25, 52, 1); // Desembarco firme sur de Atalaya Oeste (evita caer a Laguna SO)
+    this._fillRect(22, 49, 24, 50, 6); // Escalinata Atalaya Oeste del Valle (elev 1 -> 2)
+    this._fillRect(36, 63, 38, 64, 6); // Escalinata Atalaya Sur del Valle (elev 1 -> 2)
+    this._fillRect(48, 51, 52, 52, 1); // Desembarco firme sur de Atalaya Este (evita caer a Laguna SE)
+    this._fillRect(49, 49, 51, 50, 6); // Escalinata Atalaya Este del Valle (elev 1 -> 2)
+    this._fillRect(61, 42, 62, 43, 6); // Escalinata de entrada al Gran Santuario (elev 1 -> 2, alineada al viaducto)
+    this._fillRect(72, 42, 73, 44, 6); // Escalinata al Mirador del Portal (elev 2 -> 3, sin invadir la plaza 74..78)
   }
 
   /**
@@ -921,27 +923,7 @@ export class Tilemap {
     // Santuario Inundado Norte
     this._carvePathChain([[43, 18], [35, 14], [35, 9], [43, 8], [51, 9], [51, 14], [43, 18]], 1, 1, prot, 0.35, 2.1);
 
-    // 4. Puentes de madera de palafito (tile = 4) conectando el Archipiélago en bucles reales
-    this._fillRect(15, 59, 23, 61, 4); // Embarcadero SO -> Poblado
-    this._fillRect(14, 43, 16, 51, 4); // Poblado/Oeste -> Atolón Druida Sur
-    this._fillRect(18, 52, 23, 54, 4); // Enlace Poblado -> Puente Druida
-    this._fillRect(20, 34, 24, 36, 4); // Atolón Druida -> Archipiélago Oeste (bucle!)
-    this._fillRect(48, 59, 56, 61, 4); // Poblado -> Claro de Lira / Tejedora SE
-    this._fillRect(62, 42, 64, 51, 4); // Tejedora SE -> Archipiélago Este (bucle!)
-    this._fillRect(42, 44, 44, 51, 4); // Salida Norte del Poblado (m2_east_gate)
-    this._fillRect(42, 18, 44, 24, 4); // Calzada Norte al Santuario Inundado (m2_citadel_gate)
-
-    // 5. Escalinatas 2.5D de palafito/piedra (tile = 6)
-    this._fillRect(23, 59, 24, 61, 6); // Subida Oeste a Poblado Velo Hongar (elev 1 -> 2)
-    this._fillRect(42, 49, 44, 50, 6); // Bajada Norte de Poblado al Archipiélago (elev 2 -> 1)
-    this._fillRect(14, 41, 16, 42, 6); // Subida al Atolón Druida (elev 1 -> 2)
-    this._fillRect(66, 56, 68, 57, 6); // Subida a la Meseta de la Tejedora (elev 1 -> 2)
-    this._fillRect(27, 36, 29, 37, 6); // Subida Atalaya Oeste Archipiélago (elev 1 -> 2)
-    this._fillRect(70, 36, 72, 37, 6); // Subida Atalaya Este Archipiélago (elev 1 -> 2)
-    this._fillRect(42, 17, 44, 18, 6); // Subida al Santuario Norte (elev 1 -> 2)
-    this._fillRect(42, 8, 44, 9, 6);   // Subida al Trono del Portal Norte (elev 2 -> 3)
-
-    // 6. Plazas talladas simétricas (tile = 5)
+    // 4. Plazas talladas simétricas (tile = 5) — pintadas ANTES de puentes y escaleras
     this._fillRect(7, 60, 11, 64, 5);   // Embarcadero SO
     this._fillRect(33, 56, 37, 60, 5);  // Plaza Poblado Velo Hongar (elev 2)
     this._fillRect(12, 33, 16, 37, 5);  // Altar Isla Druida (Núcleo de Raíces, elev 2)
@@ -957,6 +939,30 @@ export class Tilemap {
       }
     }
     this._fillRect(41, 4, 45, 7, 5);    // Mirador del Portal Norte a Caldera (elev 3)
+
+    // 4.5. Canal acuático limpio al sur del Santuario Inundado y al este del Embarcadero SO (impide rodear compuertas/zarzas por tierra)
+    this._fillRect(28, 20, 58, 21, 3);
+    this._fillRect(15, 55, 17, 68, 3);
+
+    // 5. Puentes de madera de palafito (tile = 4) conectando el Archipiélago sin extremos rotos
+    this._fillRect(15, 59, 23, 60, 4); // Embarcadero SO -> Poblado (ancho 64px exacto para m2_west_bridge_vines)
+    this._fillRect(14, 43, 16, 52, 4); // Pasarela vertical hacia Atolón Druida Sur (enlazada en L con r=50..52)
+    this._fillRect(14, 50, 23, 52, 4); // Enlace Poblado -> Puente Druida (separado del Embarcadero por canal r=53..55)
+    this._fillRect(20, 34, 24, 36, 4); // Atolón Druida -> Archipiélago Oeste (bucle!)
+    this._fillRect(48, 59, 56, 61, 4); // Poblado -> Claro de Lira / Tejedora SE
+    this._fillRect(62, 42, 64, 51, 4); // Tejedora SE -> Archipiélago Este (bucle!)
+    this._fillRect(42, 44, 43, 48, 4); // Salida Norte del Poblado (ancho exacto para m2_east_gate)
+    this._fillRect(42, 19, 43, 23, 4); // Calzada Norte sobre el canal (ancho exacto para m2_citadel_gate)
+
+    // 6. Escalinatas 2.5D de palafito/piedra (tile = 6)
+    this._fillRect(23, 59, 24, 60, 6); // Subida Oeste a Poblado Velo Hongar (elev 1 -> 2, alineada al puente)
+    this._fillRect(42, 49, 43, 50, 6); // Bajada Norte de Poblado al Archipiélago (elev 2 -> 1, alineada al puente)
+    this._fillRect(14, 41, 16, 42, 6); // Subida al Atolón Druida (elev 1 -> 2)
+    this._fillRect(66, 56, 68, 57, 6); // Subida a la Meseta de la Tejedora (elev 1 -> 2)
+    this._fillRect(27, 36, 29, 37, 6); // Subida Atalaya Oeste Archipiélago (elev 1 -> 2)
+    this._fillRect(70, 36, 72, 37, 6); // Subida Atalaya Este Archipiélago (elev 1 -> 2)
+    this._fillRect(42, 17, 43, 18, 6); // Subida al Santuario Norte (elev 1 -> 2, alineada al puente)
+    this._fillRect(42, 8, 44, 9, 6);   // Subida al Trono del Portal Norte (elev 2 -> 3)
   }
 
   /**
@@ -1018,21 +1024,21 @@ export class Tilemap {
     this._fillRect(16, 67, 22, 69, 4); // Cámara Secreta SO (ash_secret_barrier)
     this._fillRect(21, 52, 23, 60, 4); // Subida SO -> Bastión Oeste
     this._fillRect(20, 18, 22, 24, 4); // Bastión -> Yunque Norte (ash_north_pass_barrier)
-    this._fillRect(32, 22, 42, 24, 4); // Bastión -> Fundición NE (m3_east_gate)
+    this._fillRect(32, 22, 42, 23, 4); // Bastión -> Fundición NE (ancho 64px exacto para m3_east_gate)
     this._fillRect(73, 28, 75, 34, 4); // Fundición NE -> Contrafuerte Este
     this._fillRect(73, 54, 75, 62, 4); // Atajo Contrafuerte Este -> Llegada SE (cierra la espiral!)
-    this._fillRect(49, 28, 51, 36, 4); // Viaducto Norte al Gran Crisol Central (m3_citadel_gate)
-    this._fillRect(60, 43, 68, 45, 4); // Puente Este al Gran Crisol (desde Contrafuerte)
+    this._fillRect(49, 28, 50, 36, 4); // Viaducto Norte al Gran Crisol Central (ancho exacto para m3_citadel_gate)
+    this._fillRect(60, 43, 68, 44, 4); // Puente Este al Gran Crisol (ancho exacto para m3_east_crisol_gate)
 
     // 5. Escalinatas 2.5D volcánicas (tile = 6)
     this._fillRect(21, 51, 23, 52, 6); // Subida al Bastión Oeste (elev 1 -> 2)
     this._fillRect(20, 16, 22, 17, 6); // Subida al Yunque Norte (elev 2 -> 3)
     this._fillRect(44, 21, 45, 23, 6); // Subida a la Fundición NE (elev 1 -> 2)
-    this._fillRect(49, 36, 51, 37, 6); // Subida al Gran Crisol Central (elev 2 -> 3)
-    this._fillRect(59, 43, 60, 45, 6); // Acceso Este al Gran Crisol (elev 2 -> 3)
+    this._fillRect(49, 36, 50, 37, 6); // Subida al Gran Crisol Central (elev 2 -> 3)
+    this._fillRect(59, 43, 60, 44, 6); // Acceso Este al Gran Crisol (elev 2 -> 3)
 
     // 6. Plazas de piedra forjada (tile = 5)
-    this._fillRect(72, 66, 76, 70, 5); // Plaza Desembarco SE
+    this._fillRect(72, 66, 78, 70, 5); // Plaza Desembarco SE (cubre m3_return_portal)
     this._fillRect(36, 66, 40, 70, 5); // Fragua de Borin SO
     this._fillRect(48, 66, 53, 71, 5); // Cámara del Alcaide SE
     this._fillRect(9, 66, 13, 70, 5);  // Cámara Secreta SO
@@ -1105,18 +1111,18 @@ export class Tilemap {
     this._fillRect(43, 62, 45, 68, 4); // Sur -> Enclave del Prisma
     this._fillRect(25, 48, 32, 50, 4); // Enclave -> Observatorio Oeste (m4_north_bridge_vines)
     this._fillRect(56, 48, 63, 50, 4); // Enclave -> Galería Este (m4_south_bridge_barrier)
-    this._fillRect(43, 36, 45, 44, 4); // Enclave -> Concourse Superior (m4_zenith_gate)
+    this._fillRect(43, 36, 44, 44, 4); // Enclave -> Concourse Superior (ancho 64px exacto para m4_zenith_gate)
     this._fillRect(34, 29, 38, 31, 4); // Concourse -> Aguja NO
     this._fillRect(50, 29, 54, 31, 4); // Concourse -> Aguja NE
     this._fillRect(19, 36, 21, 40, 4); // Bucle Observatorio Oeste <-> Aguja NO
     this._fillRect(67, 36, 69, 40, 4); // Bucle Galería Este <-> Aguja NE
-    this._fillRect(43, 19, 45, 25, 4); // Viaducto Estelar -> Cenit Norte (m4_citadel_gate)
+    this._fillRect(43, 19, 44, 25, 4); // Viaducto Estelar -> Cenit Norte (ancho 64px exacto para m4_citadel_gate)
 
     // 5. Escalinatas celestiales 2.5D (tile = 6)
     this._fillRect(43, 61, 45, 62, 6); // Subida al Enclave del Prisma (elev 1 -> 2)
     this._fillRect(21, 48, 22, 50, 6); // Subida al Trono del Observatorio Oeste (elev 2 -> 3)
     this._fillRect(66, 48, 67, 50, 6); // Subida al Atrio del Segador Este (elev 2 -> 3)
-    this._fillRect(43, 18, 45, 19, 6); // Subida a la Gran Plaza del Cenit (elev 2 -> 3)
+    this._fillRect(43, 18, 44, 19, 6); // Subida a la Gran Plaza del Cenit (elev 2 -> 3)
 
     // 6. Plazas de cuarzo celestial simétricas (tile = 5)
     this._fillRect(42, 71, 46, 75, 5); // Terraza Sur (spawn)

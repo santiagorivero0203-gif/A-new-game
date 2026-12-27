@@ -874,4 +874,52 @@ export class AudioManager {
       });
     } catch (_) {}
   }
+
+  /**
+   * Destello cristalino pentatónico ascendente al absorber cristales físicos de Esencia.
+   * @param {number} [combo=1]
+   */
+  playEssencePickup(combo = 1) {
+    if (!this.ctx) this.init();
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    try {
+      const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.5];
+      const freq = scale[Math.max(0, Math.min(scale.length - 1, (combo - 1) | 0))];
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.18, now + 0.09);
+      gain.gain.setValueAtTime(0.095, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } catch (_) {}
+  }
+
+  /**
+   * Eco sutil de gota cayendo sobre roca húmeda en cuevas subterráneas.
+   */
+  playWaterDrip() {
+    if (!this.ctx) this.init();
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const base = 680 + Math.random() * 260;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.65, now + 0.055);
+      gain.gain.setValueAtTime(0.032, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.09);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } catch (_) {}
+  }
 }

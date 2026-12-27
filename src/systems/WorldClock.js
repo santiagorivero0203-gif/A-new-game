@@ -8,12 +8,15 @@
  */
 
 import { WORLDS_CATALOG } from '../data/worlds.js';
+import { buildWorldClockLut } from '../render/EasingLut.js';
 
 const DEFAULT_PHASES = [
-  { id: 'day', name: 'Luz de Alba', weight: 0.45, tint: 'rgba(14, 22, 52, 0.14)', glowMult: 0.9, modifiers: {} },
-  { id: 'dusk', name: 'Ocaso Sereno', weight: 0.25, tint: 'rgba(42, 24, 48, 0.28)', glowMult: 1.15, modifiers: {} },
-  { id: 'night', name: 'Noche Estrellada', weight: 0.30, tint: 'rgba(10, 16, 42, 0.40)', glowMult: 1.35, modifiers: { enemyVisionMult: 0.85 } }
+  { id: 'day', name: 'Luz de Alba', weight: 0.45, tint: 'rgba(14, 22, 52, 0.10)', glowMult: 0.9, modifiers: {} },
+  { id: 'dusk', name: 'Ocaso Sereno', weight: 0.25, tint: 'rgba(34, 24, 46, 0.24)', glowMult: 1.15, modifiers: {} },
+  { id: 'night', name: 'Noche Estrellada', weight: 0.30, tint: 'rgba(10, 16, 40, 0.38)', glowMult: 1.35, modifiers: { enemyVisionMult: 0.85 } }
 ];
+
+const LUT_STEPS = 96;
 
 export class WorldClock {
   /**
@@ -28,6 +31,8 @@ export class WorldClock {
     this.worldId = 'cave_exit_intro';
     /** @type {Array<Object>} Fases del mundo activo */
     this.phases = DEFAULT_PHASES;
+    /** @type {Array<Object>} LUT circular precalculada (96 pasos, 0 alocaciones por frame) */
+    this._lut = [];
     /** @type {number} Acumulador para escalonar actualizaciones de curva ambiental (150ms) */
     this._sampleAccum = 0.2;
     /** @type {Object} Caché Zero-GC del estado de fase actual */
@@ -35,8 +40,12 @@ export class WorldClock {
       id: 'day',
       name: 'Luz de Alba',
       label: 'Luz de Alba',
-      tint: 'rgba(14, 22, 52, 0.14)',
+      tint: 'rgba(14, 22, 52, 0.10)',
       glowMult: 1.0,
+      sunSkewX: -4,
+      sunSkewY: 6,
+      shadowAlpha: 0.22,
+      lanternsLit: false,
       timeOfDay: 0.12,
       phaseIndex: 0,
       isNight: false,
@@ -49,7 +58,7 @@ export class WorldClock {
   }
 
   /**
-   * Configura las fases horarias propias del mundo indicado.
+   * Configura las fases horarias propias del mundo indicado y precalcula su LUT circular de 96 muestras.
    * @param {string} worldId
    */
   setWorld(worldId) {
@@ -59,6 +68,7 @@ export class WorldClock {
       ? meta.dayCycleProfile.phases
       : DEFAULT_PHASES;
     this.phases = profile.length > 0 ? profile : DEFAULT_PHASES;
+    this._lut = buildWorldClockLut(this.phases, LUT_STEPS);
     this._sampleAccum = 0.2;
     this._recomputePhase();
   }
@@ -112,42 +122,32 @@ export class WorldClock {
   }
 
   /**
+   * Lee en O(1) la muestra continua C1 de la tabla LUT precalculada sin generar strings.
    * @private
    */
   _recomputePhase() {
-    const phases = this.phases;
-    let totalW = 0;
-    for (let i = 0; i < phases.length; i++) {
-      totalW += (typeof phases[i].weight === 'number' ? phases[i].weight : 1);
+    if (!this._lut || this._lut.length === 0) {
+      this._lut = buildWorldClockLut(this.phases, LUT_STEPS);
     }
-    if (totalW <= 0) totalW = 1;
-
-    let target = this.timeOfDay * totalW;
-    let picked = phases[0];
-    let pickedIdx = 0;
-    for (let i = 0; i < phases.length; i++) {
-      const w = typeof phases[i].weight === 'number' ? phases[i].weight : 1;
-      if (target <= w || i === phases.length - 1) {
-        picked = phases[i];
-        pickedIdx = i;
-        break;
-      }
-      target -= w;
-    }
-
+    const idx = Math.floor((((this.timeOfDay % 1) + 1) % 1) * this._lut.length) % this._lut.length;
+    const sample = this._lut[idx];
     const out = this._phaseInfo;
-    out.id = picked.id || 'day';
-    out.name = picked.name || 'Día';
-    out.label = out.name;
-    out.tint = picked.tint || 'rgba(14, 22, 52, 0.16)';
-    out.glowMult = typeof picked.glowMult === 'number' ? picked.glowMult : 1.0;
+    out.id = sample.id;
+    out.name = sample.name;
+    out.label = sample.label;
+    out.tint = sample.tint;
+    out.glowMult = sample.glowMult;
+    out.sunSkewX = sample.sunSkewX;
+    out.sunSkewY = sample.sunSkewY;
+    out.shadowAlpha = sample.shadowAlpha;
+    out.lanternsLit = sample.lanternsLit;
     out.timeOfDay = this.timeOfDay;
-    out.phaseIndex = pickedIdx;
-    out.isNight = out.id === 'night';
-    out.isDusk = out.id === 'dusk';
-    out.isForge = out.id === 'forge';
-    out.isEclipse = out.id === 'eclipse';
-    out.modifiers = picked.modifiers || {};
+    out.phaseIndex = sample.phaseIndex;
+    out.isNight = sample.isNight;
+    out.isDusk = sample.isDusk;
+    out.isForge = sample.isForge;
+    out.isEclipse = sample.isEclipse;
+    out.modifiers = sample.modifiers;
   }
 
   /**

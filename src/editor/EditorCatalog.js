@@ -372,6 +372,68 @@ export const PROP_CATALOG = [
     editableFields: [
       { key: 'id', label: 'ID Único', type: 'text' }
     ]
+  },
+  {
+    type: 'cave_stalactite',
+    name: 'Estalactita Subterránea',
+    width: 32,
+    height: 44,
+    defaultConfig: { id: 'stalactite' },
+    editableFields: [{ key: 'id', label: 'ID Único', type: 'text' }]
+  },
+  {
+    type: 'cave_stalagmite',
+    name: 'Estalagmita Subterránea',
+    width: 32,
+    height: 40,
+    defaultConfig: { id: 'stalagmite' },
+    editableFields: [{ key: 'id', label: 'ID Único', type: 'text' }]
+  },
+  {
+    type: 'cave_brazier',
+    name: 'Pebetero de Cueva (Encendible)',
+    width: 32,
+    height: 36,
+    defaultConfig: { id: 'cave_brazier', label: 'Pebetero Apagado' },
+    editableFields: [
+      { key: 'id', label: 'ID Único', type: 'text' },
+      { key: 'label', label: 'Nombre', type: 'text' }
+    ]
+  },
+  {
+    type: 'breakable_crate',
+    name: 'Caja Destructible (Suministros)',
+    width: 32,
+    height: 32,
+    defaultConfig: { id: 'supply_crate', label: 'Caja de Suministros' },
+    editableFields: [
+      { key: 'id', label: 'ID Único', type: 'text' },
+      { key: 'label', label: 'Nombre', type: 'text' }
+    ]
+  },
+  {
+    type: 'push_block',
+    name: 'Bloque Deslizable (Acertijo)',
+    width: 32,
+    height: 32,
+    defaultConfig: { id: 'push_block', label: 'Bloque de Piedra' },
+    editableFields: [
+      { key: 'id', label: 'ID Único', type: 'text' },
+      { key: 'label', label: 'Nombre', type: 'text' }
+    ]
+  },
+  {
+    type: 'restoration_site',
+    name: 'Obra Restaurable (Sumidero Esencia)',
+    width: 48,
+    height: 52,
+    defaultConfig: { id: 'restoration_beacon', label: 'Gran Farol del Claro', essenceCost: 25, flagKey: 'w1_village_beacon' },
+    editableFields: [
+      { key: 'id', label: 'ID Único', type: 'text' },
+      { key: 'label', label: 'Nombre', type: 'text' },
+      { key: 'essenceCost', label: 'Costo Esencia', type: 'number' },
+      { key: 'flagKey', label: 'Clave Persistente', type: 'text' }
+    ]
   }
 ];
 

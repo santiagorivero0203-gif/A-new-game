@@ -31,8 +31,8 @@
     {
       "id": "eastern_spires",
       "label": "Concourse de las Agujas",
-      "x": 1408,
-      "y": 960
+      "x": 1468,
+      "y": 956
     }
   ],
   "arenaCenter": {
@@ -306,7 +306,7 @@
       "runeColor": "#c084fc",
       "label": "Sello del Cenit",
       "sealedHint": "Ancla el Tótem Silvestre, energiza ambos Pilones Voltaicos y vence al Segador Astral al sureste.",
-      "x": 1392,
+      "x": 1372,
       "y": 1280
     },
     {
@@ -428,7 +428,7 @@
     {
       "id": "m4_citadel_gate",
       "propType": "runic_gate",
-      "x": 1392,
+      "x": 1372,
       "y": 672,
       "biomeTint": "astral",
       "runeColor": "#e879f9",
@@ -459,8 +459,8 @@
     {
       "id": "m4_mural",
       "propType": "ancient_mural",
-      "x": 759,
-      "y": 934,
+      "x": 964,
+      "y": 1052,
       "label": "Mural del Cenit Astral",
       "sketchKind": "sun_seal",
       "loreText": "Los tres anillos celestes se alinean en el Eclipse para restaurar el Vínculo completo.",
@@ -512,7 +512,7 @@
       "id": "ov4_fountain",
       "propType": "water_fountain",
       "label": "Fuente de la Plaza",
-      "x": 1548,
+      "x": 1622,
       "y": 1642,
       "optional": true
     },
@@ -744,7 +744,7 @@
       "customTags": [
         "ambush_astral_guard"
       ],
-      "x": 2230,
+      "x": 2294,
       "y": 1552
     },
     {
@@ -762,7 +762,7 @@
       "archetype": "tank",
       "element": "astral",
       "name": "Bastión del Anillo Estelar",
-      "x": 1099,
+      "x": 1035,
       "y": 936
     },
     {
@@ -883,8 +883,8 @@
   ],
   "clearingTrees": [
     {
-      "x": 1582,
-      "y": 283,
+      "x": 1678,
+      "y": 155,
       "variant": 0
     },
     {
@@ -918,8 +918,8 @@
       "variant": 0
     },
     {
-      "x": 1175,
-      "y": 249,
+      "x": 1079,
+      "y": 153,
       "variant": 1
     },
     {
@@ -928,8 +928,8 @@
       "variant": 2
     },
     {
-      "x": 1465,
-      "y": 1790,
+      "x": 1273,
+      "y": 1630,
       "variant": 3
     },
     {
@@ -948,8 +948,8 @@
       "variant": 2
     },
     {
-      "x": 1532,
-      "y": 1093,
+      "x": 1308,
+      "y": 1029,
       "variant": 3
     },
     {
@@ -973,8 +973,8 @@
       "variant": 2
     },
     {
-      "x": 1472,
-      "y": 1502,
+      "x": 1708,
+      "y": 1492,
       "variant": 1
     },
     {

@@ -51,6 +51,10 @@ import { UnchartedJournalOverlay } from './ui/UnchartedJournalOverlay.js';
 import { ObjectActionModal } from './ui/ObjectActionModal.js';
 import { CaveMinigameOverlay } from './ui/CaveMinigameOverlay.js';
 import { BossClimaxOverlay } from './ui/BossClimaxOverlay.js';
+import { OverlayController } from './ui/OverlayController.js';
+import { EssenceOrbSystem } from './systems/EssenceOrbSystem.js';
+import { CaveAtmosphereSystem } from './systems/CaveAtmosphereSystem.js';
+import { QTEEngine } from './systems/QTEEngine.js';
 import { CelSpriteAtlas } from './render/CelSpriteAtlas.js';
 import { PerfOverlay } from './render/PerfOverlay.js';
 import { WORLDS_CATALOG, INTERIORS_CATALOG, loadWorldData, releaseWorldData, getCustomWorld, pinWorldData } from './data/worlds.js';
@@ -180,11 +184,33 @@ const stealthSystem = new StealthSystem({ enabled: false });
 const projectileSystem = new ProjectileSystem(192);
 combatManager.projectileSystem = projectileSystem;
 const worldMemoryStore = new WorldMemoryStore();
+const essenceOrbSystem = new EssenceOrbSystem(64);
+const caveAtmosphereSystem = new CaveAtmosphereSystem();
+const qteEngine = new QTEEngine();
+const overlayController = new OverlayController({ stateManager, inputManager });
 const milestoneShowcase = new MilestoneShowcase();
 const unchartedJournalOverlay = new UnchartedJournalOverlay();
 const objectActionModal = new ObjectActionModal();
 const caveMinigameOverlay = new CaveMinigameOverlay();
 const bossClimaxOverlay = new BossClimaxOverlay();
+
+// Migración segura de Economía 2.0 (una sola vez por perfil guardado; nunca afecta partidas nuevas)
+if (!worldMemoryStore.getMeta('econ_v2_migrated')) {
+  worldMemoryStore.setMeta('econ_v2_migrated', true);
+}
+
+/**
+ * Encola en segundo plano las tiras pixel-art artesanales (cristales, antorcha, fogata, cofre)
+ * para evitar horneados perezosos durante el combate o la apertura de cofres.
+ */
+function _enqueuePixelArtWarmSprites() {
+  CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getEssenceCrystalSprite(0), false);
+  CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getEssenceCrystalSprite(1), false);
+  CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getEssenceCrystalSprite(2), false);
+  CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTorchFlameStrip(), false);
+  CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getCampfireStrip(), false);
+  CelSpriteAtlas.enqueueWarm(() => CelSpriteAtlas.getTreasureChestStrip(), false);
+}
 
 const UI_PREFS_STORAGE_KEY = 'be_a_legend_ui_prefs_v1';
 const TUTORIAL_STORAGE_KEY = 'be_a_legend_tutorial_v1';
@@ -1074,6 +1100,10 @@ function ensureWorldInitialized() {
   );
 
   // Cargar sprites Flyweight compartidos (árboles, casas, arbustos) y sincronizar con los chunks montados
+  CelSpriteAtlas.isDarkCave = false;
+  player.torchLit = false;
+  caveAtmosphereSystem.configure(false, currentWorldMeta.biome, currentLevelData, tilemap);
+  _enqueuePixelArtWarmSprites();
   ensureSharedWorldAssets();
   chunkManager.update(camera.getVisibleWorldBounds(64), 0, true);
   CelSpriteAtlas.drainWarmQueue(14, 18);
@@ -1132,6 +1162,7 @@ async function loadWorld(worldKey, options = {}) {
 
     combatManager.clearAllCombatState();
     projectileSystem.clear();
+    essenceOrbSystem.flushAndClear(isPlaytestSession ? null : skillTreeManager);
     chunkManager.clearAll();
     chunkManager.setCurrentWorldId(worldKey);
     foliageSystem.clear();
@@ -1184,7 +1215,12 @@ async function loadWorld(worldKey, options = {}) {
     player.velocity.set(0, 0);
 
     const isInteriorSession = Boolean(interiorMeta || nextLevelData.isInterior);
+    const isCaveSession = isInteriorSession && (worldKey.startsWith('cave_') || String(worldMeta.biome || '').startsWith('cave_'));
     _isCurrentWorldInterior = isInteriorSession;
+    CelSpriteAtlas.isDarkCave = isCaveSession;
+    // En cuevas subterráneas Santi enciende automáticamente su Antorcha de Explorador (alternable con [T])
+    player.torchLit = isCaveSession;
+    caveAtmosphereSystem.configure(isCaveSession, worldMeta.biome, nextLevelData, tilemap);
     const isFirstWorldVisit = !isPlaytestSession && !isInteriorSession && !progressionManager.hasSeenWorldReveal(worldKey);
     if (!isPlaytestSession && !isInteriorSession) {
       progressionManager.markWorldVisited(worldKey, stateManager);
@@ -1236,6 +1272,7 @@ async function loadWorld(worldKey, options = {}) {
     });
 
     camera.snapTo(_playerCenterCache);
+    _enqueuePixelArtWarmSprites();
     chunkManager.update(camera.getVisibleWorldBounds(64), 0, true);
     chunkManager.syncFlyweightSprites();
     CelSpriteAtlas.drainWarmQueue(14, 18);
@@ -1608,6 +1645,10 @@ const _gameContext = {
   uiManager,
   minimapRenderer,
   worldMemoryStore,
+  lightManager,
+  essenceOrbSystem,
+  caveAtmosphereSystem,
+  qteEngine,
   openWorldMap: () => openWorldMapModal(),
   openArtisanShop: (npc) => openArtisanShop(npc),
   showMilestoneShowcase: (opts) => showMilestoneShowcaseOverlay(opts),
@@ -1882,6 +1923,9 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
 
   vfxRenderer.update(deltaTime, combatManager.activeAttacks);
   vfxRenderer.updateBiomeWeather(deltaTime, camera, currentWorldMeta.weather || 'pollen');
+  essenceOrbSystem.update(deltaTime, gameContext);
+  caveAtmosphereSystem.update(deltaTime, gameContext);
+  qteEngine.update(rawDeltaTime, gameContext);
 
   _playerCenterCache.x = Math.round(player.pos.x) + player.width * 0.5;
   _playerCenterCache.y = Math.round(player.pos.y) + player.height * 0.5;
@@ -1889,7 +1933,22 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
   playerLight.x = _playerCenterCache.x;
   playerLight.y = _playerCenterCache.y;
   const equippedPower = stateManager.get('equipped_power') || 'Fuego';
-  playerLight.color = POWER_LIGHT_COLORS[equippedPower] || '#38bdf8';
+  if (player.torchLit) {
+    playerLight.color = '#E6A852';
+    playerLight.radius = CelSpriteAtlas.isDarkCave ? 196 : 168;
+    playerLight.intensity = CelSpriteAtlas.isDarkCave ? 0.94 : 0.84;
+    playerLight.flickerSpeed = 3.1;
+  } else if (CelSpriteAtlas.isDarkCave) {
+    playerLight.color = POWER_LIGHT_COLORS[equippedPower] || '#38bdf8';
+    playerLight.radius = 84;
+    playerLight.intensity = 0.56;
+    playerLight.flickerSpeed = 1.6;
+  } else {
+    playerLight.color = POWER_LIGHT_COLORS[equippedPower] || '#38bdf8';
+    playerLight.radius = 140;
+    playerLight.intensity = 0.75;
+    playerLight.flickerSpeed = 2.0;
+  }
 
   // Pasada única sobre cubeta O(1) de enemigos: recicla `ent._lastPlayerDistSq` de `Enemy.update()`
   // para Cámara (combatFocus) y Sigilo (threat_level) sin recalcular distancias.
@@ -1983,13 +2042,20 @@ function render(deltaTime) {
   const visibleBounds = camera.getVisibleWorldBounds(128);
   const visibleEntities = entityManager.getVisibleEntities(visibleBounds);
 
-  const sunSkewX = Math.round(4 + Math.sin((worldClock.timeOfDay || 0.25) * Math.PI * 2) * 4);
+  const phaseInfo = worldClock.getPhaseInfo();
+  const sunSkewX = _isCurrentWorldInterior ? 2 : (phaseInfo?.sunSkewX ?? 4);
+  const sunSkewY = _isCurrentWorldInterior ? 5 : (phaseInfo?.sunSkewY ?? 6);
+  const shadowAlpha = _isCurrentWorldInterior ? 0.28 : (phaseInfo?.shadowAlpha ?? 0.22);
   renderer.drawEnemyGroundDecals(visibleEntities, stealthSystem, CelSpriteAtlas.getProjectileSprite);
-  renderer.drawBuildingShadows(entityManager.getByTag('house'), camera, sunSkewX);
-  renderer.drawCanopyShadows(entityManager.getByTag('tree'), camera, simClockSec, sunSkewX);
+  renderer.drawBuildingShadows(entityManager.getByTag('house'), camera, sunSkewX, sunSkewY, shadowAlpha);
+  renderer.drawCanopyShadows(entityManager.getByTag('tree'), camera, simClockSec, sunSkewX, sunSkewY, shadowAlpha);
+  renderer.drawDynamicActorShadows(visibleEntities, lightManager, sunSkewX, shadowAlpha + 0.06);
   renderer.drawEntities(visibleEntities, camera, true, _playerCenterCache);
+  caveAtmosphereSystem.render(renderer.ctx, camera);
+  essenceOrbSystem.render(renderer.ctx, simClockSec);
   vfxRenderer.render(renderer.ctx, combatManager.activeAttacks, player);
   projectileSystem.render(renderer.ctx, visibleBounds, CelSpriteAtlas.getProjectileSprite);
+  qteEngine.renderCombatOverlay(renderer.ctx);
   uiManager.drawDamageNumbers(renderer.ctx);
   renderer.end(camera);
 
@@ -2025,6 +2091,7 @@ function render(deltaTime) {
 
 // 8. Inicialización del Motor en Pantalla de Título (STATE_MENU) con CERO bucles activos y CERO pre-carga
 engine = new Engine(update, render);
+overlayController.bind({ engine, stateManager, inputManager, uiManager });
 // Restaura el contexto 2D si un fotograma falló a mitad de dibujado (pila save/restore desbalanceada)
 engine.onFrameError = () => {
   const ctx = renderer && renderer.ctx;
@@ -2698,20 +2765,22 @@ function closeArtisanShop() {
   engine.resume();
 }
 
-function _pauseForOverlay() {
+function _pauseForOverlay(key = 'modal') {
   const current = stateManager.get('game_state');
   if (current === 'STATE_PLAYING') {
     stateManager.set('game_state', 'STATE_PAUSED');
     uiManager.setGameState('STATE_PAUSED');
+    overlayController.acquire(key, true);
     engine.pause(true);
     return true;
   }
   return false;
 }
 
-function _resumeFromOverlay(wasPlaying) {
+function _resumeFromOverlay(wasPlaying, key = 'modal') {
+  overlayController.release(key);
   if (!wasPlaying) return;
-  if (!isSanctuaryOpen() && !isArtisanShopOpen() && !isWorldMapOpen()) {
+  if (!isSanctuaryOpen() && !isArtisanShopOpen() && !isWorldMapOpen() && !overlayController.hasActiveOverlay()) {
     stateManager.set('game_state', 'STATE_PLAYING');
     uiManager.setGameState('STATE_PLAYING');
     engine.resume();
@@ -2719,12 +2788,12 @@ function _resumeFromOverlay(wasPlaying) {
 }
 
 function showMilestoneShowcaseOverlay(opts = {}) {
-  const wasPlaying = _pauseForOverlay();
+  const wasPlaying = _pauseForOverlay('milestone');
   milestoneShowcase.show({
     ...opts,
     isMobile: opts.isMobile ?? inputManager.shouldShowTouchControls,
     onClose: () => {
-      _resumeFromOverlay(wasPlaying);
+      _resumeFromOverlay(wasPlaying, 'milestone');
       if (typeof opts.onClose === 'function') opts.onClose();
     }
   });
@@ -2732,7 +2801,7 @@ function showMilestoneShowcaseOverlay(opts = {}) {
 
 function openFullscreenJournalOverlay(opts = {}) {
   if (isSanctuaryOpen()) closeSanctuary();
-  const wasPlaying = _pauseForOverlay();
+  const wasPlaying = _pauseForOverlay('journal');
   unchartedJournalOverlay.open({
     journalSystem,
     worldClock,
@@ -2741,45 +2810,59 @@ function openFullscreenJournalOverlay(opts = {}) {
     targetId: opts.targetId || null,
     startAtEnd: Boolean(opts.startAtEnd),
     onClose: () => {
-      _resumeFromOverlay(wasPlaying);
+      _resumeFromOverlay(wasPlaying, 'journal');
       if (typeof opts.onClose === 'function') opts.onClose();
     }
   });
 }
 
 function openObjectMenuOverlay(cfg = {}) {
-  const wasPlaying = _pauseForOverlay();
+  const wasPlaying = _pauseForOverlay('object_menu');
   objectActionModal.open({
     ...cfg,
     onClose: () => {
-      _resumeFromOverlay(wasPlaying);
+      _resumeFromOverlay(wasPlaying, 'object_menu');
       if (typeof cfg.onClose === 'function') cfg.onClose();
     }
   });
 }
 
 function startCaveMinigameOverlay(caveId, onComplete) {
-  const wasPlaying = _pauseForOverlay();
+  const wasPlaying = _pauseForOverlay('cave_minigame');
   caveMinigameOverlay.start({
     caveId,
     audioManager,
+    qteEngine,
     isMobile: inputManager.shouldShowTouchControls,
     onComplete: (success) => {
-      _resumeFromOverlay(wasPlaying);
+      _resumeFromOverlay(wasPlaying, 'cave_minigame');
       if (typeof onComplete === 'function') onComplete(success);
     }
   });
 }
 
 function triggerBossClimaxSequence(boss, accent, onFinish) {
-  const wasPlaying = _pauseForOverlay();
+  const wasPlaying = _pauseForOverlay('boss_climax');
   bossClimaxOverlay.start({
     bossName: boss?.name || 'Guardián Regional',
     accent: accent || '#FB923C',
     audioManager,
+    qteEngine,
     isMobile: inputManager.shouldShowTouchControls,
     onFinish: (result) => {
-      _resumeFromOverlay(wasPlaying);
+      _resumeFromOverlay(wasPlaying, 'boss_climax');
+      // Recompensa graduada en cristales físicos de Esencia y Resonancia de Combate
+      if (result && boss && essenceOrbSystem) {
+        const gradeBonus = result.grade === 'gold' ? 18 : result.grade === 'silver' ? 10 : 4;
+        if (result.grade === 'gold') essenceOrbSystem.addResonance(2, stateManager);
+        else if (result.grade === 'silver') essenceOrbSystem.addResonance(1, stateManager);
+        essenceOrbSystem.spawnBurst(
+          boss.pos.x + boss.width * 0.5,
+          boss.pos.y + boss.height * 0.5,
+          gradeBonus,
+          { applyResonance: true, sourceLabel: `Clímax (${String(result.grade || 'bronce').toUpperCase()})` }
+        );
+      }
       if (typeof onFinish === 'function') onFinish(result);
     }
   });
@@ -3815,6 +3898,7 @@ if (btnEditorReturn) {
     uiManager.setGameState('STATE_MENU');
     combatManager.clearAllCombatState();
     projectileSystem.clear();
+    essenceOrbSystem.flushAndClear(null);
     chunkManager.clearAll();
     if (_activeEditorInstance) {
       _activeEditorInstance.resumeFromPlaytest();
@@ -4189,6 +4273,22 @@ window.addEventListener('keydown', (e) => {
           text: `El tiempo avanza hacia: ${nextP?.label || 'Nueva Fase'}.`,
           timer: 2.6
         });
+        return;
+      } else {
+        // [T] lejos de fogata/altar: alternar Antorcha de Explorador de Santi
+        e.preventDefault();
+        player.torchLit = !player.torchLit;
+        if (audioManager && typeof audioManager.playFireCast === 'function' && player.torchLit) {
+          audioManager.playFireCast();
+        }
+        if (uiManager && typeof uiManager.pushRewardFeed === 'function') {
+          uiManager.pushRewardFeed({
+            id: 'torch_toggle',
+            label: player.torchLit ? 'Antorcha encendida' : 'Antorcha guardada',
+            text: player.torchLit ? 'LUZ' : 'OFF',
+            accent: '#D4A349'
+          });
+        }
         return;
       }
     }
