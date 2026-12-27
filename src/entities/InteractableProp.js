@@ -85,6 +85,14 @@ export class InteractableProp extends Entity {
     this.targetInterior = config.targetInterior || '';
     this.returnToExterior = Boolean(config.returnToExterior);
     this.attachedToHouse = Boolean(config.attachedToHouse || this.doorStyle === 'house_threshold' || this.doorStyle === 'house_door');
+    this.biome = config.biome || 'cave_exit_intro';
+    this.caveId = config.caveId || '';
+    this.unlocksChapter = config.unlocksChapter || '';
+    this.isFloorProp = Boolean(
+      normalizedType === 'woven_rug' ||
+      (normalizedType === 'door_portal' && (this.doorStyle === 'exit_mat' || this.doorStyle === 'house_threshold' || this.doorStyle === 'house_door'))
+    );
+    this._chestOpenAnim = 0;
     this.heightScale = typeof config.heightScale === 'number' ? config.heightScale : 1.0;
     this._lanternLit = false;
     this.timedGroup = config.timedGroup || null;
@@ -222,6 +230,14 @@ export class InteractableProp extends Entity {
       case 'stone_lantern': return { w: 36, h: 64 };
       case 'water_fountain': return { w: 64, h: 64 };
       case 'treasure_chest': return { w: 44, h: 44 };
+      case 'dungeon_seal_altar': return { w: 64, h: 72 };
+      case 'wooden_table': return { w: 64, h: 48 };
+      case 'bookshelf': return { w: 64, h: 56 };
+      case 'cozy_bed': return { w: 56, h: 72 };
+      case 'hearth_fireplace': return { w: 72, h: 64 };
+      case 'forge_anvil_station': return { w: 72, h: 56 };
+      case 'woven_rug': return { w: 96, h: 64 };
+      case 'weapon_rack': return { w: 56, h: 56 };
       case 'door_portal': {
         const st = config?.doorStyle || 'cave_entrance';
         return st === 'cave_entrance' ? { w: 80, h: 68 } : { w: 56, h: 56 };
@@ -451,6 +467,49 @@ export class InteractableProp extends Entity {
         this.hitbox = { offsetX: 8, offsetY: 36, width: 40, height: 18 };
         break;
 
+      case 'dungeon_seal_altar':
+        this.tags.push('solid');
+        this.tags.push('interactable');
+        this.hitbox = { offsetX: 10, offsetY: 42, width: 44, height: 26 };
+        break;
+
+      case 'wooden_table':
+        this.tags.push('solid');
+        this.hitbox = { offsetX: 6, offsetY: 22, width: 52, height: 22 };
+        break;
+
+      case 'bookshelf':
+        this.tags.push('solid');
+        this.tags.push('interactable');
+        this.hitbox = { offsetX: 6, offsetY: 26, width: 52, height: 26 };
+        break;
+
+      case 'cozy_bed':
+        this.tags.push('solid');
+        this.tags.push('interactable');
+        this.hitbox = { offsetX: 6, offsetY: 28, width: 44, height: 38 };
+        break;
+
+      case 'hearth_fireplace':
+        this.tags.push('solid');
+        this.hitbox = { offsetX: 8, offsetY: 30, width: 56, height: 30 };
+        break;
+
+      case 'forge_anvil_station':
+        this.tags.push('solid');
+        this.tags.push('interactable');
+        this.hitbox = { offsetX: 8, offsetY: 24, width: 56, height: 28 };
+        break;
+
+      case 'woven_rug':
+        this.hitbox = { offsetX: 0, offsetY: 0, width: 96, height: 64 };
+        break;
+
+      case 'weapon_rack':
+        this.tags.push('solid');
+        this.hitbox = { offsetX: 8, offsetY: 26, width: 40, height: 24 };
+        break;
+
       case 'custom_env_prop':
         if (this.isSolidProp) this.tags.push('solid');
         if (this.isInteractableProp) {
@@ -482,6 +541,9 @@ export class InteractableProp extends Entity {
 
     if (this.flashTimer > 0) {
       this.flashTimer = Math.max(0, this.flashTimer - dt);
+    }
+    if (this._chestOpenAnim > 0) {
+      this._chestOpenAnim = Math.max(0, this._chestOpenAnim - dt * 1.4);
     }
 
     // Encendido automático de faroles de piedra durante fases nocturnas/ocaso/fragua/eclipse
@@ -1038,6 +1100,21 @@ export class InteractableProp extends Entity {
       );
       return;
     }
+    if (this.propType === 'dungeon_seal_altar') {
+      if (context?.vfxRenderer) {
+        context.vfxRenderer.spawnImpact('parry_spark', this.pos.x + this.width * 0.5, this.pos.y + this.height * 0.5, {
+          radius: 44,
+          duration: 0.45
+        });
+      }
+      context?.uiManager?.pushRewardFeed?.({
+        id: 'seal_unlocked',
+        label: 'Altar Desbloqueado',
+        text: 'Acércate para iniciar la prueba',
+        accent: '#34D399'
+      });
+      return;
+    }
     if (this.propType === 'world_portal') {
       this._isPortalSealed = false;
       if (!this.isActivated) {
@@ -1366,10 +1443,11 @@ export class InteractableProp extends Entity {
       const worldId = (stateManager && stateManager.get('current_world')) || this.biomeTint || 'cave_exit_intro';
       const vow = getVowForWorld(worldId);
       const prog = context?.progressionManager || null;
-      if (!this.isConsumed) {
+      const isFirst = !this.isConsumed;
+      if (isFirst) {
         this.isConsumed = true;
         this.isActivated = true;
-        const reward = this.essenceReward > 0 ? this.essenceReward : (vow?.essenceReward || 25);
+        const reward = this.essenceReward > 0 ? Math.min(this.essenceReward, 12) : 10;
         if (context && context.skillTreeManager) {
           context.skillTreeManager.addEssence(reward);
         }
@@ -1382,24 +1460,34 @@ export class InteractableProp extends Entity {
         if (context && context.audioManager && typeof context.audioManager.playRunicResonance === 'function') {
           context.audioManager.playRunicResonance();
         }
-        const lore = this.loreText || 'Los bloques antiguos se reensamblan alrededor de tu Reliquia.';
-        return `${lore} ¡Consagrado ${vow.name}: ${vow.description} (+${reward} ✦)!`;
       }
-      // Re-interactuar permite alternar al Voto consagrado en esta estatua
-      if (prog && vow) {
-        const unlockedList = Array.from(prog.unlockedVows || []);
-        if (prog.activeVowId !== vow.id) {
-          prog.setActiveVow(vow.id);
-          return `Voto activo cambiado a ${vow.name}: ${vow.description}`;
-        }
-        if (unlockedList.length > 1) {
-          const nextId = unlockedList[(unlockedList.indexOf(vow.id) + 1) % unlockedList.length];
-          prog.setActiveVow(nextId);
-          const nextVow = SENTINEL_VOWS[nextId];
-          return `Voto rotado a ${nextVow?.name || nextId}: ${nextVow?.description || ''}`;
-        }
+      if (context && typeof context.openObjectMenu === 'function' && vow) {
+        const isActive = prog?.activeVowId === vow.id;
+        context.openObjectMenu({
+          eyebrow: 'ALTAR DEL CENTINELA',
+          title: vow.name,
+          accent: '#D4A349',
+          bodyHtml: `
+            <p class="oam-desc">${this.loreText || 'Los bloques antiguos se reensamblan alrededor de tu Reliquia.'}</p>
+            <div class="oam-stat-box">
+              <span>EFECTO DEL VOTO</span>
+              <strong>${vow.description}</strong>
+            </div>
+            ${isFirst ? `<div class="oam-reward-pill">+${this.essenceReward > 0 ? Math.min(this.essenceReward, 12) : 10} ✦ Esencia</div>` : ''}
+          `,
+          actions: [
+            {
+              label: isActive ? 'VOTO ACTIVO ✓' : 'ACTIVAR ESTE VOTO',
+              primary: true,
+              onClick: () => {
+                if (prog) prog.setActiveVow(vow.id);
+              }
+            }
+          ]
+        });
+        return null;
       }
-      return `${vow.name} activo: ${vow.description}`;
+      return `${vow?.name || 'Voto'}: ${vow?.description || ''}`;
     }
 
     if (this.propType === 'rusted_greatsword') {
@@ -1494,7 +1582,7 @@ export class InteractableProp extends Entity {
       const isMobile = this._isMobileSession(context);
       if (!this.isActivated) {
         this.isActivated = true;
-        const towerEssence = this.essenceReward > 0 ? this.essenceReward : 4;
+        const towerEssence = 3;
         if (context && context.skillTreeManager) {
           context.skillTreeManager.addEssence(towerEssence);
         } else if (stateManager) {
@@ -1508,6 +1596,7 @@ export class InteractableProp extends Entity {
             36
           );
         }
+        let fullMapDone = false;
         if (stateManager && context && context.progressionManager && typeof context.progressionManager.registerLinkEvent === 'function') {
           const wId = stateManager.get('current_world');
           if (wId) {
@@ -1515,7 +1604,6 @@ export class InteractableProp extends Entity {
               x: this.pos.x + this.width * 0.5,
               y: this.pos.y + 40
             });
-            // Evaluar si ya están sincronizadas las 3 Atalayas del mundo (consultando todos los blueprints, no solo chunks montados)
             if (typeof context.progressionManager.markCartographyCompleted === 'function') {
               let totalT = 0;
               let activeT = 0;
@@ -1542,7 +1630,8 @@ export class InteractableProp extends Entity {
                 }
               }
               if (totalT >= 3 && activeT >= totalT && context.progressionManager.markCartographyCompleted(wId)) {
-                if (context.skillTreeManager) context.skillTreeManager.addEssence(25);
+                fullMapDone = true;
+                if (context.skillTreeManager) context.skillTreeManager.addEssence(15);
                 if (context.minimapRenderer && typeof context.minimapRenderer.revealAroundWorldPos === 'function') {
                   context.minimapRenderer.revealAroundWorldPos(
                     context.minimapRenderer.cols * 16,
@@ -1571,58 +1660,103 @@ export class InteractableProp extends Entity {
         if (context && context.camera) {
           context.camera.shake(0.22, 0.14);
         }
-        return formatControlPrompts(
-          `${this.label || 'Atalaya Vigía'} sincronizada (+${towerEssence} Esencia). Sector completo cartografiado: pulsa [M] o toca el Minimapa para ver el Mapa Completo.`,
-          isMobile
-        );
+        if (context && typeof context.showMilestoneShowcase === 'function') {
+          context.showMilestoneShowcase({
+            kind: 'watchtower',
+            eyebrow: fullMapDone ? 'CARTOGRAFÍA COMPLETA' : 'ATALAYA ENCENDIDA',
+            title: this.label || 'Atalaya Vigía',
+            subtitle: fullMapDone
+              ? '¡Mapa regional revelado al 100%! (+15 ✦)'
+              : 'Sector cartografiado en tu minimapa.',
+            accent: '#D4A349',
+            isMobile
+          });
+          return null;
+        }
+        return null;
       }
       if (context && typeof context.openWorldMap === 'function') {
         context.openWorldMap();
         return null;
       }
-      return formatControlPrompts('Atalaya sincronizada: abre el Mapa Regional Completo con [M] o tocando el Minimapa.', isMobile);
+      return null;
     }
 
     if (this.propType === 'campfire_clock') {
-      const nextPhase = context?.worldClock && typeof context.worldClock.advanceToNextPhase === 'function'
-        ? context.worldClock.advanceToNextPhase()
-        : null;
-      const pl = player || context?.player;
-      if (pl && typeof pl.heal === 'function') {
-        pl.heal(1);
-      } else if (pl && pl.health < pl.max_health) {
-        pl.health = Math.min(pl.max_health, pl.health + 1);
-      }
-      if (context?.audioManager && typeof context.audioManager.playHeal === 'function') {
-        context.audioManager.playHeal();
-      }
-      if (context?.vfxRenderer) {
-        context.vfxRenderer.spawnImpact('fire_burst', this.pos.x + 24, this.pos.y + 20, { radius: 28, duration: 0.36 });
-      }
       const worldId = (stateManager && stateManager.get('current_world')) || 'cave_exit_intro';
-      const phaseLabel = nextPhase?.label || nextPhase?.name || 'Nueva Fase';
-      if (context?.journalSystem && typeof context.journalSystem.addChronicle === 'function') {
-        context.journalSystem.addChronicle(
-          `campfire_${worldId}`,
-          `Descanso en ${this.label || 'Fogata de Campamento'}`,
-          `El cielo cambió a ${phaseLabel}. El calor de la fogata templó mis heridas y despejó el rumbo.`,
-          worldId
-        );
-      }
-      if (context?.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
-        context.uiManager.pushRewardFeed({
-          id: 'campfire_rest',
-          label: `Descanso · ${phaseLabel}`,
-          text: '+1 Vida',
-          accent: '#34D399'
+      const curPhase = context?.worldClock?.getPhaseInfo?.()?.label || 'Amanecer';
+      const pl = player || context?.player;
+      if (context && typeof context.openObjectMenu === 'function') {
+        context.openObjectMenu({
+          eyebrow: 'HOGUERA DE CAMPAMENTO',
+          title: this.label || 'Fogata del Sendero',
+          accent: '#FB923C',
+          bodyHtml: `
+            <p class="oam-desc">El fuego crepita en calma. Elige cómo preparar tu próxima etapa.</p>
+            <div class="oam-stat-box">
+              <span>FASE ACTUAL DEL CIELO</span>
+              <strong>${curPhase}</strong>
+            </div>
+          `,
+          actions: [
+            {
+              label: 'DESCANSAR (+VIDA Y ENERGÍA)',
+              primary: true,
+              onClick: () => {
+                if (pl) {
+                  if (typeof pl.heal === 'function') pl.heal(1);
+                  else pl.health = Math.min(pl.max_health, pl.health + 1);
+                  pl.energy = pl.max_energy || 100;
+                }
+                if (context?.audioManager?.playHeal) context.audioManager.playHeal();
+                if (context?.vfxRenderer) context.vfxRenderer.spawnImpact('fire_burst', this.pos.x + 24, this.pos.y + 20, { radius: 28, duration: 0.36 });
+                context?.uiManager?.pushRewardFeed?.({ id: 'campfire_rest', label: 'Descanso junto al fuego', text: '+1 Vida', accent: '#34D399' });
+              }
+            },
+            {
+              label: 'AVANZAR TIEMPO DEL DÍA',
+              onClick: () => {
+                const nextPhase = context?.worldClock?.advanceToNextPhase?.();
+                const phaseLabel = nextPhase?.label || nextPhase?.name || 'Nueva Fase';
+                if (context?.audioManager?.playHeal) context.audioManager.playHeal();
+                context?.journalSystem?.addChronicle?.(
+                  `campfire_${worldId}`,
+                  `Vigilia en ${this.label || 'Campamento'}`,
+                  `El cielo cambió a ${phaseLabel}. El calor de las brasas templó el rumbo antes de partir.`,
+                  worldId
+                );
+                context?.uiManager?.pushRewardFeed?.({ id: 'clock_advance', label: 'Reloj del Mundo', text: phaseLabel, accent: '#FB923C' });
+              }
+            },
+            {
+              label: 'ABRIR DIARIO DE CAMPO',
+              onClick: () => {
+                if (typeof context.openFullscreenJournal === 'function') {
+                  setTimeout(() => context.openFullscreenJournal(), 60);
+                }
+              }
+            }
+          ]
         });
         return null;
       }
-      return `Descansaste junto a la fogata (+1 ♥). El ciclo avanza a: ${phaseLabel}.`;
+      return null;
     }
 
     if (this.propType === 'signpost') {
-      return this.directionsText || this.loreText || 'Sigue la calzada principal empedrada hacia el siguiente santuario o explora los senderos secundarios.';
+      if (context && typeof context.openObjectMenu === 'function') {
+        context.openObjectMenu({
+          eyebrow: 'SEÑAL DEL CAMINO',
+          title: this.label || 'Poste de Rutas',
+          accent: '#D4A349',
+          bodyHtml: `<p class="oam-desc">${this.directionsText || this.loreText || 'Sigue la calzada principal hacia el siguiente santuario.'}</p>`,
+          actions: [
+            { label: 'ENTENDIDO', primary: true, onClick: () => {} }
+          ]
+        });
+        return null;
+      }
+      return null;
     }
 
     if (this.propType === 'treasure_chest') {
@@ -1631,26 +1765,48 @@ export class InteractableProp extends Entity {
       }
       this.isConsumed = true;
       this.isActivated = true;
-      const reward = this.essenceReward > 0 ? this.essenceReward : 35;
+      this._chestOpenAnim = 1.0;
+      const isMobile = this._isMobileSession(context);
+      const reward = this.essenceReward > 0 ? Math.min(this.essenceReward, 30) : 20;
       if (context?.skillTreeManager) {
         context.skillTreeManager.addEssence(reward);
       }
-      if (context?.audioManager && typeof context.audioManager.playHeal === 'function') {
+      let extraItemLabel = '';
+      if (context?.equipmentManager) {
+        if (this.grantsWeapon) {
+          context.equipmentManager.unlockWeapon(this.grantsWeapon);
+          context.equipmentManager.equipWeapon(this.grantsWeapon);
+          const wp = context.equipmentManager.getWeapon();
+          extraItemLabel = wp?.name || this.grantsWeapon;
+          if (player && wp?.enchantmentColor) player.activeSwordTint = wp.enchantmentColor;
+        } else if (this.grantsShield) {
+          context.equipmentManager.unlockShield(this.grantsShield);
+          context.equipmentManager.equipShield(this.grantsShield);
+          extraItemLabel = context.equipmentManager.getShield()?.name || this.grantsShield;
+        }
+      }
+      if (context?.audioManager && typeof context.audioManager.playZeldaItemFanfare === 'function') {
+        context.audioManager.playZeldaItemFanfare('chest');
+      } else if (context?.audioManager && typeof context.audioManager.playHeal === 'function') {
         context.audioManager.playHeal();
       }
       if (context?.vfxRenderer) {
-        context.vfxRenderer.spawnImpact('parry_spark', this.pos.x + 22, this.pos.y + 18, { radius: 28, duration: 0.34 });
+        context.vfxRenderer.spawnImpact('parry_spark', this.pos.x + 22, this.pos.y + 18, { radius: 34, duration: 0.42 });
       }
-      if (context?.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
-        context.uiManager.pushRewardFeed({
-          id: 'essence_gain',
-          label: this.label || 'Cofre hallado',
-          amount: reward,
-          accent: '#C8A25A'
+      if (context && typeof context.showMilestoneShowcase === 'function') {
+        context.showMilestoneShowcase({
+          kind: 'treasure_chest',
+          eyebrow: 'COFRE ABIERTO',
+          title: this.label || 'Tesoro Hallado',
+          subtitle: extraItemLabel
+            ? `${extraItemLabel} · +${reward} ✦ Esencia`
+            : `+${reward} ✦ Esencia Ancestral`,
+          accent: '#D4A349',
+          isMobile
         });
         return null;
       }
-      return `Has abierto ${this.label || 'un cofre antiguo'} (+${reward} Esencia).`;
+      return null;
     }
 
     if (this.propType === 'door_portal') {
@@ -1691,13 +1847,13 @@ export class InteractableProp extends Entity {
       return `Sello Solar dormido: espera a la fase "${this.requiredPhase || 'Noche'}" en una Fogata o golpéalo con ${this.requiredElement || 'tu Reliquia'}.`;
     }
 
-    if (this.propType === 'ancient_mural') {
+    if (this.propType === 'ancient_mural' || this.propType === 'bookshelf') {
       const worldId = (stateManager && stateManager.get('current_world')) || 'cave_exit_intro';
       const isNew = !this.isActivated;
       this.isActivated = true;
       this.isConsumed = true;
-      if (isNew && context?.skillTreeManager && this.essenceReward > 0) {
-        context.skillTreeManager.addEssence(this.essenceReward);
+      if (this.unlocksChapter && context?.journalSystem && typeof context.journalSystem.unlockParallelChapter === 'function') {
+        context.journalSystem.unlockParallelChapter(this.unlocksChapter, true);
       }
       if (context?.journalSystem && typeof context.journalSystem.unlockSketch === 'function') {
         context.journalSystem.unlockSketch(
@@ -1708,21 +1864,114 @@ export class InteractableProp extends Entity {
           worldId
         );
       }
-      if (context?.audioManager && typeof context.audioManager.playPageTurn === 'function') {
-        context.audioManager.playPageTurn();
-      }
-      if (context?.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
-        context.uiManager.pushRewardFeed({
-          id: `mural_${this.propId}`,
-          label: isNew ? 'Boceto copiado [O]' : 'Boceto en Diario [O]',
-          text: this.label || 'Mural Antiguo',
-          accent: '#C69C53'
+      if (context && typeof context.openFullscreenJournal === 'function') {
+        context.openFullscreenJournal({
+          targetId: this.label || this.loreTitle || null,
+          startAtEnd: isNew
         });
         return null;
       }
-      return isNew
-        ? `Has copiado "${this.label || this.loreTitle || 'Mural Antiguo'}" en tu Diario [O].`
-        : `${this.loreText || 'El boceto de este mural ya reposa en tu Diario [O].'}`;
+      return null;
+    }
+
+    if (this.propType === 'cozy_bed') {
+      const pl = player || context?.player;
+      if (pl) {
+        pl.health = pl.max_health;
+        pl.energy = pl.max_energy || 100;
+      }
+      if (context?.audioManager?.playHeal) context.audioManager.playHeal();
+      context?.uiManager?.pushRewardFeed?.({
+        id: 'bed_rest',
+        label: 'Sueño reparador',
+        text: 'Vitalidad completa',
+        accent: '#34D399'
+      });
+      return null;
+    }
+
+    if (this.propType === 'forge_anvil_station') {
+      if (context && typeof context.openArtisanShop === 'function') {
+        context.openArtisanShop({
+          role: 'blacksmith',
+          name: 'Yunque del Taller',
+          shopTitle: 'YUNQUE INTERIOR · TEMPLE',
+          shopSubtitle: 'Refuerza tu acero y guardia con Esencia Ancestral.'
+        });
+      }
+      return null;
+    }
+
+    if (this.propType === 'dungeon_seal_altar') {
+      const worldId = (stateManager && stateManager.get('current_world')) || '';
+      if (this.isConsumed) {
+        if (context?.uiManager?.pushRewardFeed) {
+          context.uiManager.pushRewardFeed({ id: 'seal_done', label: 'Sello purificado', text: 'Recompensa obtenida', accent: '#34D399' });
+        }
+        return null;
+      }
+      if (this.sealedBy.length > 0 && context?.progressionManager && !context.progressionManager.areRequirementsMet(worldId, this.sealedBy)) {
+        if (context?.audioManager?.playHitImpact) context.audioManager.playHitImpact('shield_bounce');
+        context?.uiManager?.pushRewardFeed?.({
+          id: 'seal_locked',
+          label: 'Sello custodiado',
+          text: 'Derrota al Guardián de la cueva',
+          accent: '#FB923C'
+        });
+        return null;
+      }
+      if (context && typeof context.startCaveMinigame === 'function') {
+        context.startCaveMinigame(this.caveId || worldId, (success) => {
+          if (!success) return;
+          this.isConsumed = true;
+          this.isActivated = true;
+          const rewardEss = this.essenceReward > 0 ? this.essenceReward : 35;
+          if (context?.skillTreeManager) {
+            context.skillTreeManager.addEssence(rewardEss);
+            if (typeof context.skillTreeManager.addMasterySeals === 'function') {
+              context.skillTreeManager.addMasterySeals(1);
+            }
+          }
+          if (this.unlocksChapter && context?.journalSystem?.unlockParallelChapter) {
+            context.journalSystem.unlockParallelChapter(this.unlocksChapter, true);
+          }
+          let eqName = '';
+          if (context?.equipmentManager) {
+            if (this.grantsWeapon) {
+              context.equipmentManager.unlockWeapon(this.grantsWeapon);
+              context.equipmentManager.equipWeapon(this.grantsWeapon);
+              eqName = context.equipmentManager.getWeapon()?.name || '';
+              if (player && context.equipmentManager.getWeapon()?.enchantmentColor) {
+                player.activeSwordTint = context.equipmentManager.getWeapon().enchantmentColor;
+              }
+            } else if (this.grantsShield) {
+              context.equipmentManager.unlockShield(this.grantsShield);
+              context.equipmentManager.equipShield(this.grantsShield);
+              eqName = context.equipmentManager.getShield()?.name || '';
+            }
+          }
+          if (context?.progressionManager && worldId) {
+            context.progressionManager.registerLinkEvent(worldId, this.propId, context, {
+              x: this.pos.x + this.width * 0.5,
+              y: this.pos.y + 32
+            });
+          }
+          if (typeof context.showMilestoneShowcase === 'function') {
+            context.showMilestoneShowcase({
+              kind: 'relic',
+              eyebrow: 'MAZMORRA COMPLETADA',
+              title: this.label || 'Reliquia de Cámara',
+              subtitle: eqName
+                ? `${eqName} · +1 Sello de Maestría · +${rewardEss} ✦`
+                : `+1 Sello de Maestría · +${rewardEss} ✦ Esencia`,
+              accent: this.runeColor || '#D4A349',
+              isMobile: this._isMobileSession(context)
+            });
+          }
+        });
+        return null;
+      }
+      return null;
     }
 
     if (this.propType === 'root_totem') {
@@ -2306,7 +2555,16 @@ export class InteractableProp extends Entity {
     } else if (this.propType === 'treasure_chest') {
       const open = Boolean(this.isConsumed || this.isActivated);
       const spr = CelSpriteAtlas.getTreasureChestSprite(open);
-      if (spr) ctx.drawImage(spr, x, y);
+      if (spr) {
+        if (this._chestOpenAnim > 0) {
+          const bounce = Math.round(Math.sin(this._chestOpenAnim * Math.PI) * 5);
+          ctx.drawImage(spr, x, y - bounce);
+          ctx.fillStyle = `rgba(250, 204, 21, ${this._chestOpenAnim * 0.45})`;
+          ctx.fillRect(x + 8, y - 6, 28, 18);
+        } else {
+          ctx.drawImage(spr, x, y);
+        }
+      }
       if (!open) {
         const clk = CelSpriteAtlas.renderClockSec + this.animClock;
         if (Math.sin(clk * 4) > 0.7) {
@@ -2314,6 +2572,37 @@ export class InteractableProp extends Entity {
           ctx.fillRect(x + 21, y + 10, 2, 5);
           ctx.fillRect(x + 19, y + 12, 6, 2);
         }
+      }
+    } else if (
+      this.propType === 'wooden_table' ||
+      this.propType === 'bookshelf' ||
+      this.propType === 'cozy_bed' ||
+      this.propType === 'hearth_fireplace' ||
+      this.propType === 'forge_anvil_station' ||
+      this.propType === 'woven_rug' ||
+      this.propType === 'weapon_rack'
+    ) {
+      const spr = CelSpriteAtlas.getInteriorFurnitureSprite(this.propType, this.biome || 'interior_wood');
+      if (spr) ctx.drawImage(spr, x, y);
+      if (this.propType === 'hearth_fireplace') {
+        const clk = CelSpriteAtlas.renderClockSec + this.animClock;
+        const fl = Math.round(Math.sin(clk * 8) * 1.5);
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.22)';
+        ctx.fillRect(x + 16, y + 28, 40, 26);
+        ctx.fillStyle = '#FDE047';
+        ctx.fillRect(x + 33 + fl, y + 38, 6, 7);
+      }
+    } else if (this.propType === 'dungeon_seal_altar') {
+      const altarSpr = CelSpriteAtlas.getSanctuaryAltarSprite(64, 72);
+      if (altarSpr) ctx.drawImage(altarSpr, x, y, 64, 72);
+      const col = this.runeColor || '#D4A349';
+      const clk = CelSpriteAtlas.renderClockSec + this.animClock;
+      const bob = Math.round(Math.sin(clk * 2.6) * 3);
+      if (!this.isConsumed) {
+        ctx.fillStyle = col;
+        ctx.fillRect(x + 25, y + 10 + bob, 14, 14);
+        ctx.fillStyle = '#FEF08A';
+        ctx.fillRect(x + 29, y + 14 + bob, 6, 6);
       }
     } else if (this.propType === 'door_portal') {
       const st = this.doorStyle || 'cave_entrance';
@@ -2541,25 +2830,28 @@ export class InteractableProp extends Entity {
   _drawPromptBadge(ctx, cx, topY) {
     const isTouch = CelSpriteAtlas.isTouchMode;
     const prefix = isTouch ? 'USAR ·' : '[E]';
-    let action = 'EXAMINAR';
+    let action = isTouch ? 'VER' : 'EXAMINAR';
     if (this.propType === 'relic_pedestal') action = 'NÚCLEO';
-    else if (this.propType === 'starter_sword') action = 'EMPUÑAR ESPADA';
+    else if (this.propType === 'starter_sword') action = isTouch ? 'ESPADA' : 'EMPUÑAR ESPADA';
     else if (this.propType === 'sanctuary_altar') action = 'ALTAR';
     else if (this.propType === 'horde_totem') action = 'HORDAS';
-    else if (this.propType === 'broken_statue') action = 'ESTATUA';
-    else if (this.propType === 'rusted_greatsword') action = 'ESPADÓN';
+    else if (this.propType === 'broken_statue') action = 'VOTO';
+    else if (this.propType === 'rusted_greatsword') action = 'DUELO';
     else if (this.propType === 'runic_obelisk') action = 'OBELISCO';
     else if (this.propType === 'watchtower') action = this.isActivated ? 'MAPA' : 'ATALAYA';
-    else if (this.propType === 'weapon_shrine') action = 'RELICARIO';
+    else if (this.propType === 'weapon_shrine') action = 'TEMPLE';
     else if (this.propType === 'runic_gate') action = 'SELLADO';
     else if (this.propType === 'root_totem') action = 'TÓTEM';
     else if (this.propType === 'kinetic_pillar') action = 'PILAR';
     else if (this.propType === 'ether_pylon') action = 'PILÓN';
-    else if (this.propType === 'campfire_clock') action = 'DESCANSAR';
+    else if (this.propType === 'campfire_clock') action = isTouch ? 'FOGATA' : 'HOGUERA';
     else if (this.propType === 'solar_seal') action = this.isActivated ? 'SELLADO' : 'SELLO';
-    else if (this.propType === 'ancient_mural') action = 'COPIAR BOCETO';
-    else if (this.propType === 'signpost') action = 'LEER LETRERO';
-    else if (this.propType === 'treasure_chest') action = this.isConsumed ? 'ABIERTO' : 'ABRIR COFRE';
+    else if (this.propType === 'ancient_mural' || this.propType === 'bookshelf') action = isTouch ? 'DIARIO' : 'LEER DIARIO';
+    else if (this.propType === 'signpost') action = isTouch ? 'LEER' : 'LEER LETRERO';
+    else if (this.propType === 'cozy_bed') action = 'DORMIR';
+    else if (this.propType === 'forge_anvil_station') action = 'FORJAR';
+    else if (this.propType === 'dungeon_seal_altar') action = this.isConsumed ? 'SELLADO' : 'PRUEBA';
+    else if (this.propType === 'treasure_chest') action = this.isConsumed ? 'ABIERTO' : (isTouch ? 'COFRE' : 'ABRIR COFRE');
     else if (this.propType === 'door_portal') action = this.returnToExterior ? 'SALIR' : 'ENTRAR';
     else if (this.propType === 'world_portal') action = this._isPortalSealed ? 'SELLADO' : this.worldLabel.toUpperCase();
     const label = `${prefix} ${action}`;

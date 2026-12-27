@@ -4,6 +4,7 @@ import { WORLDS_LIST } from '../data/worlds.js';
 import { formatControlPrompts } from '../utils/textFormatter.js';
 import { CelSpriteAtlas } from '../render/CelSpriteAtlas.js';
 import { AbilityPreviewCanvas } from './AbilityPreviewCanvas.js';
+import { formatJournalWorldName } from '../systems/JournalSystem.js';
 
 const WEAPON_ICON_MAP = {
   training_sword: '/assets/icons/icon_sword.png',
@@ -1058,7 +1059,11 @@ export class UIManager {
         this.touchInteractBtn.classList.toggle('is-idle', !interactAvail);
       }
       if (this.touchInteractLabel) {
-        this.touchInteractLabel.textContent = interactAvail ? interactVerb.slice(0, 8) : 'USAR';
+        const shortVerb = interactVerb === 'EXAMINAR' ? 'VER'
+          : interactVerb === 'DESCANSAR' ? 'FOGATA'
+            : interactVerb === 'OBELISCO' ? 'OBELIS'
+              : interactVerb.slice(0, 6);
+        this.touchInteractLabel.textContent = interactAvail ? shortVerb : 'USAR';
       }
     }
 
@@ -1731,7 +1736,8 @@ export class UIManager {
     const toast = document.getElementById('hud-journal-toast');
     const textEl = document.getElementById('hud-journal-toast-text');
     if (!toast || !textEl) return;
-    textEl.textContent = `${title || 'Diario actualizado'} [O]`;
+    const isMobile = this._isMobileActive();
+    textEl.textContent = isMobile ? `${title || 'Diario actualizado'}` : `${title || 'Diario actualizado'} [O]`;
     toast.classList.remove('hidden');
     if (this._journalToastTimer) clearTimeout(this._journalToastTimer);
     this._journalToastTimer = setTimeout(() => {
@@ -1823,20 +1829,20 @@ export class UIManager {
     if (activeSubTab === 'chronicle') {
       sectionTitle = 'CRÓNICA DEL PORTADOR';
       items = (journalSystem?.chronicle || []).map((c) => ({
-        meta: c.worldId || 'TRAVESÍA',
+        meta: formatJournalWorldName(c.worldId),
         title: c.title,
         text: c.text,
-        note: 'Apunte escrito a lápiz junto al camino.',
-        img: c.worldId === 'marsh_of_spores' ? JOURNAL_SKETCH_MAP.root_spiral
+        note: c.note || 'Apunte escrito a lápiz junto al camino.',
+        img: JOURNAL_SKETCH_MAP[c.sketchKind] || (c.worldId === 'marsh_of_spores' ? JOURNAL_SKETCH_MAP.root_spiral
           : c.worldId === 'ash_caldera' ? JOURNAL_SKETCH_MAP.forge_crown
             : c.worldId === 'astral_citadel' ? JOURNAL_SKETCH_MAP.sun_seal
-              : JOURNAL_SKETCH_MAP.relic_arch,
-        caption: `Estudio de campo · ${c.worldId || 'Reliquia'}`
+              : JOURNAL_SKETCH_MAP.relic_arch),
+        caption: `Estudio de campo · ${formatJournalWorldName(c.worldId)}`
       }));
     } else if (activeSubTab === 'sketches') {
       sectionTitle = 'BOCETOS A LÁPIZ';
       items = (journalSystem?.sketches || []).map((s) => ({
-        meta: `MURAL · ${s.worldId || 'CAMPO'}`,
+        meta: `MURAL · ${formatJournalWorldName(s.worldId)}`,
         title: s.title,
         text: s.hint,
         note: 'Copiado fielmente del relieve en piedra.',
@@ -1897,6 +1903,11 @@ export class UIManager {
       : '';
 
     this.codexContainer.innerHTML = `
+      <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;margin-bottom:6px;">
+        <button type="button" id="btn-open-fullscreen-journal" class="cel-action-btn primary">
+          ABRIR DIARIO EN PANTALLA COMPLETA
+        </button>
+      </div>
       <div class="drake-journal-book" role="region" aria-label="Diario de Campo de Santi">
         <section class="drake-journal-page is-left">
           <div class="drake-journal-date">${sectionTitle} · ${String(active.meta).toUpperCase()}</div>
@@ -1921,6 +1932,14 @@ export class UIManager {
         this.renderJournalTab(journalSystem, worldClock, activeSubTab);
       });
     });
+
+    const openFsBtn = this.codexContainer.querySelector('#btn-open-fullscreen-journal');
+    if (openFsBtn) {
+      openFsBtn.addEventListener('click', () => {
+        const hook = this._lastCodexDeps?.stateManager?.get('open_fullscreen_journal_hook');
+        if (typeof hook === 'function') hook({});
+      });
+    }
   }
 
   /**

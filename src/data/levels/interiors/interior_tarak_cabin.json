@@ -8,31 +8,34 @@
   "biome": "interior_wood",
   "layoutPreset": "interior_room",
   "weather": "none",
-  "cols": 20,
-  "rows": 14,
+  "cols": 22,
+  "rows": 16,
   "tileSize": 32,
   "startDormant": false,
   "enableStealth": false,
   "isInterior": true,
-  "ambientColor": "rgba(38, 28, 20, 0.22)",
-  "initialObjective": "Explora la cabaña de Tarak o sal por la alfombra hacia la Aldea del Alba",
-  "playerSpawn": { "x": 304, "y": 304 },
-  "spawnPoints": [{ "id": "default", "label": "Entrada", "x": 304, "y": 304 }],
-  "arenaCenter": { "x": 320, "y": 224 },
+  "ambientColor": "rgba(38, 28, 20, 0.14)",
+  "initialObjective": "Explora la cabaña de Tarak o descansa junto al hogar",
+  "playerSpawn": { "x": 336, "y": 388 },
+  "spawnPoints": [{ "id": "default", "label": "Entrada", "x": 336, "y": 388 }],
+  "arenaCenter": { "x": 352, "y": 256 },
   "perimeterConfig": { "enabled": false },
   "corridorZones": [],
   "solidColliders": [],
   "stealthZones": [],
   "lights": [
-    { "x": 320, "y": 192, "radius": 220, "color": "#E6D3A3", "intensity": 0.72, "flickerSpeed": 1.6 },
-    { "x": 160, "y": 160, "radius": 140, "color": "#E06D3B", "intensity": 0.65, "flickerSpeed": 2.4 }
+    { "x": 160, "y": 144, "radius": 210, "color": "#FB923C", "intensity": 0.78, "flickerSpeed": 2.3 },
+    { "x": 352, "y": 240, "radius": 240, "color": "#FDE68A", "intensity": 0.68, "flickerSpeed": 1.4 }
   ],
   "props": [
-    { "id": "tarak_exit", "propType": "door_portal", "doorStyle": "exit_mat", "x": 292, "y": 344, "returnToExterior": true, "label": "Salida" },
-    { "id": "tarak_mural", "propType": "ancient_mural", "x": 160, "y": 128, "label": "Mapa de la Reliquia", "sketchKind": "relic_arch", "loreText": "Notas de Tarak sobre el Brazalete del Vínculo y las cuatro cámaras subterráneas ocultas en cada bioma.", "essenceReward": 0, "runeColor": "#C8A25A" },
-    { "id": "tarak_chest", "propType": "treasure_chest", "x": 420, "y": 144, "label": "Cofre de Tarak", "essenceReward": 35 },
-    { "id": "tarak_lantern_l", "propType": "stone_lantern", "x": 112, "y": 256, "label": "Farol" },
-    { "id": "tarak_lantern_r", "propType": "stone_lantern", "x": 492, "y": 256, "label": "Farol" }
+    { "id": "tarak_exit", "propType": "door_portal", "doorStyle": "exit_mat", "x": 324, "y": 418, "returnToExterior": true, "label": "Salida" },
+    { "id": "tarak_rug", "propType": "woven_rug", "x": 304, "y": 224 },
+    { "id": "tarak_hearth", "propType": "hearth_fireplace", "x": 116, "y": 96, "label": "Hogar de Tarak" },
+    { "id": "tarak_bed", "propType": "cozy_bed", "x": 544, "y": 112, "label": "Cama de Tarak" },
+    { "id": "tarak_bookshelf", "propType": "bookshelf", "x": 228, "y": 98, "label": "Estantería de Caelus", "sketchKind": "relic_arch", "unlocksChapter": "parallel_ch1_threshold", "loreText": "Entre los manuscritos antiguos de Tarak reposan mapas de las cuatro grutas ocultas bajo cada región." },
+    { "id": "tarak_table", "propType": "wooden_table", "x": 320, "y": 216 },
+    { "id": "tarak_chest", "propType": "treasure_chest", "x": 548, "y": 330, "label": "Cofre de Tarak", "essenceReward": 22 },
+    { "id": "tarak_mural", "propType": "ancient_mural", "x": 438, "y": 102, "label": "Mapa de la Reliquia", "sketchKind": "relic_arch", "loreText": "Notas de Tarak sobre el Brazalete del Vínculo y las cuatro cámaras subterráneas ocultas en cada bioma.", "essenceReward": 0, "runeColor": "#C8A25A" }
   ],
   "entities": [
     {
@@ -41,10 +44,10 @@
       "role": "sage",
       "variant": "tarak",
       "name": "Notas de Tarak",
-      "x": 304,
-      "y": 168,
+      "x": 336,
+      "y": 146,
       "dialogues": {
-        "default": "Cada región oculta una gruta subterránea fuera de la calzada principal. Usa tu Diario [O] para repasar los bocetos y [G] si pierdes el rumbo."
+        "default": "Cada región oculta una mazmorra subterránea. Explora sus alas y reclama el sello de su cámara final."
       }
     }
   ],

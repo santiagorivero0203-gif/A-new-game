@@ -517,6 +517,8 @@ export class Tilemap {
       this._generateAstralCitadelLayout();
     } else if (this.layoutPreset === 'interior_room') {
       this._generateInteriorRoomLayout();
+    } else if (this.layoutPreset === 'cave_dungeon') {
+      this._generateCaveDungeonLayout();
     } else if (this.layoutPreset === 'cave_grotto') {
       this._generateCaveGrottoLayout();
     } else {
@@ -525,19 +527,78 @@ export class Tilemap {
   }
 
   /**
-   * Genera una sala interior cerrada (cabaña, taller o botica) con muros perimetrales
-   * y alfombra central (`tile=5`) que guía la vista desde la puerta hasta el fondo.
+   * Genera una sala interior cerrada (cabaña, taller o botica) con muros perimetrales,
+   * suelo entablado o enlajado, pasillo central y vano de salida al sur.
    * @private
    */
   _generateInteriorRoomLayout() {
     this._fillRect(0, 0, this.cols - 1, this.rows - 1, 2);
-    this._fillRect(2, 2, this.cols - 3, this.rows - 3, 0);
-    // Camino de madera clara desde la puerta al centro
+    this._fillRect(2, 3, this.cols - 3, this.rows - 3, 0);
     const midX = Math.floor(this.cols / 2);
-    this._fillRect(midX - 1, 4, midX + 1, this.rows - 3, 1);
-    // Alfombra o solado central decorativo
-    this._fillRect(4, 4, this.cols - 5, this.rows - 6, 5);
-    this._fillRect(midX - 2, this.rows - 5, midX + 2, this.rows - 3, 5);
+    // Camino central limpio desde la puerta sur hacia el centro de la estancia
+    this._fillRect(midX - 1, 4, midX + 1, this.rows - 2, 1);
+    // Vano de salida en el muro sur (cols midX-1 .. midX+1, row rows-2)
+    this._fillRect(midX - 1, this.rows - 2, midX + 1, this.rows - 2, 1);
+    // Solado central para zona de estar / taller
+    this._fillRect(4, 5, this.cols - 5, this.rows - 5, 5);
+    this._fillRect(midX - 1, this.rows - 5, midX + 1, this.rows - 2, 1);
+  }
+
+  /**
+   * Genera una mazmorra subterránea multi-sala estilo Zelda (`cave_dungeon`, 44x40):
+   * - Vestíbulo de Entrada Sur (`cols 17..26, rows 31..37`)
+   * - Ala Oeste de Acertijos (`cols 4..14, rows 18..31`) conectada por puente occidental
+   * - Ala Este del Tesoro (`cols 29..39, rows 18..31`) conectada por puente oriental
+   * - Cámara Central de Encrucijada (`cols 16..27, rows 17..27`)
+   * - Sagrario Norte del Mini-Jefe y Relicario (`cols 13..30, rows 4..13`, puente norte)
+   * @private
+   */
+  _generateCaveDungeonLayout() {
+    this._fillRect(0, 0, this.cols - 1, this.rows - 1, 2);
+    const midX = Math.floor(this.cols / 2);
+
+    // 1. Vestíbulo Sur de Entrada (cols 16..27, rows 30..37)
+    this._fillRect(16, 30, 27, 37, 0);
+    this._fillRect(midX - 2, 31, midX + 2, 36, 1);
+    this._fillRect(midX - 2, 34, midX + 2, 36, 5);
+
+    // 2. Cámara Central de Encrucijada (cols 16..27, rows 17..27)
+    this._fillRect(16, 17, 27, 27, 0);
+    this._fillRect(19, 19, 24, 25, 5);
+    // Corredor Sur -> Centro (cols 20..23, rows 27..30)
+    this._fillRect(20, 27, 23, 30, 1);
+
+    // 3. Foso subterráneo de agua/magma/éter separando las alas laterales y el sagrario norte
+    this._fillRect(14, 18, 15, 27, 3);
+    this._fillRect(28, 18, 29, 27, 3);
+    this._fillRect(14, 13, 29, 16, 3);
+
+    // 4. Ala Oeste (Cámara de Mecanismos, cols 4..13, rows 16..31)
+    this._fillRect(4, 16, 13, 31, 0);
+    this._fillRect(6, 19, 11, 28, 1);
+    this._fillRect(7, 21, 10, 26, 5);
+    // Puente Oeste sobre el foso (rows 21..23, cols 13..16)
+    this._fillRect(13, 21, 16, 23, 4);
+
+    // 5. Ala Este (Cámara del Tesoro, cols 30..39, rows 16..31)
+    this._fillRect(30, 16, 39, 31, 0);
+    this._fillRect(32, 19, 37, 28, 1);
+    this._fillRect(33, 21, 36, 26, 5);
+    // Puente Este sobre el foso (rows 21..23, cols 27..30)
+    this._fillRect(27, 21, 30, 23, 4);
+
+    // 6. Gran Puente Norte hacia el Sagrario del Mini-Jefe (cols 20..23, rows 12..17)
+    this._fillRect(20, 12, 23, 17, 4);
+
+    // 7. Sagrario Norte del Mini-Jefe y Relicario Final (cols 12..31, rows 3..12)
+    this._fillRect(12, 4, 31, 12, 0);
+    this._fillRect(15, 5, 28, 11, 5);
+    // Escalinata elevada hacia el Altar del Relicario (cols 20..23, rows 4..6)
+    this._fillRect(19, 3, 24, 5, 5);
+    this._fillRect(20, 6, 23, 6, 6);
+    // Pozas laterales ornamentales en el sagrario (no bloquean el combate)
+    this._fillRect(12, 4, 13, 6, 3);
+    this._fillRect(30, 4, 31, 6, 3);
   }
 
   /**
@@ -1292,17 +1353,30 @@ export class Tilemap {
     // Pasada 2: Autotiling de bordes en el rango del chunk
     this._renderDualGridPass(ctx, pal, startCol, endCol, startRow, endRow, originX, originY);
 
-    // Pasada 3: Acantilados de Gabinete (incluyendo fila superior inmediata por voladizo de pared)
-    this._renderCabinetCliffs(
-      ctx,
-      pal,
-      startCol,
-      endCol,
-      Math.max(0, startRow - 1),
-      Math.min(this.rows - 1, endRow),
-      originX,
-      originY
-    );
+    // Pasada 3: Acantilados de Gabinete (o muros domésticos en interiores de casas)
+    if (this.layoutPreset === 'interior_room') {
+      this._renderInteriorArchitecture(
+        ctx,
+        pal,
+        startCol,
+        endCol,
+        Math.max(0, startRow - 1),
+        Math.min(this.rows - 1, endRow),
+        originX,
+        originY
+      );
+    } else {
+      this._renderCabinetCliffs(
+        ctx,
+        pal,
+        startCol,
+        endCol,
+        Math.max(0, startRow - 1),
+        Math.min(this.rows - 1, endRow),
+        originX,
+        originY
+      );
+    }
 
     // Pasada 4: Arquitectura 2.5D real de terrazas elevadas (muros de contención, biseles y sombras direccionales top-left 35°)
     if (this.elevationGrid) {
@@ -1675,6 +1749,96 @@ export class Tilemap {
   }
 
   /**
+   * Dibuja paredes interiores reales de casa/taller (`layoutPreset === 'interior_room'`):
+   * muro norte enyesado con zócalo de madera, pilastras, ventanas con haz de luz en el piso
+   * y marco de puerta de madera en la salida sur.
+   * @private
+   */
+  _renderInteriorArchitecture(
+    ctx,
+    pal,
+    startCol = 0,
+    endCol = this.cols,
+    startRow = 0,
+    endRow = this.rows - 1,
+    originX = 0,
+    originY = 0
+  ) {
+    const ts = this.tileSize;
+    const isForge = this.biomeKey === 'interior_forge';
+    const wallPlaster = isForge ? '#3B3432' : '#C9B596';
+    const wallShade = isForge ? '#2A2422' : '#A68E6D';
+    const wainscot = isForge ? '#4E392E' : '#6B4423';
+    const timber = isForge ? '#2D211B' : '#4A2F1C';
+    const winGlass = isForge ? '#FB923C' : '#FDE68A';
+    const maxY = Math.min(this.rows - 1, endRow);
+    const midCol = Math.floor(this.cols / 2);
+
+    for (let y = startRow; y < maxY; y++) {
+      for (let x = startCol; x < endCol; x++) {
+        // Muro norte interior (fila 2 donde fila 3 es suelo transitable)
+        if (this.grid[y][x] === 2 && this.grid[y + 1][x] !== 2) {
+          const px = x * ts - originX;
+          const py = y * ts - originY;
+          // Yeso superior + moldura
+          ctx.fillStyle = wallPlaster;
+          ctx.fillRect(px, py - 14, ts, 24);
+          ctx.fillStyle = wallShade;
+          ctx.fillRect(px, py - 14, ts, 4);
+          // Zócalo / arrimadero inferior de madera
+          ctx.fillStyle = wainscot;
+          ctx.fillRect(px, py + 10, ts, 18);
+          ctx.fillStyle = timber;
+          ctx.fillRect(px, py + 9, ts, 2);
+          ctx.fillRect(px, py + 26, ts, 2);
+          // Tablones verticales del arrimadero
+          ctx.fillRect(px + 8, py + 11, 1, 15);
+          ctx.fillRect(px + 24, py + 11, 1, 15);
+          // Pilastra estructural cada 4 losetas
+          if (x % 4 === 2) {
+            ctx.fillStyle = timber;
+            ctx.fillRect(px + 1, py - 14, 5, 42);
+            ctx.fillStyle = wainscot;
+            ctx.fillRect(px + 2, py - 12, 3, 38);
+          }
+          // Ventanas cálidas en el muro norte (columnas fijas simétricas)
+          if (x === 5 || x === this.cols - 6) {
+            ctx.fillStyle = timber;
+            ctx.fillRect(px + 4, py - 10, 24, 18);
+            ctx.fillStyle = winGlass;
+            ctx.fillRect(px + 6, py - 8, 20, 14);
+            ctx.fillStyle = timber;
+            ctx.fillRect(px + 15, py - 8, 2, 14);
+            ctx.fillRect(px + 6, py - 2, 20, 2);
+            // Haz de luz proyectado suavemente sobre el suelo de madera
+            ctx.fillStyle = isForge ? 'rgba(251, 146, 60, 0.10)' : 'rgba(253, 230, 138, 0.14)';
+            ctx.fillRect(px + 4, py + 28, 24, 24);
+          }
+        }
+        // Marco de madera lateral y umbral en el vano de salida sur
+        if (y === this.rows - 2 && x >= midCol - 2 && x <= midCol + 2 && this.grid[y][x] === 1) {
+          const px = x * ts - originX;
+          const py = y * ts - originY;
+          ctx.fillStyle = timber;
+          ctx.fillRect(px, py + ts - 4, ts, 4);
+          if (this.grid[y][x - 1] === 2) {
+            ctx.fillStyle = timber;
+            ctx.fillRect(px, py, 5, ts);
+            ctx.fillStyle = wainscot;
+            ctx.fillRect(px + 1, py + 2, 3, ts - 4);
+          }
+          if (this.grid[y][x + 1] === 2) {
+            ctx.fillStyle = timber;
+            ctx.fillRect(px + ts - 5, py, 5, ts);
+            ctx.fillStyle = wainscot;
+            ctx.fillRect(px + ts - 4, py + 2, 3, ts - 4);
+          }
+        }
+      }
+    }
+  }
+
+  /**
    * Dibuja frentes de acantilado con Proyección de Gabinete donde una celda de meseta (`2`)
    * linda por debajo con terreno más bajo (`!= 2`), acotado al chunk activo.
    * Presenta bloques facetados concatenables, musgo colgante y rocas basales.
@@ -1816,6 +1980,32 @@ export class Tilemap {
     const ts = this.tileSize;
     const h = this._hash2D(x, y, 1);
 
+    if (this.biomeKey === 'interior_wood' || this.biomeKey === 'interior_forge') {
+      // Suelo interior doméstico: duelas de madera cálida o losas pulidas de forja (cero hierba ni flores)
+      ctx.fillStyle = pal.grassBase;
+      ctx.fillRect(px, py, ts, ts);
+      if (this.biomeKey === 'interior_wood') {
+        for (let pyRow = 0; pyRow < ts; pyRow += 8) {
+          ctx.fillStyle = ((pyRow / 8 + (h & 1)) & 1) === 0 ? pal.grassLight : pal.grassMid;
+          ctx.fillRect(px, py + pyRow + 1, ts, 6);
+          ctx.fillStyle = pal.grassShadow;
+          ctx.fillRect(px, py + pyRow, ts, 1);
+          const seamX = ((h >>> (pyRow / 2)) % 20) + 5;
+          ctx.fillRect(px + seamX, py + pyRow, 1, 8);
+        }
+      } else {
+        ctx.fillStyle = pal.grassShadow;
+        ctx.fillRect(px, py, ts, 1);
+        ctx.fillRect(px, py + 16, ts, 1);
+        ctx.fillRect(px + 15, py, 1, 16);
+        ctx.fillRect(px + 31, py + 16, 1, 16);
+        ctx.fillStyle = pal.grassLight;
+        ctx.fillRect(px + 3, py + 3, 9, 2);
+        ctx.fillRect(px + 18, py + 19, 10, 2);
+      }
+      return;
+    }
+
     ctx.fillStyle = pal.grassBase;
     ctx.fillRect(px, py, ts, ts);
 
@@ -1878,6 +2068,19 @@ export class Tilemap {
   _drawBiomeDirt(ctx, px, py, x, y, pal) {
     const ts = this.tileSize;
     const h = this._hash2D(x, y, 2);
+
+    if (this.biomeKey === 'interior_wood' || this.biomeKey === 'interior_forge') {
+      // Pasillo central entablado o enlajado limpio dentro de casa
+      ctx.fillStyle = pal.dirtBase;
+      ctx.fillRect(px, py, ts, ts);
+      ctx.fillStyle = pal.dirtDark;
+      ctx.fillRect(px, py, ts, 1);
+      ctx.fillRect(px, py + 16, ts, 1);
+      ctx.fillStyle = pal.dirtLight;
+      ctx.fillRect(px + 2, py + 3, ts - 4, 2);
+      ctx.fillRect(px + 2, py + 19, ts - 4, 2);
+      return;
+    }
 
     ctx.fillStyle = pal.dirtBase;
     ctx.fillRect(px, py, ts, ts);

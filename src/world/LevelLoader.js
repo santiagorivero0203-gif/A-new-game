@@ -94,7 +94,7 @@ export class LevelLoader {
     const levelBiome = levelData.biome || levelData.layoutPreset || 'cave_exit_intro';
     if (Array.isArray(levelData.props)) {
       for (const propCfg of levelData.props) {
-        const finalPropCfg = (propCfg && propCfg.propType === 'door_portal' && !propCfg.biome)
+        const finalPropCfg = (propCfg && !propCfg.biome)
           ? { ...propCfg, biome: levelBiome }
           : propCfg;
         if (chunkManager) {

@@ -18,7 +18,7 @@ export const ENEMY_ARCHETYPES = {
     cooldownTime: 1.35,
     lungeSpeed: 305,
     postureDamage: 24,
-    essenceReward: 7
+    essenceReward: 3
   },
   artillery: {
     maxHealth: 70,
@@ -31,7 +31,7 @@ export const ENEMY_ARCHETYPES = {
     cooldownTime: 1.85,
     projectileSpeed: 225,
     postureDamage: 22,
-    essenceReward: 9
+    essenceReward: 4
   },
   tank: {
     maxHealth: 135,
@@ -44,7 +44,7 @@ export const ENEMY_ARCHETYPES = {
     lungeSpeed: 190,
     postureDamage: 48,
     hasWoodenShield: true,
-    essenceReward: 15
+    essenceReward: 6
   },
   duelist: {
     maxHealth: 110,
@@ -56,7 +56,7 @@ export const ENEMY_ARCHETYPES = {
     cooldownTime: 1.45,
     lungeSpeed: 365,
     postureDamage: 32,
-    essenceReward: 13
+    essenceReward: 5
   },
   slime: {
     maxHealth: 80,
@@ -68,7 +68,7 @@ export const ENEMY_ARCHETYPES = {
     cooldownTime: 1.60,
     lungeSpeed: 250,
     postureDamage: 20,
-    essenceReward: 6
+    essenceReward: 2
   },
   sentinel_ether: {
     maxHealth: 115,
@@ -82,7 +82,7 @@ export const ENEMY_ARCHETYPES = {
     projectileSpeed: 245,
     projectileAltitude: 'high',
     postureDamage: 26,
-    essenceReward: 16
+    essenceReward: 6
   },
   stalker_ambusher: {
     maxHealth: 85,
@@ -94,7 +94,7 @@ export const ENEMY_ARCHETYPES = {
     cooldownTime: 1.25,
     lungeSpeed: 345,
     postureDamage: 26,
-    essenceReward: 10
+    essenceReward: 4
   },
   spore_alchemist: {
     maxHealth: 90,
@@ -108,7 +108,7 @@ export const ENEMY_ARCHETYPES = {
     projectileSpeed: 230,
     projectileAltitude: 'high',
     postureDamage: 24,
-    essenceReward: 12
+    essenceReward: 5
   },
   pyro_smith: {
     maxHealth: 145,
@@ -121,7 +121,7 @@ export const ENEMY_ARCHETYPES = {
     lungeSpeed: 220,
     postureDamage: 46,
     hasMetalArmor: true,
-    essenceReward: 14
+    essenceReward: 6
   },
   void_blinker: {
     maxHealth: 125,
@@ -133,7 +133,7 @@ export const ENEMY_ARCHETYPES = {
     cooldownTime: 1.35,
     lungeSpeed: 380,
     postureDamage: 34,
-    essenceReward: 15
+    essenceReward: 6
   },
   rival_roots: {
     maxHealth: 155,
@@ -148,7 +148,7 @@ export const ENEMY_ARCHETYPES = {
     projectileSpeed: 235,
     projectileAltitude: 'high',
     postureDamage: 30,
-    essenceReward: 28
+    essenceReward: 12
   },
   rival_kinetic: {
     maxHealth: 190,
@@ -161,7 +161,7 @@ export const ENEMY_ARCHETYPES = {
     lungeSpeed: 405,
     postureDamage: 46,
     hasMetalArmor: true,
-    essenceReward: 34
+    essenceReward: 15
   },
   rival_ether: {
     maxHealth: 215,
@@ -176,7 +176,7 @@ export const ENEMY_ARCHETYPES = {
     projectileSpeed: 250,
     projectileAltitude: 'high',
     postureDamage: 36,
-    essenceReward: 40
+    essenceReward: 18
   },
   miniboss_stag: {
     maxHealth: 210,
@@ -189,7 +189,7 @@ export const ENEMY_ARCHETYPES = {
     lungeSpeed: 310,
     postureDamage: 42,
     isMiniBoss: true,
-    essenceReward: 36
+    essenceReward: 20
   },
   miniboss_weaver: {
     maxHealth: 255,
@@ -204,7 +204,7 @@ export const ENEMY_ARCHETYPES = {
     projectileAltitude: 'high',
     postureDamage: 36,
     isMiniBoss: true,
-    essenceReward: 44
+    essenceReward: 24
   },
   miniboss_warden: {
     maxHealth: 310,
@@ -218,7 +218,7 @@ export const ENEMY_ARCHETYPES = {
     postureDamage: 50,
     hasMetalArmor: true,
     isMiniBoss: true,
-    essenceReward: 52
+    essenceReward: 28
   },
   miniboss_reaver: {
     maxHealth: 360,
@@ -233,7 +233,7 @@ export const ENEMY_ARCHETYPES = {
     projectileAltitude: 'high',
     postureDamage: 42,
     isMiniBoss: true,
-    essenceReward: 60
+    essenceReward: 34
   },
   boss_bramble: {
     maxHealth: 340,
@@ -247,7 +247,7 @@ export const ENEMY_ARCHETYPES = {
     postureDamage: 42,
     hasWoodenShield: true,
     isBoss: true,
-    essenceReward: 70
+    essenceReward: 40
   },
   boss_spore: {
     maxHealth: 380,
@@ -262,7 +262,7 @@ export const ENEMY_ARCHETYPES = {
     projectileAltitude: 'high',
     postureDamage: 34,
     isBoss: true,
-    essenceReward: 82
+    essenceReward: 48
   },
   boss_forge: {
     maxHealth: 440,
@@ -276,7 +276,7 @@ export const ENEMY_ARCHETYPES = {
     postureDamage: 50,
     hasMetalArmor: true,
     isBoss: true,
-    essenceReward: 95
+    essenceReward: 56
   },
   boss_astral: {
     maxHealth: 520,
@@ -291,7 +291,7 @@ export const ENEMY_ARCHETYPES = {
     projectileAltitude: 'high',
     postureDamage: 40,
     isBoss: true,
-    essenceReward: 110
+    essenceReward: 65
   }
 };
 
@@ -580,7 +580,28 @@ export class Enemy extends Entity {
           : this.elementalAffinity === 'fuego' ? 'fire_burst' : 'wood_explosion';
         context.vfxRenderer.spawnImpact(fxType, bcx, bcy, { radius: this.isBoss ? 64 : 48, duration: 0.42 });
       }
-      if (this.isBoss && context && context.state) {
+      if (this.isBoss && !this._climaxTriggered && context && typeof context.triggerBossClimax === 'function') {
+        this._climaxTriggered = true;
+        const accent = (this.elementalAffinity === 'astral' || this.elementalAffinity === 'eter')
+          ? '#C084FC'
+          : this.elementalAffinity === 'fuego' ? '#FB923C' : '#4ADE80';
+        context.triggerBossClimax(this, accent, (res) => {
+          const hits = res?.hits || 0;
+          if (hits > 0 && !this.isDead) {
+            const breachDmg = Math.min(Math.round(this.max_health * 0.22), hits * 14);
+            this.health = Math.max(1, this.health - breachDmg);
+            this.stunTimer = Math.max(this.stunTimer || 0, 1.4);
+            if (context.uiManager && typeof context.uiManager.pushRewardFeed === 'function') {
+              context.uiManager.pushRewardFeed({
+                id: 'climax_breach',
+                label: '¡RUPTURA EN 1ª PERSONA!',
+                text: `-${breachDmg} HP`,
+                accent
+              });
+            }
+          }
+        });
+      } else if (this.isBoss && context && context.state) {
         context.state.set('active_dialogue', {
           speaker: (this.name || 'GUARDIÁN').toUpperCase(),
           text: '¡FASE II! ¡La corrupción de la Reliquia desata su verdadera furia!',

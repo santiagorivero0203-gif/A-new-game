@@ -46,6 +46,11 @@ import { ArtisanSystem } from './systems/ArtisanSystem.js';
 import { CinematicDirector } from './systems/CinematicDirector.js';
 import { WorldClock } from './systems/WorldClock.js';
 import { JournalSystem } from './systems/JournalSystem.js';
+import { MilestoneShowcase } from './ui/MilestoneShowcase.js';
+import { UnchartedJournalOverlay } from './ui/UnchartedJournalOverlay.js';
+import { ObjectActionModal } from './ui/ObjectActionModal.js';
+import { CaveMinigameOverlay } from './ui/CaveMinigameOverlay.js';
+import { BossClimaxOverlay } from './ui/BossClimaxOverlay.js';
 import { CelSpriteAtlas } from './render/CelSpriteAtlas.js';
 import { PerfOverlay } from './render/PerfOverlay.js';
 import { WORLDS_CATALOG, INTERIORS_CATALOG, loadWorldData, releaseWorldData, getCustomWorld, pinWorldData } from './data/worlds.js';
@@ -175,6 +180,11 @@ const stealthSystem = new StealthSystem({ enabled: false });
 const projectileSystem = new ProjectileSystem(192);
 combatManager.projectileSystem = projectileSystem;
 const worldMemoryStore = new WorldMemoryStore();
+const milestoneShowcase = new MilestoneShowcase();
+const unchartedJournalOverlay = new UnchartedJournalOverlay();
+const objectActionModal = new ObjectActionModal();
+const caveMinigameOverlay = new CaveMinigameOverlay();
+const bossClimaxOverlay = new BossClimaxOverlay();
 
 const UI_PREFS_STORAGE_KEY = 'be_a_legend_ui_prefs_v1';
 const TUTORIAL_STORAGE_KEY = 'be_a_legend_tutorial_v1';
@@ -1473,6 +1483,18 @@ async function enterInterior(interiorId, returnPos = null) {
     } else if (uiManager && typeof uiManager.showSubRegionBanner === 'function') {
       const meta = INTERIORS_CATALOG[interiorId];
       uiManager.showSubRegionBanner(meta.name, meta.subtitle || 'INTERIOR');
+      // Desbloquear capítulo de historia paralela al descubrir cabañas y mazmorras
+      const chapterByInterior = {
+        interior_tarak_cabin: 'parallel_ch1_threshold',
+        cave_ember_grotto: 'parallel_ch2_embers',
+        cave_mycelium_hollow: 'parallel_ch3_spores',
+        cave_basalt_vault: 'parallel_ch4_caldera',
+        cave_astral_sanctum: 'parallel_ch5_zenith'
+      };
+      const chId = chapterByInterior[interiorId];
+      if (chId && journalSystem && typeof journalSystem.unlockParallelChapter === 'function') {
+        journalSystem.unlockParallelChapter(chId, false);
+      }
     }
     if (engine && typeof engine.renderOnce === 'function' && engine.isPaused) {
       engine.renderOnce();
@@ -1588,6 +1610,11 @@ const _gameContext = {
   worldMemoryStore,
   openWorldMap: () => openWorldMapModal(),
   openArtisanShop: (npc) => openArtisanShop(npc),
+  showMilestoneShowcase: (opts) => showMilestoneShowcaseOverlay(opts),
+  openFullscreenJournal: (opts) => openFullscreenJournalOverlay(opts),
+  openObjectMenu: (cfg) => openObjectMenuOverlay(cfg),
+  startCaveMinigame: (caveId, cb) => startCaveMinigameOverlay(caveId, cb),
+  triggerBossClimax: (boss, accent, cb) => triggerBossClimaxSequence(boss, accent, cb),
   enterInterior: (interiorId, returnPos) => void enterInterior(interiorId, returnPos),
   exitInterior: () => void exitInterior(),
   triggerGuidingTrail: () => triggerGuidingTrail(),
@@ -2671,6 +2698,97 @@ function closeArtisanShop() {
   engine.resume();
 }
 
+function _pauseForOverlay() {
+  const current = stateManager.get('game_state');
+  if (current === 'STATE_PLAYING') {
+    stateManager.set('game_state', 'STATE_PAUSED');
+    uiManager.setGameState('STATE_PAUSED');
+    engine.pause(true);
+    return true;
+  }
+  return false;
+}
+
+function _resumeFromOverlay(wasPlaying) {
+  if (!wasPlaying) return;
+  if (!isSanctuaryOpen() && !isArtisanShopOpen() && !isWorldMapOpen()) {
+    stateManager.set('game_state', 'STATE_PLAYING');
+    uiManager.setGameState('STATE_PLAYING');
+    engine.resume();
+  }
+}
+
+function showMilestoneShowcaseOverlay(opts = {}) {
+  const wasPlaying = _pauseForOverlay();
+  milestoneShowcase.show({
+    ...opts,
+    isMobile: opts.isMobile ?? inputManager.shouldShowTouchControls,
+    onClose: () => {
+      _resumeFromOverlay(wasPlaying);
+      if (typeof opts.onClose === 'function') opts.onClose();
+    }
+  });
+}
+
+function openFullscreenJournalOverlay(opts = {}) {
+  if (isSanctuaryOpen()) closeSanctuary();
+  const wasPlaying = _pauseForOverlay();
+  unchartedJournalOverlay.open({
+    journalSystem,
+    worldClock,
+    audioManager,
+    isMobile: inputManager.shouldShowTouchControls,
+    targetId: opts.targetId || null,
+    startAtEnd: Boolean(opts.startAtEnd),
+    onClose: () => {
+      _resumeFromOverlay(wasPlaying);
+      if (typeof opts.onClose === 'function') opts.onClose();
+    }
+  });
+}
+
+function openObjectMenuOverlay(cfg = {}) {
+  const wasPlaying = _pauseForOverlay();
+  objectActionModal.open({
+    ...cfg,
+    onClose: () => {
+      _resumeFromOverlay(wasPlaying);
+      if (typeof cfg.onClose === 'function') cfg.onClose();
+    }
+  });
+}
+
+function startCaveMinigameOverlay(caveId, onComplete) {
+  const wasPlaying = _pauseForOverlay();
+  caveMinigameOverlay.start({
+    caveId,
+    audioManager,
+    isMobile: inputManager.shouldShowTouchControls,
+    onComplete: (success) => {
+      _resumeFromOverlay(wasPlaying);
+      if (typeof onComplete === 'function') onComplete(success);
+    }
+  });
+}
+
+function triggerBossClimaxSequence(boss, accent, onFinish) {
+  const wasPlaying = _pauseForOverlay();
+  bossClimaxOverlay.start({
+    bossName: boss?.name || 'Guardián Regional',
+    accent: accent || '#FB923C',
+    audioManager,
+    isMobile: inputManager.shouldShowTouchControls,
+    onFinish: (result) => {
+      _resumeFromOverlay(wasPlaying);
+      if (typeof onFinish === 'function') onFinish(result);
+    }
+  });
+}
+
+stateManager.set('open_fullscreen_journal_hook', (opts = {}) => {
+  openFullscreenJournalOverlay(opts);
+});
+
 addTouchClick(btnCloseArtisan, () => closeArtisanShop());
 addTouchClick(btnCloseArtisanX, () => closeArtisanShop());
 if (artisanShopModalEl) {
@@ -3721,6 +3839,15 @@ if (hudInteractPrompt) {
   });
 }
 
+const hudJournalToastEl = document.getElementById('hud-journal-toast');
+if (hudJournalToastEl) {
+  addTouchClick(hudJournalToastEl, () => {
+    if (stateManager.get('game_state') === 'STATE_PLAYING') {
+      openFullscreenJournalOverlay({ startAtEnd: true });
+    }
+  });
+}
+
 if (dialogueCardEl) {
   addTouchClick(dialogueCardEl, () => {
     if (stateManager.get('active_dialogue')) {
@@ -4031,12 +4158,10 @@ window.addEventListener('keydown', (e) => {
     }
     if (e.code === 'KeyO' && !isWorldMapOpen()) {
       e.preventDefault();
-      if (isSanctuaryOpen() && uiManager.activeSanctuaryTab === 'codex') {
-        closeSanctuary();
+      if (unchartedJournalOverlay.isOpen) {
+        unchartedJournalOverlay.close();
       } else {
-        uiManager.activeJournalSubTab = 'chronicle';
-        if (audioManager && typeof audioManager.playPageTurn === 'function') audioManager.playPageTurn();
-        openSanctuary('codex');
+        openFullscreenJournalOverlay();
       }
       return;
     }

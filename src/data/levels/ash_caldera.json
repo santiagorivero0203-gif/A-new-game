@@ -264,8 +264,8 @@
     {
       "id": "m3_broken_statue",
       "propType": "broken_statue",
-      "x": 471,
-      "y": 1010,
+      "x": 496,
+      "y": 1124,
       "biomeTint": "ash",
       "loreTitle": "Coloso de Bastión Forjaceniza",
       "loreText": "Aquí se templó el engarce cinético del Guantelete antes de que la caldera despertara con furia.",
@@ -274,8 +274,8 @@
     {
       "id": "m3_runic_obelisk",
       "propType": "runic_obelisk",
-      "x": 518,
-      "y": 1266,
+      "x": 460,
+      "y": 1130,
       "runeColor": "#fb923c",
       "loreTitle": "Obelisco del Crisol",
       "loreText": "Las llamas y el basalto responden con reverencia al impulso cinético de la Reliquia.",
@@ -493,8 +493,8 @@
     {
       "id": "m3_brazier_timed_1",
       "propType": "elemental_brazier",
-      "x": 678,
-      "y": 942,
+      "x": 786,
+      "y": 988,
       "isBacktrackSecret": true,
       "optional": true,
       "timedGroup": "m3_ember_resonance",
@@ -505,8 +505,8 @@
     {
       "id": "m3_brazier_timed_2",
       "propType": "elemental_brazier",
-      "x": 678,
-      "y": 1276,
+      "x": 792,
+      "y": 1304,
       "isBacktrackSecret": true,
       "optional": true,
       "timedGroup": "m3_ember_resonance",
@@ -590,16 +590,16 @@
       "id": "ov3_fountain",
       "propType": "water_fountain",
       "label": "Fuente de la Plaza",
-      "x": 730,
-      "y": 1234,
+      "x": 812,
+      "y": 1216,
       "optional": true
     },
     {
       "id": "ov3_banner_1",
       "propType": "banner_pole",
       "bannerColor": "#B85A3A",
-      "x": 525,
-      "y": 984,
+      "x": 582,
+      "y": 1088,
       "optional": true
     },
     {
@@ -628,7 +628,7 @@
       "id": "ov3_chest_south",
       "propType": "treasure_chest",
       "label": "Cofre del Sendero Sur",
-      "essenceReward": 45,
+      "essenceReward": 24,
       "x": 2334,
       "y": 1280,
       "optional": true
@@ -725,8 +725,8 @@
       "variant": "guard",
       "role": "guard",
       "biome": "ash_caldera",
-      "x": 571,
-      "y": 1062,
+      "x": 583,
+      "y": 1092,
       "patrolPoints": [
         {
           "x": 571,
@@ -752,8 +752,8 @@
       "role": "villager",
       "biome": "ash_caldera",
       "wanderRadius": 44,
-      "x": 471,
-      "y": 1208,
+      "x": 459,
+      "y": 1178,
       "dialogues": {
         "lines": [
           "El herrero Borin bajó a la Fragua Sur y no ha regresado; por favor échale un ojo."
@@ -874,8 +874,8 @@
       "type": "house",
       "biome": "ash_caldera",
       "buildingType": "forge",
-      "x": 2320,
-      "y": 1344,
+      "x": 2432,
+      "y": 1132,
       "label": "Fundición de Escoria Sur"
     },
     {
@@ -883,8 +883,8 @@
       "type": "house",
       "biome": "ash_caldera",
       "buildingType": "civic",
-      "x": 2407,
-      "y": 1344,
+      "x": 2386,
+      "y": 1486,
       "label": "Torreón de Ingenieros"
     },
     {
@@ -949,8 +949,8 @@
       "archetype": "pyro_smith",
       "element": "fuego",
       "name": "Maestro de Escoria Sur",
-      "x": 2423,
-      "y": 1504
+      "x": 2334,
+      "y": 1541
     }
   ],
   "clearingTrees": [

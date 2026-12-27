@@ -8,30 +8,34 @@
   "biome": "interior_forge",
   "layoutPreset": "interior_room",
   "weather": "embers",
-  "cols": 20,
-  "rows": 14,
+  "cols": 22,
+  "rows": 16,
   "tileSize": 32,
   "startDormant": false,
   "enableStealth": false,
   "isInterior": true,
-  "ambientColor": "rgba(32, 20, 16, 0.28)",
+  "ambientColor": "rgba(32, 20, 16, 0.18)",
   "initialObjective": "Refuerza tu equipo en el yunque o sal hacia la aldea",
-  "playerSpawn": { "x": 304, "y": 304 },
-  "spawnPoints": [{ "id": "default", "label": "Entrada", "x": 304, "y": 304 }],
-  "arenaCenter": { "x": 320, "y": 224 },
+  "playerSpawn": { "x": 336, "y": 388 },
+  "spawnPoints": [{ "id": "default", "label": "Entrada", "x": 336, "y": 388 }],
+  "arenaCenter": { "x": 352, "y": 256 },
   "perimeterConfig": { "enabled": false },
   "corridorZones": [],
   "solidColliders": [],
   "stealthZones": [],
   "lights": [
-    { "x": 320, "y": 160, "radius": 230, "color": "#E06D3B", "intensity": 0.78, "flickerSpeed": 2.6 },
-    { "x": 460, "y": 180, "radius": 140, "color": "#D4A349", "intensity": 0.60, "flickerSpeed": 1.8 }
+    { "x": 156, "y": 138, "radius": 240, "color": "#E06D3B", "intensity": 0.80, "flickerSpeed": 2.4 },
+    { "x": 490, "y": 210, "radius": 180, "color": "#D4A349", "intensity": 0.62, "flickerSpeed": 1.6 }
   ],
   "props": [
-    { "id": "forge_exit", "propType": "door_portal", "doorStyle": "exit_mat", "x": 292, "y": 344, "returnToExterior": true, "label": "Salida" },
-    { "id": "forge_campfire", "propType": "campfire_clock", "x": 148, "y": 144, "label": "Hogar de la Forja" },
-    { "id": "forge_mural", "propType": "ancient_mural", "x": 448, "y": 132, "label": "Diseño de la Corona", "sketchKind": "forge_crown", "loreText": "Boceto de aleaciones de basalto y latón antiguo empleadas en la Caldera de Ceniza.", "essenceReward": 0, "runeColor": "#C96A42" },
-    { "id": "forge_chest", "propType": "treasure_chest", "x": 448, "y": 264, "label": "Arcón de Temple", "essenceReward": 40 }
+    { "id": "forge_exit", "propType": "door_portal", "doorStyle": "exit_mat", "x": 324, "y": 418, "returnToExterior": true, "label": "Salida" },
+    { "id": "forge_rug", "propType": "woven_rug", "x": 304, "y": 252 },
+    { "id": "forge_hearth", "propType": "hearth_fireplace", "x": 112, "y": 96, "label": "Fragua del Taller" },
+    { "id": "forge_anvil", "propType": "forge_anvil_station", "x": 124, "y": 232, "label": "Yunque de Temple" },
+    { "id": "forge_rack", "propType": "weapon_rack", "x": 544, "y": 106, "label": "Armero de Borin" },
+    { "id": "forge_table", "propType": "wooden_table", "x": 484, "y": 236 },
+    { "id": "forge_mural", "propType": "ancient_mural", "x": 420, "y": 100, "label": "Diseño de la Corona", "sketchKind": "forge_crown", "loreText": "Boceto de aleaciones de basalto y latón antiguo empleadas en la Caldera de Ceniza.", "essenceReward": 0, "runeColor": "#C96A42" },
+    { "id": "forge_chest", "propType": "treasure_chest", "x": 548, "y": 334, "label": "Arcón de Temple", "essenceReward": 24 }
   ],
   "entities": [
     {
@@ -40,8 +44,8 @@
       "role": "blacksmith",
       "variant": "blacksmith",
       "name": "Maestro Borin",
-      "x": 296,
-      "y": 152,
+      "x": 336,
+      "y": 144,
       "shopTitle": "FORJA INTERIOR · TEMPLE",
       "shopSubtitle": "Pule tu acero y fortalece tu guardia lejos del viento exterior."
     }

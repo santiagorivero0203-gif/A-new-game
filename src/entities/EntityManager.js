@@ -318,7 +318,9 @@ export class EntityManager {
       ) {
         continue;
       }
-      e._sortY = e.pos.y + e.hitbox.offsetY + e.hitbox.height + ((e._currentElevation || 1) - 1) * 0.05;
+      e._sortY = e.isFloorProp
+        ? (-1000000 + e.pos.y * 0.001)
+        : (e.pos.y + e.hitbox.offsetY + e.hitbox.height + ((e._currentElevation || 1) - 1) * 0.05);
       vis.push(e);
     }
 
@@ -346,7 +348,9 @@ export class EntityManager {
     if (this._sortedDirty) {
       for (let i = 0; i < this._sortedBuffer.length; i++) {
         const e = this._sortedBuffer[i];
-        e._sortY = e.pos.y + e.hitbox.offsetY + e.hitbox.height + ((e._currentElevation || 1) - 1) * 0.05;
+        e._sortY = e.isFloorProp
+          ? (-1000000 + e.pos.y * 0.001)
+          : (e.pos.y + e.hitbox.offsetY + e.hitbox.height + ((e._currentElevation || 1) - 1) * 0.05);
       }
       this._insertionSortByY(this._sortedBuffer);
       this._sortedDirty = false;

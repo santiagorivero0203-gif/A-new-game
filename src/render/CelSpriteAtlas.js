@@ -3414,36 +3414,38 @@ export class CelSpriteAtlas {
   static getDoorPortalSprite(style = 'cave_entrance', biome = 'cave_exit_intro') {
     if (typeof document === 'undefined') return null;
     if (style === 'exit_mat') {
-      return CelSpriteAtlas.getOrBake('door_portal_v2_exit_mat', 56, 56, (ctx) => {
-        ctx.fillStyle = 'rgba(13, 19, 28, 0.35)';
-        ctx.fillRect(6, 28, 44, 22);
-        ctx.fillStyle = '#2F4054';
-        ctx.fillRect(8, 26, 40, 20);
+      return CelSpriteAtlas.getOrBake('door_portal_v3_exit_mat', 56, 56, (ctx) => {
+        // Tapete tejido de salida junto al umbral de madera inferior (se dibuja bajo el jugador)
+        ctx.fillStyle = 'rgba(11, 16, 29, 0.24)';
+        ctx.fillRect(7, 29, 42, 18);
+        ctx.fillStyle = '#4B2E1E';
+        ctx.fillRect(8, 27, 40, 18);
+        ctx.fillStyle = '#7A3E36';
+        ctx.fillRect(10, 29, 36, 14);
         ctx.fillStyle = '#C8A25A';
-        ctx.fillRect(10, 28, 36, 16);
-        ctx.fillStyle = '#3B4B5E';
-        ctx.fillRect(12, 30, 32, 12);
-        ctx.fillStyle = '#C8A25A';
-        ctx.fillRect(24, 34, 8, 4);
+        ctx.fillRect(12, 31, 32, 10);
+        ctx.fillStyle = '#8C4B41';
+        ctx.fillRect(14, 33, 28, 6);
+        // Flecha sutil de salida hacia el sur
+        ctx.fillStyle = '#EAE2D3';
+        ctx.fillRect(26, 35, 4, 2);
+        ctx.fillRect(27, 37, 2, 1);
       }, true);
     }
     if (style === 'house_threshold' || style === 'house_door') {
-      return CelSpriteAtlas.getOrBake('door_portal_v2_house_threshold', 56, 56, (ctx) => {
-        // Umbral plano de piedra y felpudo tejido (sin puerta flotante duplicada)
-        ctx.fillStyle = 'rgba(13, 19, 28, 0.28)';
-        ctx.fillRect(9, 27, 38, 17);
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(10, 25, 36, 16);
-        ctx.fillStyle = '#64748B';
-        ctx.fillRect(12, 26, 32, 4);
-        // Felpudo cálido con remate de latón sobrio
-        ctx.fillStyle = '#6B4C35';
-        ctx.fillRect(14, 28, 28, 12);
+      return CelSpriteAtlas.getOrBake('door_portal_v3_house_threshold', 56, 56, (ctx) => {
+        // Felpudo cálido y laja discreta pegados al umbral real de la puerta
+        ctx.fillStyle = 'rgba(11, 16, 29, 0.22)';
+        ctx.fillRect(12, 30, 32, 12);
+        ctx.fillStyle = '#3B2F28';
+        ctx.fillRect(13, 28, 30, 12);
+        ctx.fillStyle = '#7D5436';
+        ctx.fillRect(15, 30, 26, 8);
         ctx.fillStyle = '#C8A25A';
-        ctx.fillRect(14, 28, 28, 2);
-        ctx.fillRect(14, 38, 28, 2);
-        ctx.fillStyle = '#8B6544';
-        ctx.fillRect(18, 31, 20, 6);
+        ctx.fillRect(15, 30, 26, 1);
+        ctx.fillRect(15, 37, 26, 1);
+        ctx.fillStyle = '#9A6B45';
+        ctx.fillRect(18, 32, 20, 4);
       }, true);
     }
     // cave_entrance (80x68): arco de roca escalonado por bioma
@@ -3496,6 +3498,174 @@ export class CelSpriteAtlas {
       ctx.fillStyle = pal.accent;
       ctx.fillRect(10, 39, 4, 6);
       ctx.fillRect(66, 39, 4, 6);
+    }, true);
+  }
+
+  /**
+   * Pre-hornea mobiliario arquitectónico 3/4 para interiores reales de casas y talleres.
+   * @param {'wooden_table'|'bookshelf'|'cozy_bed'|'hearth_fireplace'|'forge_anvil_station'|'woven_rug'|'weapon_rack'} kind
+   * @param {string} [biome='interior_wood']
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getInteriorFurnitureSprite(kind, biome = 'interior_wood') {
+    if (typeof document === 'undefined') return null;
+    const isForge = biome === 'interior_forge';
+    const key = `furn_v1_${kind}_${isForge ? 'forge' : 'wood'}`;
+
+    if (kind === 'woven_rug') {
+      return CelSpriteAtlas.getOrBake(key, 96, 64, (ctx) => {
+        ctx.fillStyle = isForge ? '#4A3128' : '#7A302B';
+        ctx.fillRect(4, 4, 88, 56);
+        ctx.fillStyle = '#C8A25A';
+        ctx.fillRect(6, 6, 84, 52);
+        ctx.fillStyle = isForge ? '#352D2B' : '#943E37';
+        ctx.fillRect(9, 9, 78, 46);
+        ctx.fillStyle = '#D4A349';
+        ctx.fillRect(14, 14, 68, 2);
+        ctx.fillRect(14, 48, 68, 2);
+        ctx.fillRect(14, 14, 2, 36);
+        ctx.fillRect(80, 14, 2, 36);
+        // Medallón geométrico central
+        ctx.fillStyle = isForge ? '#C96A42' : '#EAE2D3';
+        ctx.fillRect(42, 26, 12, 12);
+        ctx.fillStyle = '#C8A25A';
+        ctx.fillRect(45, 29, 6, 6);
+        // Flecos laterales
+        ctx.fillStyle = '#DFD5C3';
+        for (let y = 6; y < 58; y += 4) {
+          ctx.fillRect(1, y, 3, 2);
+          ctx.fillRect(92, y, 3, 2);
+        }
+      }, true);
+    }
+
+    if (kind === 'wooden_table') {
+      return CelSpriteAtlas.getOrBake(key, 64, 48, (ctx) => {
+        ctx.fillStyle = 'rgba(11, 16, 29, 0.30)';
+        ctx.fillRect(6, 36, 52, 8);
+        // Patas
+        CelSpriteAtlas._inkRoundRect(ctx, 10, 26, 6, 14, 1, '#4A2F1C', INK, 1.5);
+        CelSpriteAtlas._inkRoundRect(ctx, 48, 26, 6, 14, 1, '#4A2F1C', INK, 1.5);
+        // Tablero 3/4
+        CelSpriteAtlas._inkRoundRect(ctx, 6, 10, 52, 20, 2, '#8A5A32', INK, 2);
+        ctx.fillStyle = '#A67244';
+        ctx.fillRect(8, 12, 48, 12);
+        ctx.fillStyle = '#6B4423';
+        ctx.fillRect(8, 24, 48, 4);
+        // Camino de mesa y libro/vela encima
+        ctx.fillStyle = isForge ? '#64748B' : '#EAE2D3';
+        ctx.fillRect(24, 11, 16, 15);
+        ctx.fillStyle = '#C8A25A';
+        ctx.fillRect(13, 14, 8, 7);
+        ctx.fillStyle = '#FDE047';
+        ctx.fillRect(46, 12, 3, 4);
+        ctx.fillStyle = '#EAE2D3';
+        ctx.fillRect(46, 16, 3, 5);
+      }, true);
+    }
+
+    if (kind === 'bookshelf') {
+      return CelSpriteAtlas.getOrBake(key, 64, 56, (ctx) => {
+        ctx.fillStyle = 'rgba(11, 16, 29, 0.32)';
+        ctx.fillRect(5, 46, 54, 7);
+        CelSpriteAtlas._inkRoundRect(ctx, 6, 4, 52, 46, 2, '#5C3B22', INK, 2);
+        ctx.fillStyle = '#3B2414';
+        ctx.fillRect(10, 10, 44, 10);
+        ctx.fillRect(10, 24, 44, 10);
+        ctx.fillRect(10, 38, 44, 7);
+        const bookCols = ['#B45309', '#2E6F5E', '#7A3E36', '#475569', '#C8A25A', '#3B82F6'];
+        for (let rowY of [11, 25]) {
+          for (let i = 0; i < 7; i++) {
+            ctx.fillStyle = bookCols[(i + rowY) % bookCols.length];
+            ctx.fillRect(12 + i * 6, rowY, 5, 8);
+            ctx.fillStyle = 'rgba(255,255,255,0.22)';
+            ctx.fillRect(13 + i * 6, rowY + 1, 1, 6);
+          }
+        }
+        // Pergaminos en balda inferior
+        ctx.fillStyle = '#EAE2D3';
+        ctx.fillRect(14, 39, 12, 4);
+        ctx.fillRect(30, 39, 10, 4);
+      }, true);
+    }
+
+    if (kind === 'cozy_bed') {
+      return CelSpriteAtlas.getOrBake(key, 56, 72, (ctx) => {
+        ctx.fillStyle = 'rgba(11, 16, 29, 0.32)';
+        ctx.fillRect(5, 60, 46, 8);
+        // Cabecero y marco
+        CelSpriteAtlas._inkRoundRect(ctx, 6, 6, 44, 60, 3, '#6B4423', INK, 2);
+        ctx.fillStyle = '#8A5A32';
+        ctx.fillRect(9, 8, 38, 10);
+        // Sábana y almohada
+        ctx.fillStyle = '#EAE2D3';
+        ctx.fillRect(10, 18, 36, 16);
+        CelSpriteAtlas._inkRoundRect(ctx, 13, 19, 30, 10, 2, '#F5EFE2', '#8A6F52', 1);
+        // Edredón cálido
+        CelSpriteAtlas._inkRoundRect(ctx, 9, 32, 38, 30, 2, '#7A3E36', INK, 1.5);
+        ctx.fillStyle = '#C8A25A';
+        ctx.fillRect(11, 34, 34, 3);
+        ctx.fillStyle = '#944E45';
+        ctx.fillRect(12, 40, 32, 18);
+      }, true);
+    }
+
+    if (kind === 'hearth_fireplace') {
+      return CelSpriteAtlas.getOrBake(key, 72, 64, (ctx) => {
+        ctx.fillStyle = 'rgba(11, 16, 29, 0.35)';
+        ctx.fillRect(6, 52, 60, 8);
+        CelSpriteAtlas._inkRoundRect(ctx, 8, 6, 56, 50, 2, '#475569', INK, 2);
+        ctx.fillStyle = '#64748B';
+        ctx.fillRect(10, 8, 52, 6);
+        // Repisa de madera
+        CelSpriteAtlas._inkRoundRect(ctx, 5, 22, 62, 6, 1, '#6B4423', INK, 1.5);
+        // Hogar oscuro con leños
+        CelSpriteAtlas._inkRoundRect(ctx, 18, 30, 36, 24, 3, '#111827', INK, 2);
+        ctx.fillStyle = '#4B2E1E';
+        ctx.fillRect(24, 46, 24, 5);
+        // Resplandor base
+        ctx.fillStyle = '#EA580C';
+        ctx.fillRect(28, 40, 16, 8);
+        ctx.fillStyle = '#FACC15';
+        ctx.fillRect(32, 42, 8, 5);
+      }, true);
+    }
+
+    if (kind === 'forge_anvil_station') {
+      return CelSpriteAtlas.getOrBake(key, 72, 56, (ctx) => {
+        ctx.fillStyle = 'rgba(11, 16, 29, 0.34)';
+        ctx.fillRect(6, 44, 60, 8);
+        // Tocón + yunque
+        CelSpriteAtlas._inkRoundRect(ctx, 10, 26, 22, 22, 2, '#5C3B22', INK, 2);
+        CelSpriteAtlas._inkRoundRect(ctx, 7, 16, 28, 12, 2, '#64748B', INK, 2);
+        ctx.fillStyle = '#CBD5E1';
+        ctx.fillRect(10, 18, 22, 3);
+        // Barril de temple con agua azul
+        CelSpriteAtlas._inkRoundRect(ctx, 42, 20, 22, 28, 3, '#6B4423', INK, 2);
+        ctx.fillStyle = '#38BDF8';
+        ctx.fillRect(45, 22, 16, 7);
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(42, 30, 22, 3);
+        ctx.fillRect(42, 40, 22, 3);
+      }, true);
+    }
+
+    // weapon_rack
+    return CelSpriteAtlas.getOrBake(key, 56, 56, (ctx) => {
+      ctx.fillStyle = 'rgba(11, 16, 29, 0.30)';
+      ctx.fillRect(6, 46, 44, 6);
+      CelSpriteAtlas._inkRoundRect(ctx, 8, 10, 40, 38, 2, '#4A2F1C', INK, 2);
+      ctx.fillStyle = '#6B4423';
+      ctx.fillRect(10, 12, 36, 4);
+      ctx.fillRect(10, 36, 36, 4);
+      // Espadas y escudo colgados
+      ctx.fillStyle = '#CBD5E1';
+      ctx.fillRect(16, 14, 3, 24);
+      ctx.fillRect(26, 14, 3, 24);
+      ctx.fillStyle = '#C8A25A';
+      ctx.fillRect(14, 18, 7, 2);
+      ctx.fillRect(24, 18, 7, 2);
+      CelSpriteAtlas._inkRoundRect(ctx, 34, 16, 10, 14, 2, '#3B82F6', INK, 1.5);
     }, true);
   }
 

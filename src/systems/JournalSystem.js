@@ -9,6 +9,81 @@
 
 const STORAGE_KEY = 'be_a_legend_journal_v1';
 
+/**
+ * Capítulos secuenciales de la historia paralela del Diario (expedición de Caelus, Vortigern y el Primer Portador).
+ * Se desbloquean orgánicamente al explorar cabañas, cuevas, murales y guardianes.
+ */
+export const PARALLEL_JOURNAL_CHAPTERS = [
+  {
+    id: 'parallel_ch1_threshold',
+    chapter: 'CAPÍTULO I · LA GRIETA DEL ALBA',
+    title: 'Los Dos Hermanos del Brazalete',
+    worldId: 'cave_exit_intro',
+    sketchKind: 'relic_arch',
+    doodleKind: 'arch',
+    text: 'Entre las notas borrosas de Tarak hallé un nombre tachado: Caelus. Antes de que la Reliquia se fracturara en cuatro núcleos, dos portadores compartían su peso. Cuando uno temió al Eclipse, el otro ocultó los sellos bajo tierra.',
+    note: '«Si encuentras las cuatro grutas ocultas, verás lo que no quisieron grabar en las plazas.» — Margen de Tarak'
+  },
+  {
+    id: 'parallel_ch2_embers',
+    chapter: 'CAPÍTULO II · CENIZAS BAJO EL CLARO',
+    title: 'El Pacto de la Gruta de Brasas',
+    worldId: 'cave_ember_grotto',
+    sketchKind: 'sun_seal',
+    doodleKind: 'flame',
+    text: 'La piedra fundida de la gruta conserva marcas de un yunque anterior a la aldea. Aquí forjaron la primera guarda contra la Zarza. Quien templó esta cámara no huyó del fuego: lo encerró para que solo un portador digno pudiera despertarlo.',
+    note: 'Garabato lateral: tres chispas rodeando una corona rota.'
+  },
+  {
+    id: 'parallel_ch3_spores',
+    chapter: 'CAPÍTULO III · RAÍCES QUE RECUERDAN',
+    title: 'La Red del Pantano Silente',
+    worldId: 'marsh_of_spores',
+    sketchKind: 'root_spiral',
+    doodleKind: 'spiral',
+    text: 'Las esporas no nacieron de la corrupción: fueron el archivo vivo del pantano. Cada raíz guarda ecos de la voz de Lira intentando contener el desborde de energía cinética antes de que partiera los canales.',
+    note: '«La naturaleza no olvida el equilibrio, solo espera que alguien cierre la herida.»'
+  },
+  {
+    id: 'parallel_ch4_caldera',
+    chapter: 'CAPÍTULO IV · EL CRISOL DIVIDIDO',
+    title: 'La Caída del Martillo de Basalto',
+    worldId: 'ash_caldera',
+    sketchKind: 'forge_crown',
+    doodleKind: 'anvil',
+    text: 'En las bóvedas del volcán descubrí por qué Vortigern selló la Caldera: la Embestida Cinética podía demoler montañas, pero también desestabilizó la corteza entera. Los herreros sellaron las bóvedas desde dentro.',
+    note: 'Boceto de una fisura diagonal partiendo un monolito en dos.'
+  },
+  {
+    id: 'parallel_ch5_zenith',
+    chapter: 'CAPÍTULO V · EL OBSERVATORIO DEL ECLIPSE',
+    title: 'La Última Órbita del Prisma',
+    worldId: 'astral_citadel',
+    sketchKind: 'sun_seal',
+    doodleKind: 'astrolabe',
+    text: 'Cuatro núcleos, cuatro cámaras subterráneas y una sola órbita. La Ciudadela no fue construida para rechazar al mundo inferior, sino como faro para reunir las cuatro afinidades cuando el Eclipse volviera a alzarse.',
+    note: '«Cuando las cuatro líneas se cierren, el Brazalete dejará de ser una carga.»'
+  }
+];
+
+const WORLD_DISPLAY_NAMES = {
+  cave_exit_intro: 'Claro de las Reliquias',
+  marsh_of_spores: 'Pantano de Esporas',
+  ash_caldera: 'Caldera de Ceniza',
+  astral_citadel: 'Ciudadela Astral',
+  interior_tarak_cabin: 'Cabaña de Tarak',
+  interior_forge_workshop: 'Taller del Herrero',
+  cave_ember_grotto: 'Mazmorra · Gruta de Brasas',
+  cave_mycelium_hollow: 'Mazmorra · Caverna Micelar',
+  cave_basalt_vault: 'Mazmorra · Bóveda de Basalto',
+  cave_astral_sanctum: 'Mazmorra · Gruta del Observatorio'
+};
+
+export function formatJournalWorldName(worldId) {
+  if (!worldId) return 'Travesía';
+  return WORLD_DISPLAY_NAMES[worldId] || String(worldId).replace(/_/g, ' ');
+}
+
 export class JournalSystem {
   /**
    * @param {Object} [opts={}]
@@ -38,9 +113,41 @@ export class JournalSystem {
         id: 'intro_awakening',
         title: 'El Despertar del Brazalete',
         text: 'Desperté frente a la Cueva Hendida con el Brazalete del Vínculo latente. Si quiero entender las cicatrices de Caelus y Vortigern, debo explorar cada región y anotar lo que descubra.',
-        worldId: 'cave_exit_intro'
+        worldId: 'cave_exit_intro',
+        doodleKind: 'arch'
       });
     }
+    // Sembrar siempre el Capítulo I de la historia paralela para que el Diario tenga contenido inmediato estilo Uncharted
+    this.unlockParallelChapter('parallel_ch1_threshold', true);
+  }
+
+  /**
+   * Desbloquea un capítulo de la historia paralela por ID (idempotente).
+   * @param {string} chapterId
+   * @param {boolean} [silent=false]
+   * @returns {boolean}
+   */
+  unlockParallelChapter(chapterId, silent = false) {
+    const ch = PARALLEL_JOURNAL_CHAPTERS.find((c) => c.id === chapterId);
+    if (!ch) return false;
+    if (this.chronicle.some((c) => c.id === ch.id)) return false;
+    this.chronicle.push({
+      id: ch.id,
+      chapter: ch.chapter,
+      title: ch.title,
+      text: ch.text,
+      note: ch.note,
+      worldId: ch.worldId,
+      sketchKind: ch.sketchKind,
+      doodleKind: ch.doodleKind,
+      isParallel: true
+    });
+    if (!silent) {
+      this.unreadCount++;
+      if (this.onEntryAdded) this.onEntryAdded(`Diario · ${ch.title}`, 'chronicle');
+    }
+    this._save();
+    return true;
   }
 
   _load() {

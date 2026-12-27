@@ -225,39 +225,39 @@
     {
       "id": "m1_barricade_l",
       "propType": "cliff_rock",
-      "x": 376,
-      "y": 302
+      "x": 384,
+      "y": 322
     },
     {
       "id": "m1_cracked_rock_1",
       "propType": "cracked_rock",
-      "x": 448,
-      "y": 336,
+      "x": 432,
+      "y": 324,
       "label": "Roca Mineral Agrietada"
     },
     {
       "id": "m1_barricade_r",
       "propType": "cliff_rock",
-      "x": 504,
-      "y": 336
+      "x": 480,
+      "y": 322
     },
     {
       "id": "m1_cliff_guard_l",
       "propType": "cliff_rock",
-      "x": 372,
-      "y": 692
+      "x": 384,
+      "y": 760
     },
     {
       "id": "m1_cracked_rock_2",
       "propType": "cracked_rock",
-      "x": 428,
-      "y": 700
+      "x": 432,
+      "y": 760
     },
     {
       "id": "m1_cliff_guard_r",
       "propType": "cliff_rock",
-      "x": 486,
-      "y": 692
+      "x": 480,
+      "y": 760
     },
     {
       "id": "m1_pedestal_crystal_l",
@@ -302,7 +302,7 @@
       "id": "m1_bridge_vines",
       "propType": "burnable_vines",
       "x": 704,
-      "y": 540
+      "y": 544
     },
     {
       "id": "m1_bridge_cap_n",
@@ -327,8 +327,8 @@
       "propType": "rusted_greatsword",
       "essenceReward": 6,
       "loreText": "Un antiguo blasón de vanguardia. Graba esta máxima: el Fuego destruye los escudos de madera.",
-      "x": 912,
-      "y": 496
+      "x": 868,
+      "y": 472
     },
     {
       "id": "m1_sanctuary_altar",
@@ -339,7 +339,7 @@
     {
       "id": "m1_horde_totem",
       "propType": "horde_totem",
-      "x": 1140,
+      "x": 1126,
       "y": 744
     },
     {
@@ -483,7 +483,7 @@
       "id": "m1_campfire",
       "propType": "campfire_clock",
       "x": 1248,
-      "y": 640,
+      "y": 616,
       "label": "Fogata del Claro",
       "optional": true
     },
@@ -528,8 +528,8 @@
       "attachedToHouse": true,
       "targetInterior": "interior_tarak_cabin",
       "label": "Cabaña de Tarak",
-      "x": 987,
-      "y": 486,
+      "x": 995,
+      "y": 572,
       "optional": true
     },
     {
@@ -540,7 +540,7 @@
       "targetInterior": "interior_forge_workshop",
       "label": "Taller del Herrero",
       "x": 1218,
-      "y": 486,
+      "y": 470,
       "optional": true
     },
     {
@@ -588,8 +588,8 @@
     {
       "id": "ov1_lantern_1",
       "propType": "stone_lantern",
-      "x": 968,
-      "y": 526,
+      "x": 905,
+      "y": 607,
       "optional": true
     },
     {
@@ -603,7 +603,7 @@
       "id": "ov1_chest_south",
       "propType": "treasure_chest",
       "label": "Cofre del Sendero Sur",
-      "essenceReward": 45,
+      "essenceReward": 22,
       "x": 1040,
       "y": 1953,
       "optional": true
@@ -615,8 +615,8 @@
       "biome": "cave_exit_intro",
       "buildingType": "cottage",
       "label": "Posada del Alba",
-      "x": 960,
-      "y": 368
+      "x": 968,
+      "y": 468
     },
     {
       "type": "house",
@@ -672,7 +672,7 @@
       "variant": "tarak",
       "role": "sage",
       "x": 1084,
-      "y": 592,
+      "y": 638,
       "dialogues": {
         "highKarma": "Ayudaste a Valerio en el claro norte. Los artesanos de la aldea ya comentan tu nobleza, Santi.",
         "lowKarma": "El poder crece rápido cuando se camina sin mirar atrás, mas la aldea y la Reliquia recuerdan tus pasos.",
@@ -708,8 +708,8 @@
       "biome": "cave_exit_intro",
       "shopTitle": "Boticaria Silvestre del Alba",
       "shopSubtitle": "«Destilo elixires de vitalidad, brisa y éter con hierbas frescas del valle.»",
-      "x": 1020,
-      "y": 904,
+      "x": 1035,
+      "y": 910,
       "dialogues": {
         "lines": [
           "Mis frascos restauran y amplían permanentemente tus reservas antes del combate."
@@ -868,8 +868,8 @@
       "type": "house",
       "biome": "cave_exit_intro",
       "buildingType": "cottage",
-      "x": 860,
-      "y": 1926,
+      "x": 1018,
+      "y": 1750,
       "label": "Refugio del Guardabosques"
     },
     {
@@ -877,8 +877,8 @@
       "type": "house",
       "biome": "cave_exit_intro",
       "buildingType": "civic",
-      "x": 1136,
-      "y": 1992,
+      "x": 1326,
+      "y": 1944,
       "label": "Puesto Cartográfico del Valle"
     },
     {

@@ -249,8 +249,8 @@
     {
       "id": "m2_runic_obelisk",
       "propType": "runic_obelisk",
-      "x": 982,
-      "y": 1782,
+      "x": 954,
+      "y": 1620,
       "runeColor": "#2dd4bf",
       "loreTitle": "Obelisco de Velo Hongar",
       "loreText": "Las esporas retroceden ante el pulso silvestre de la Reliquia.",
@@ -261,8 +261,8 @@
       "propType": "hazard_vent",
       "hazardKind": "spore_pool",
       "hazardRadius": 40,
-      "x": 1142,
-      "y": 1827
+      "x": 1160,
+      "y": 1768
     },
     {
       "id": "marsh_root_totem_b",
@@ -525,7 +525,7 @@
       "id": "ov2_chest_south",
       "propType": "treasure_chest",
       "label": "Cofre del Sendero Sur",
-      "essenceReward": 45,
+      "essenceReward": 24,
       "x": 1400,
       "y": 1230,
       "optional": true
@@ -545,8 +545,8 @@
       "biome": "marsh_of_spores",
       "buildingType": "forge",
       "label": "Forja del Pantano",
-      "x": 458,
-      "y": 1294
+      "x": 1258,
+      "y": 1930
     },
     {
       "type": "house",
@@ -608,7 +608,7 @@
       "shopTitle": "Destilería Bioluminiscente",
       "shopSubtitle": "«Esporas purificadas en tónicos de vitalidad, agilidad y éter puro.»",
       "x": 886,
-      "y": 2014,
+      "y": 2046,
       "dialogues": {
         "lines": [
           "Mis mezclas contrarrestan la fatiga de las marismas antes de enfrentar a la Tejedora en el ala sur."
@@ -622,8 +622,8 @@
       "variant": "guard",
       "role": "guard",
       "biome": "marsh_of_spores",
-      "x": 984,
-      "y": 1862,
+      "x": 1052,
+      "y": 1794,
       "patrolPoints": [
         {
           "x": 984,
@@ -649,7 +649,7 @@
       "role": "villager",
       "biome": "marsh_of_spores",
       "wanderRadius": 44,
-      "x": 934,
+      "x": 790,
       "y": 1893,
       "dialogues": {
         "lines": [
@@ -688,7 +688,7 @@
       "name": "Baba Mitótica",
       "canSplit": true,
       "x": 1165,
-      "y": 1834
+      "y": 1802
     },
     {
       "type": "enemy",
@@ -783,8 +783,8 @@
       "type": "house",
       "biome": "marsh_of_spores",
       "buildingType": "cottage",
-      "x": 1169,
-      "y": 1216,
+      "x": 1208,
+      "y": 1264,
       "label": "Palafito del Cartógrafo"
     },
     {
@@ -792,8 +792,8 @@
       "type": "house",
       "biome": "marsh_of_spores",
       "buildingType": "alchemist",
-      "x": 1576,
-      "y": 1216,
+      "x": 1720,
+      "y": 1148,
       "label": "Invernadero de Esporas Avanzado"
     },
     {
@@ -849,7 +849,7 @@
       "archetype": "hound",
       "element": "plantas",
       "name": "Acechador de Ciénaga Sur",
-      "x": 1283,
+      "x": 1395,
       "y": 1288
     },
     {
