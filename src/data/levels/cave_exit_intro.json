@@ -482,8 +482,8 @@
     {
       "id": "m1_campfire",
       "propType": "campfire_clock",
-      "x": 1248,
-      "y": 616,
+      "x": 1300,
+      "y": 712,
       "label": "Fogata del Claro",
       "optional": true
     },
@@ -518,7 +518,7 @@
       "targetInterior": "cave_ember_grotto",
       "label": "Cueva de las Brasas",
       "x": 1376,
-      "y": 96,
+      "y": 66,
       "optional": true
     },
     {

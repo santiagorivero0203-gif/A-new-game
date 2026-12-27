@@ -939,13 +939,14 @@ export class Tilemap {
       }
     }
     this._fillRect(41, 4, 45, 7, 5);    // Mirador del Portal Norte a Caldera (elev 3)
+    this._fillRect(48, 5, 52, 6, 2);    // Afloramiento rocoso para encastrar entrada de Cueva Micelar (ov2_cave_door)
 
     // 4.5. Canal acuático limpio al sur del Santuario Inundado y al este del Embarcadero SO (impide rodear compuertas/zarzas por tierra)
     this._fillRect(28, 20, 58, 21, 3);
     this._fillRect(15, 55, 17, 68, 3);
 
     // 5. Puentes de madera de palafito (tile = 4) conectando el Archipiélago sin extremos rotos
-    this._fillRect(15, 59, 23, 60, 4); // Embarcadero SO -> Poblado (ancho 64px exacto para m2_west_bridge_vines)
+    this._fillRect(15, 59, 23, 61, 4); // Embarcadero SO -> Poblado (ancho 96px exacto para m2_west_bridge_vines de 78px)
     this._fillRect(14, 43, 16, 52, 4); // Pasarela vertical hacia Atolón Druida Sur (enlazada en L con r=50..52)
     this._fillRect(14, 50, 23, 52, 4); // Enlace Poblado -> Puente Druida (separado del Embarcadero por canal r=53..55)
     this._fillRect(20, 34, 24, 36, 4); // Atolón Druida -> Archipiélago Oeste (bucle!)
@@ -955,7 +956,7 @@ export class Tilemap {
     this._fillRect(42, 19, 43, 23, 4); // Calzada Norte sobre el canal (ancho exacto para m2_citadel_gate)
 
     // 6. Escalinatas 2.5D de palafito/piedra (tile = 6)
-    this._fillRect(23, 59, 24, 60, 6); // Subida Oeste a Poblado Velo Hongar (elev 1 -> 2, alineada al puente)
+    this._fillRect(23, 59, 24, 61, 6); // Subida Oeste a Poblado Velo Hongar (elev 1 -> 2, alineada al puente)
     this._fillRect(42, 49, 43, 50, 6); // Bajada Norte de Poblado al Archipiélago (elev 2 -> 1, alineada al puente)
     this._fillRect(14, 41, 16, 42, 6); // Subida al Atolón Druida (elev 1 -> 2)
     this._fillRect(66, 56, 68, 57, 6); // Subida a la Meseta de la Tejedora (elev 1 -> 2)
@@ -1053,6 +1054,7 @@ export class Tilemap {
       }
     }
     this._fillRect(48, 49, 52, 52, 5); // Plataforma del Portal a Ciudadela Astral (elev 3)
+    this._fillRect(63, 8, 67, 9, 2);   // Afloramiento basáltico para encastrar Cueva de Basalto (ov3_cave_door)
   }
 
   /**
