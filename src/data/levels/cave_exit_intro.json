@@ -295,8 +295,8 @@
       "propType": "elemental_brazier",
       "label": "Brasero del Puente",
       "lightColor": "#fb923c",
-      "x": 644,
-      "y": 512
+      "x": 616,
+      "y": 516
     },
     {
       "id": "m1_bridge_vines",
@@ -459,8 +459,8 @@
     {
       "id": "m1_backtrack_kinetic",
       "propType": "kinetic_barrier",
-      "x": 1416,
-      "y": 480,
+      "x": 1408,
+      "y": 496,
       "isBacktrackSecret": true,
       "optional": true,
       "runeColor": "#38BDF8",
@@ -470,7 +470,7 @@
     {
       "id": "m1_backtrack_pylon",
       "propType": "ether_pylon",
-      "x": 664,
+      "x": 596,
       "y": 910,
       "isBacktrackSecret": true,
       "optional": true,
@@ -490,8 +490,8 @@
     {
       "id": "m1_mural",
       "propType": "ancient_mural",
-      "x": 632,
-      "y": 1518,
+      "x": 680,
+      "y": 1488,
       "label": "Mural de la Cueva Hendida",
       "sketchKind": "relic_arch",
       "loreText": "Representa la unión del Brazalete con los cuatro Núcleos Elementales antes de la Fractura.",
@@ -528,8 +528,8 @@
       "attachedToHouse": true,
       "targetInterior": "interior_tarak_cabin",
       "label": "Cabaña de Tarak",
-      "x": 995,
-      "y": 572,
+      "x": 927,
+      "y": 612,
       "optional": true
     },
     {
@@ -539,8 +539,8 @@
       "attachedToHouse": true,
       "targetInterior": "interior_forge_workshop",
       "label": "Taller del Herrero",
-      "x": 1218,
-      "y": 470,
+      "x": 1234,
+      "y": 548,
       "optional": true
     },
     {
@@ -558,23 +558,23 @@
       "label": "Poste de la Ruta",
       "directionsText": "← Aldea del Alba · ↑ Cresta Norte (Cueva Secreta) · → Viaducto del Guardián Zarza",
       "x": 920,
-      "y": 1550,
+      "y": 1424,
       "optional": true
     },
     {
       "id": "ov1_fountain",
       "propType": "water_fountain",
       "label": "Fuente de la Plaza",
-      "x": 1408,
-      "y": 352,
+      "x": 1416,
+      "y": 624,
       "optional": true
     },
     {
       "id": "ov1_banner_1",
       "propType": "banner_pole",
       "bannerColor": "#3B6E5C",
-      "x": 864,
-      "y": 608,
+      "x": 860,
+      "y": 676,
       "optional": true
     },
     {
@@ -582,21 +582,21 @@
       "propType": "banner_pole",
       "bannerColor": "#3B6E5C",
       "x": 1432,
-      "y": 1550,
+      "y": 1424,
       "optional": true
     },
     {
       "id": "ov1_lantern_1",
       "propType": "stone_lantern",
-      "x": 905,
-      "y": 607,
+      "x": 860,
+      "y": 628,
       "optional": true
     },
     {
       "id": "ov1_lantern_2",
       "propType": "stone_lantern",
-      "x": 912,
-      "y": 1546,
+      "x": 872,
+      "y": 1424,
       "optional": true
     },
     {
@@ -615,16 +615,16 @@
       "biome": "cave_exit_intro",
       "buildingType": "cottage",
       "label": "Posada del Alba",
-      "x": 968,
-      "y": 468
+      "x": 900,
+      "y": 504
     },
     {
       "type": "house",
       "biome": "cave_exit_intro",
       "buildingType": "forge",
       "label": "Herrería del Valle",
-      "x": 1200,
-      "y": 368
+      "x": 1216,
+      "y": 432
     },
     {
       "type": "house",

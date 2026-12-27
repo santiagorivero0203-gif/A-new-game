@@ -250,7 +250,7 @@
     {
       "id": "m4_south_bridge_cry_r",
       "propType": "crystal_rock",
-      "x": 1335,
+      "x": 1292,
       "y": 1906
     },
     {
@@ -291,7 +291,7 @@
       "propType": "weapon_shrine",
       "grantsWeapon": "relic_blade",
       "label": "Cenit Astral del Alba",
-      "x": 2168,
+      "x": 2224,
       "y": 1518
     },
     {

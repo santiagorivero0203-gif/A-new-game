@@ -517,7 +517,7 @@
     {
       "id": "m3_vault_pylon",
       "propType": "ether_pylon",
-      "x": 1464,
+      "x": 1520,
       "y": 686,
       "isBacktrackSecret": true,
       "optional": true,

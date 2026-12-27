@@ -369,8 +369,8 @@
     {
       "id": "m2_outer_obelisk",
       "propType": "runic_obelisk",
-      "x": 960,
-      "y": 1248,
+      "x": 912,
+      "y": 1228,
       "biomeTint": "marsh",
       "runeColor": "#2dd4bf",
       "essenceReward": 5,
@@ -393,8 +393,8 @@
     {
       "id": "m2_obelisk_north",
       "propType": "runic_obelisk",
-      "x": 440,
-      "y": 1614,
+      "x": 352,
+      "y": 1904,
       "runeColor": "#34D399",
       "label": "Obelisco del Micelio Norte",
       "essenceReward": 24,
@@ -480,7 +480,7 @@
       "label": "Poste de la Ruta",
       "directionsText": "← Poblado Central · ↑ Mirador Norte · → Santuario de la Matriarca",
       "x": 1336,
-      "y": 910,
+      "y": 840,
       "optional": true
     },
     {
@@ -517,8 +517,8 @@
     {
       "id": "ov2_lantern_2",
       "propType": "stone_lantern",
-      "x": 1432,
-      "y": 910,
+      "x": 1416,
+      "y": 840,
       "optional": true
     },
     {
@@ -527,7 +527,7 @@
       "label": "Cofre del Sendero Sur",
       "essenceReward": 24,
       "x": 1400,
-      "y": 1230,
+      "y": 1272,
       "optional": true
     }
   ],

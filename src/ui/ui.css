@@ -6982,6 +6982,7 @@ body.tutorial-active #hud-gameplay-layer *:not(.tutorial-spotlight-active) {
 }
 
 .drake-journal-book {
+  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0;
@@ -7806,6 +7807,8 @@ body.tutorial-active #hud-gameplay-layer *:not(.tutorial-spotlight-active) {
   bottom: max(18px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  text-align: center;
   background: rgba(13, 19, 28, 0.88);
   border: 1.5px solid var(--bco-accent, #FB923C);
   color: #FEF08A;
@@ -7814,7 +7817,7 @@ body.tutorial-active #hud-gameplay-layer *:not(.tutorial-spotlight-active) {
   font-family: 'Outfit', sans-serif;
   font-size: 12px;
   font-weight: 900;
-  white-space: nowrap;
+  white-space: normal;
   pointer-events: none;
 }
 

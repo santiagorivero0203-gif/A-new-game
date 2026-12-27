@@ -809,9 +809,9 @@ export class Tilemap {
     // Bucle de atajo SO -> Valle Sur (conectado tras el puente oeste del valle)
     this._carvePathChain([[14, 32], [14, 44], [20, 46]], 1, 1, prot, 0.6, 1.5);
 
-    // Aldea del Alba (Hub Central): anillo completo + Calzada empedrada + Bucle Norte al Ciervo
+    // Aldea del Alba (Hub Central): anillo completo + Calzada empedrada + Avenida Norte visible + Bucle Norte al Ciervo
     this._carvePathChain([[26, 18], [30, 16], [36, 15], [44, 16], [46, 22], [42, 28], [36, 30], [30, 27], [26, 22], [26, 18]], 1, 1, prot, 0.45, 0.9);
-    this._carvePathChain([[32, 15], [32, 9], [39, 7], [46, 8], [46, 15]], 1, 1, prot, 0.55, 1.7);
+    this._carvePathChain([[35, 19], [35, 14], [35, 9], [40, 7], [46, 8], [46, 15]], 1, 1, prot, 0.4, 1.7);
     // Descenso desde Plaza Mayor hacia Garganta del Roble (Sur)
     this._carvePathChain([[36, 22], [36, 34], [37, 42]], 1, 1, prot, 0.25, 0.7);
 
@@ -833,7 +833,7 @@ export class Tilemap {
     // 5. Escalinatas 2.5D de piedra tallada (tile = 6) conectando cada terraza elevada
     this._fillRect(13, 10, 15, 11, 6); // Bajada de la Meseta de la Cueva (elev 2 -> 1)
     this._fillRect(13, 24, 15, 25, 6); // Subida al Pedestal del Núcleo de Fuego (elev 1 -> 2)
-    this._fillRect(31, 12, 33, 13, 6); // Subida Oeste a la Cresta Norte (elev 1 -> 2)
+    this._fillRect(34, 12, 36, 13, 6); // Subida Central despejada a la Cresta Norte (elev 1 -> 2)
     this._fillRect(45, 12, 47, 13, 6); // Subida Este a la Cresta Norte (elev 1 -> 2)
     this._fillRect(41, 7, 42, 9, 6);   // Escalinata a la Cumbre del Ciervo (elev 2 -> 3)
     this._fillRect(36, 33, 38, 35, 6); // Garganta del Roble hacia Valle Sur
