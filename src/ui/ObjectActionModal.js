@@ -143,7 +143,7 @@ export class ObjectActionModal {
 
     const subBar = this.backdrop.querySelector('#oam-subtitle-bar');
     if (subBar) {
-      if (variant === 'signpost') {
+      if (variant === 'signpost' || variant === 'vow_stele') {
         subBar.textContent = '';
         subBar.classList.add('hidden');
       } else if (cfg.effectText) {
