@@ -5,11 +5,84 @@
  * Define migración, normalización, creación de borradores y cálculo determinista
  * de árboles perimetrales compartido entre el Motor (`LevelLoader`) y el Editor (`LevelEditor`).
  * @author Be a Legend Team
- * @version 2.0.0
+ * @version 3.0.0
  */
 
 /** Versión actual del esquema de datos de zona/nivel */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
+
+/** Mapa de inferencia de perfil atmosférico desde bioma/layout */
+const BIOME_TO_ATMOSPHERE = {
+  interior_forge: 'interior_forge',
+  interior_wood: 'interior_wood_cabin',
+  interior_wood_cabin: 'interior_wood_cabin',
+  interior_apothecary: 'interior_apothecary',
+  interior_inn: 'interior_inn',
+  interior_study: 'interior_study',
+  interior_shrine: 'interior_shrine',
+  cave_grotto: 'cave_grotto',
+  cave_mycelium: 'cave_mycelium',
+  cave_basalt: 'cave_basalt',
+  cave_astral: 'cave_astral',
+  cave_exit_intro: 'cave_exit_intro',
+  starting_clearing: 'cave_exit_intro',
+  marsh_of_spores: 'marsh_of_spores',
+  ash_caldera: 'ash_caldera',
+  astral_citadel: 'astral_citadel'
+};
+
+/** Mapa de inferencia de preset acústico desde perfil atmosférico */
+const ATMOSPHERE_TO_ACOUSTICS = {
+  interior_forge: 'forge_stone',
+  interior_wood_cabin: 'wood_cabin',
+  interior_apothecary: 'apothecary_glass',
+  interior_inn: 'inn_warm',
+  interior_study: 'study_quiet',
+  interior_shrine: 'shrine_hall',
+  cave_grotto: 'cave_echo',
+  cave_mycelium: 'cave_echo',
+  cave_basalt: 'cave_echo',
+  cave_astral: 'cave_echo',
+  cave_exit_intro: 'exterior_open',
+  marsh_of_spores: 'exterior_open',
+  ash_caldera: 'exterior_open',
+  astral_citadel: 'exterior_open'
+};
+
+/**
+ * Infiere el tipo de espacio (`overworld`, `interior`, `cave`, `dungeon`) de forma retrocompatible.
+ * @param {Object} raw
+ * @param {string} id
+ * @param {string} biome
+ * @returns {'overworld'|'interior'|'dungeon'|'cave'}
+ */
+function inferSpaceType(raw, id, biome) {
+  const valid = ['overworld', 'interior', 'dungeon', 'cave'];
+  if (raw && valid.includes(raw.spaceType)) return raw.spaceType;
+  const lowId = String(id || '').toLowerCase();
+  const lowBiome = String(biome || '').toLowerCase();
+  if (lowId.startsWith('interior_') || lowBiome.startsWith('interior_')) return 'interior';
+  if (lowId !== 'cave_exit_intro' && (lowId.startsWith('cave_') || lowBiome.startsWith('cave_grotto') || lowBiome.startsWith('cave_mycelium') || lowBiome.startsWith('cave_basalt') || lowBiome.startsWith('cave_astral'))) {
+    return 'cave';
+  }
+  if (raw && raw.isInterior) return 'interior';
+  return 'overworld';
+}
+
+/**
+ * Infiere el modo de encuadre de cámara según tipo de espacio y dimensiones en tiles.
+ * @param {Object} raw
+ * @param {string} spaceType
+ * @param {number} cols
+ * @param {number} rows
+ * @returns {'free'|'center_void'|'clamped_scroll'}
+ */
+function inferCameraClampMode(raw, spaceType, cols, rows) {
+  const valid = ['free', 'center_void', 'clamped_scroll'];
+  if (raw && valid.includes(raw.cameraClampMode)) return raw.cameraClampMode;
+  if (spaceType === 'interior' && cols <= 20 && rows <= 12) return 'center_void';
+  return 'clamped_scroll';
+}
 
 /**
  * Calcula las coordenadas exactas de los árboles perimetrales a partir de `perimeterConfig`.
@@ -114,14 +187,18 @@ export function computePerimeterTrees(levelData, terrainGrid = null) {
  * @returns {Object} Documento plano de Zona
  */
 export function createBlankLevel(options = {}) {
-  const cols = Math.max(16, Math.min(160, parseInt(options.cols, 10) || 52));
-  const rows = Math.max(16, Math.min(120, parseInt(options.rows, 10) || 36));
+  const cols = Math.max(10, Math.min(160, parseInt(options.cols, 10) || 52));
+  const rows = Math.max(10, Math.min(120, parseInt(options.rows, 10) || 36));
   const tileSize = 32;
   const biome = options.biome || options.worldId || 'cave_exit_intro';
   const worldId = options.worldId || biome;
   const id = options.id || `zone_${Date.now().toString(36)}`;
   const zoneId = options.zoneId || id;
   const name = options.name || 'Nueva Zona';
+  const spaceType = inferSpaceType(options, id, biome);
+  const atmosphereProfileId = options.atmosphereProfileId || BIOME_TO_ATMOSPHERE[biome] || 'cave_exit_intro';
+  const acousticsPreset = options.acousticsPreset || ATMOSPHERE_TO_ACOUSTICS[atmosphereProfileId] || 'exterior_open';
+  const cameraClampMode = inferCameraClampMode(options, spaceType, cols, rows);
 
   const defaultSpawnX = Math.floor(cols * tileSize * 0.15);
   const defaultSpawnY = Math.floor(rows * tileSize * 0.25);
@@ -139,6 +216,11 @@ export function createBlankLevel(options = {}) {
     worldTitle: options.worldTitle || name,
     biome,
     layoutPreset: options.layoutPreset || biome,
+    spaceType,
+    isInterior: Boolean(options.isInterior || spaceType === 'interior' || spaceType === 'cave' || spaceType === 'dungeon'),
+    cameraClampMode,
+    atmosphereProfileId,
+    acousticsPreset,
     weather: options.weather || 'pollen',
     cols,
     rows,
@@ -161,6 +243,9 @@ export function createBlankLevel(options = {}) {
     corridorZones: [],
     elevationZones: [],
     cameraVolumes: [],
+    karmaPropRules: [],
+    windowShafts: [],
+    airlockConfig: { enabled: false, corridorTiles: 10, gatePropId: null },
     lights: [],
     props: [],
     entities: [],
@@ -183,8 +268,8 @@ export function normalizeLevel(raw, { generateMissingGrid = null } = {}) {
   }
 
   const mapCfg = raw.map || raw;
-  const cols = Math.max(16, Math.min(160, parseInt(raw.cols || mapCfg.cols, 10) || 52));
-  const rows = Math.max(16, Math.min(120, parseInt(raw.rows || mapCfg.rows, 10) || 36));
+  const cols = Math.max(10, Math.min(160, parseInt(raw.cols || mapCfg.cols, 10) || 52));
+  const rows = Math.max(10, Math.min(120, parseInt(raw.rows || mapCfg.rows, 10) || 36));
   const tileSize = parseInt(raw.tileSize || mapCfg.tileSize, 10) || 32;
 
   const worldId = raw.worldId || raw.biome || raw.layoutPreset || 'cave_exit_intro';
@@ -193,6 +278,10 @@ export function normalizeLevel(raw, { generateMissingGrid = null } = {}) {
   const id = raw.id || `zone_${Date.now().toString(36)}`;
   const zoneId = raw.zoneId || id;
   const name = raw.name || raw.worldTitle || 'Zona Sin Título';
+  const spaceType = inferSpaceType(raw, id, biome);
+  const cameraClampMode = inferCameraClampMode(raw, spaceType, cols, rows);
+  const atmosphereProfileId = raw.atmosphereProfileId || BIOME_TO_ATMOSPHERE[biome] || (spaceType === 'interior' ? 'interior_wood_cabin' : 'cave_exit_intro');
+  const acousticsPreset = raw.acousticsPreset || ATMOSPHERE_TO_ACOUSTICS[atmosphereProfileId] || 'exterior_open';
 
   const fallbackSpawn = {
     x: Math.floor(cols * tileSize * 0.15),
@@ -269,6 +358,23 @@ export function normalizeLevel(raw, { generateMissingGrid = null } = {}) {
     };
   }
 
+  const karmaPropRules = Array.isArray(raw.karmaPropRules)
+    ? raw.karmaPropRules.filter(r => r && typeof r.propId === 'string').map(r => ({ ...r }))
+    : [];
+  const windowShafts = Array.isArray(raw.windowShafts)
+    ? raw.windowShafts.filter(w => w && Array.isArray(w.points) && w.points.length >= 3).map(w => ({
+      ...w,
+      points: w.points.map(pt => [Number(pt[0]) || 0, Number(pt[1]) || 0])
+    }))
+    : [];
+  const airlockConfig = (raw.airlockConfig && typeof raw.airlockConfig === 'object')
+    ? {
+      enabled: Boolean(raw.airlockConfig.enabled),
+      corridorTiles: Math.max(4, parseInt(raw.airlockConfig.corridorTiles, 10) || 10),
+      gatePropId: raw.airlockConfig.gatePropId || null
+    }
+    : { enabled: false, corridorTiles: 10, gatePropId: null };
+
   return {
     schemaVersion: SCHEMA_VERSION,
     id,
@@ -280,6 +386,11 @@ export function normalizeLevel(raw, { generateMissingGrid = null } = {}) {
     worldTitle: raw.worldTitle || name,
     biome,
     layoutPreset,
+    spaceType,
+    isInterior: Boolean(raw.isInterior || spaceType === 'interior' || spaceType === 'cave' || spaceType === 'dungeon'),
+    cameraClampMode,
+    atmosphereProfileId,
+    acousticsPreset,
     weather: raw.weather || 'pollen',
     cols,
     rows,
@@ -298,6 +409,9 @@ export function normalizeLevel(raw, { generateMissingGrid = null } = {}) {
     corridorZones,
     elevationZones: Array.isArray(raw.elevationZones) ? raw.elevationZones.map(z => ({ ...z })) : [],
     cameraVolumes: Array.isArray(raw.cameraVolumes) ? raw.cameraVolumes.map(v => ({ ...v })) : [],
+    karmaPropRules,
+    windowShafts,
+    airlockConfig,
     lights,
     props,
     entities,

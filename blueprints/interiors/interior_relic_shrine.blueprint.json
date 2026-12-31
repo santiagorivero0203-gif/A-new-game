@@ -1,0 +1,30 @@
+{
+  "blueprintVersion": 1,
+  "id": "interior_relic_shrine",
+  "name": "Santuario de la Reliquia",
+  "worldTitle": "Interior · Santuario de Resonancia",
+  "spaceType": "interior",
+  "biome": "interior_shrine",
+  "atmosphereProfileId": "interior_shrine",
+  "acousticsPreset": "shrine_hall",
+  "baseFloorTile": "stone_slate",
+  "wallTile": "wall_stone",
+  "pathTile": "shrine_tile",
+  "ambientColor": "rgba(13, 19, 28, 0.56)",
+  "sizeTiles": { "cols": 20, "rows": 14 },
+  "northWallRows": 2,
+  "entrance": { "side": "south", "col": 10, "returnToExterior": true, "label": "Salida" },
+  "windowShafts": [],
+  "zones": [
+    { "id": "brazier_corridor_w", "bounds": [3, 4, 3, 6], "floorTile": "shrine_tile", "props": ["elemental_brazier", "elemental_brazier"] },
+    { "id": "brazier_corridor_e", "bounds": [14, 4, 3, 6], "floorTile": "shrine_tile", "props": ["elemental_brazier", "elemental_brazier"] },
+    { "id": "sanctum_core", "bounds": [7, 2, 6, 4], "floorTile": "shrine_tile", "props": ["relic_pedestal", "sanctuary_altar", "solar_seal", "restoration_site"] }
+  ],
+  "npcs": [],
+  "lights": [
+    { "preset": "shrine_core", "anchorTile": [10, 4] },
+    { "preset": "shrine_brazier", "anchorTile": [4, 7] },
+    { "preset": "shrine_brazier", "anchorTile": [15, 7] },
+    { "preset": "emissive_rune", "anchorTile": [10, 4] }
+  ]
+}

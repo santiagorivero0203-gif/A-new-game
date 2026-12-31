@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "ash_caldera",
   "worldId": "ash_caldera",
   "zoneId": "ash_caldera",
@@ -644,6 +644,32 @@
       "x": 2334,
       "y": 1280,
       "optional": true
+    },
+    {
+      "id": "ov3_inn_door",
+      "propType": "door_portal",
+      "doorStyle": "house_threshold",
+      "x": 608,
+      "y": 1340,
+      "targetInterior": "interior_regional_inn",
+      "label": "Posada de Ceniza"
+    },
+    {
+      "id": "ov3_apothecary_door",
+      "propType": "door_portal",
+      "doorStyle": "house_threshold",
+      "x": 396,
+      "y": 1340,
+      "targetInterior": "interior_alchemist_apothecary",
+      "label": "Alambique Ígneo"
+    },
+    {
+      "id": "ov3_vein_1",
+      "propType": "mineral_vein",
+      "materialId": "basalt_core",
+      "x": 760,
+      "y": 1180,
+      "label": "Veta de Basalto"
     }
   ],
   "entities": [
@@ -1359,5 +1385,9 @@
       "y2": 1728,
       "level": 3
     }
-  ]
+  ],
+  "spaceType": "overworld",
+  "cameraClampMode": "clamped_scroll",
+  "atmosphereProfileId": "ash_caldera",
+  "acousticsPreset": "exterior_open"
 }

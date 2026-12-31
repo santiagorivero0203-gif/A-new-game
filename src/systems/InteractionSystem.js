@@ -1,3 +1,5 @@
+import { getInteractableSpec } from '../data/InteractableStageRegistry.js';
+
 /**
  * @module InteractionSystem
  * @description Sistema encargado de detectar y disparar interacciones contextuales por proximidad
@@ -91,13 +93,16 @@ export class InteractionSystem {
     if (isNpc) {
       if (closestTarget.role === 'blacksmith') verb = 'FORJAR';
       else if (closestTarget.role === 'alchemist') verb = 'POCIONES';
+      else if (closestTarget.role === 'innkeeper') verb = 'POSADA';
+      else if (closestTarget.role === 'cartographer') verb = 'MAPAS';
       else verb = 'HABLAR';
+    } else if (closestTarget.propType === 'watchtower') {
+      verb = closestTarget.isActivated ? 'MAPA' : 'ATALAYA';
+    } else if (closestTarget.propType === 'door_portal') {
+      verb = closestTarget.returnToExterior ? 'SALIR' : 'ENTRAR';
+    } else if (closestTarget.propType) {
+      verb = getInteractableSpec(closestTarget.propType).verb || 'EXAMINAR';
     }
-    else if (closestTarget.propType === 'sanctuary_altar') verb = 'SANTUARIO';
-    else if (closestTarget.propType === 'horde_totem' || closestTarget.propType === 'horde_stela') verb = 'DESAFÍO';
-    else if (closestTarget.propType === 'relic_pedestal') verb = 'DESPERTAR';
-    else if (closestTarget.propType === 'watchtower') verb = closestTarget.isActivated ? 'MAPA' : 'ATALAYA';
-    else if (closestTarget.propType === 'door_portal') verb = closestTarget.returnToExterior ? 'SALIR' : 'ENTRAR';
 
     const name = closestTarget.name || closestTarget.label || 'Objeto Ancestral';
     const key = `${verb}:${name}`;

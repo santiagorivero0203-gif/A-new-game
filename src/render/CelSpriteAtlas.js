@@ -4078,6 +4078,99 @@ export class CelSpriteAtlas {
   }
 
   /**
+   * Retrato pixel-art de primer plano (96×112 px) de Santi sosteniendo la Espada del Alba
+   * o alzando la Égida, con evolución visual por nivel y acabado reactivo al Karma en Nv. 9.
+   * @param {Object} [opts]
+   * @returns {HTMLCanvasElement|null}
+   */
+  static getSantiForgeCloseup(opts = {}) {
+    if (typeof document === 'undefined') return null;
+    const mode = opts.mode || 'weapon';
+    const wLvl = opts.weaponLevel || 1;
+    const sLvl = opts.shieldLevel || 1;
+    const enchant = opts.enchantColor || '#38BDF8';
+    const karma = opts.karmaLevel || 0;
+    const blink = opts.blink ? 1 : 0;
+    const breath = opts.breathFrame ? 1 : 0;
+    const kTag = wLvl >= 9 ? (karma >= 5 ? 'gold' : karma <= -5 ? 'eclipse' : 'std') : 'std';
+    const key = `santi_closeup_${mode}_${wLvl}_${sLvl}_${enchant}_${kTag}_${blink}_${breath}`;
+    if (CelSpriteAtlas._cache.has(key)) return CelSpriteAtlas._cache.get(key);
+
+    const c = document.createElement('canvas');
+    c.width = 96;
+    c.height = 112;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.imageSmoothingEnabled = false;
+      const by = breath;
+      // Capa y torso
+      ctx.fillStyle = INK;
+      ctx.fillRect(26, 54 + by, 44, 54);
+      ctx.fillStyle = '#192330';
+      ctx.fillRect(28, 56 + by, 40, 50);
+      ctx.fillStyle = '#2F4054';
+      ctx.fillRect(34, 58 + by, 28, 12);
+      ctx.fillStyle = '#D4A349';
+      ctx.fillRect(42, 62 + by, 12, 4);
+
+      // Cabeza y cabello de Santi
+      ctx.fillStyle = INK;
+      ctx.fillRect(30, 18 + by, 36, 38);
+      ctx.fillStyle = '#E8C3A3';
+      ctx.fillRect(34, 26 + by, 28, 28);
+      ctx.fillStyle = '#3B2820';
+      ctx.fillRect(28, 16 + by, 40, 14);
+      ctx.fillRect(28, 22 + by, 8, 18);
+      ctx.fillRect(60, 22 + by, 8, 14);
+      // Ojos / parpadeo
+      ctx.fillStyle = '#0D131C';
+      if (blink) {
+        ctx.fillRect(38, 39 + by, 6, 2);
+        ctx.fillRect(52, 39 + by, 6, 2);
+      } else {
+        ctx.fillRect(39, 36 + by, 5, 6);
+        ctx.fillRect(53, 36 + by, 5, 6);
+        ctx.fillStyle = '#E6ECF2';
+        ctx.fillRect(40, 37 + by, 2, 2);
+        ctx.fillRect(54, 37 + by, 2, 2);
+      }
+
+      if (mode === 'shield') {
+        // Égida alzada en primer plano
+        const shCol = sLvl >= 7 ? '#A855F7' : sLvl >= 5 ? '#334155' : sLvl >= 3 ? '#9CB3C9' : '#7A4E2D';
+        ctx.fillStyle = INK;
+        ctx.fillRect(10, 48 + by, 40, 48);
+        ctx.fillStyle = shCol;
+        ctx.fillRect(13, 51 + by, 34, 42);
+        ctx.fillStyle = '#D4A349';
+        ctx.fillRect(18, 56 + by, 24, 4);
+        ctx.fillRect(28, 60 + by, 4, 26);
+      } else {
+        // Espada del Alba en diagonal
+        const bladeCol = kTag === 'gold' ? '#D4A349' : kTag === 'eclipse' ? '#475569' : '#CBD5E1';
+        ctx.save();
+        ctx.translate(22, 76 + by);
+        ctx.rotate(-0.62);
+        // Empuñadura y guarda
+        ctx.fillStyle = '#5C381E';
+        ctx.fillRect(-10, -3, 12, 6);
+        ctx.fillStyle = wLvl >= 2 ? '#D4A349' : '#64748B';
+        ctx.fillRect(0, -9, 6, 18);
+        // Hoja + filo elemental
+        ctx.fillStyle = INK;
+        ctx.fillRect(6, -6, 62, 12);
+        ctx.fillStyle = bladeCol;
+        ctx.fillRect(6, -4, 58, 8);
+        ctx.fillStyle = enchant;
+        ctx.fillRect(12, -1, 44, 2);
+        ctx.restore();
+      }
+    }
+    CelSpriteAtlas._cache.set(key, c);
+    return c;
+  }
+
+  /**
    * Pre-hornea los 4 fotogramas base de Santi al iniciar la aventura y encola
    * sus variantes despiertas junto con proyectiles comunes para eliminar horneados en combate.
    */

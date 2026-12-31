@@ -1,18 +1,18 @@
 /**
  * @module LightManager
- * @description Gestor de iluminación atmosférica y halos de color sobre lienzo secundario (`#light-canvas`).
+ * @description Gestor de iluminación atmosférica cuantizada pixel-art (4 bandas discretas)
+ * y 4 primitivas de luz Zero-GC sobre `#light-canvas`:
+ * - `radial_spot`: foco circular cuantizado (antorchas, braseros, aura de Santi).
+ * - `freeform_poly`: polígono de 4 vértices para haces de ventanas sincronizados con `WorldClock`.
+ * - `directional_bounce`: elipse 2:1 achatada para rebotes rasantes sobre suelo/muro.
+ * - `emissive_exempt`: halo aditivo ligero aplicado **después** de la capa de oscuridad.
  *
- * Soporta dos modos complementarios sobre HTML5 Canvas 2D:
- * - **Modo Interior (`isInterior = true`)**: Penumbra densa con recorte suave (`destination-out`).
- * - **Modo Exterior por Bioma (`setBiomeAtmosphere`)**: Tinte atmosférico Hue-Shifted índigo/violáceo/cálido
- *   no destructivo (`0.14–0.38` alpha) combinado con halo de color aditivo (`lighter`) sobre
- *   fuentes de luz dinámicas (antorchas, grietas de magma, esporas bioluminiscentes y portales).
- * - **Consulta Zero-GC (`getNearestLight`)**: Expone la fuente luminosa más cercana a una entidad
- *   sin reservar objetos por frame, permitiendo a `Renderer.js` inclinar las sombras de los pies.
- *
+ * Presupuesto estricto: máximo 8 luces activas simultáneas dentro del viewport visible.
  * @author Be a Legend Team
- * @version 2.0.0
+ * @version 3.0.0
  */
+
+import { getAtmosphereProfile } from '../data/AtmosphereProfiles.js';
 
 /**
  * Tintes atmosféricos preconfigurados por bioma con desplazamiento cromático frío/cálido.
@@ -26,10 +26,14 @@ export const BIOME_AMBIENT_TINTS = {
   astral_citadel: 'rgba(19, 14, 48, 0.34)'
 };
 
+const MAX_ACTIVE_LIGHTS_PER_VIEWPORT = 8;
+const STEP_RADII = [1.0, 0.76, 0.50, 0.26];
+const STEP_ALPHAS = [0.12, 0.36, 0.68, 1.00];
+
 export class LightManager {
   /**
-   * @param {HTMLCanvasElement} canvas - Lienzo dedicado (`#light-canvas`) superpuesto al mundo.
-   * @param {boolean} [isInterior=false] - Si inicia en modo interior oscuro o exterior atmosférico.
+   * @param {HTMLCanvasElement} canvas - Lienzo dedicado (`#light-canvas`)
+   * @param {boolean} [isInterior=false]
    */
   constructor(canvas, isInterior = false) {
     this.canvas = canvas;
@@ -40,68 +44,82 @@ export class LightManager {
 
     this.isInterior = isInterior;
     this.biomeKey = 'cave_exit_intro';
+    this.atmosphereProfileId = 'cave_exit_intro';
     this.ambientLight = isInterior
-      ? 'rgba(8, 10, 24, 0.86)'
+      ? 'rgba(13, 19, 28, 0.56)'
       : BIOME_AMBIENT_TINTS.cave_exit_intro;
 
-    /** @type {Array<{x: number, y: number, radius: number, color?: string, intensity?: number, flickerSpeed?: number, _currentRadius?: number, _phase?: number}>} */
+    /** @type {Array<Object>} Lista de luces activas en el nivel */
     this.lights = [];
+    this._glowMult = 1.0;
     this._isCanvasCleared = false;
     this._renderCooldown = 0;
     this._dirty = true;
     this._lastCamX = NaN;
     this._lastCamY = NaN;
     this._lastZoom = NaN;
+    this._isNightNow = false;
+    this._sunSkewX = 0;
+    this._sunSkewY = 0;
+    this._shaftColor = '#CBD5E1';
+    this._shaftAlpha = 0.16;
 
-    // Cachés Zero-GC para consultas de sombra direccional y proyección de cámara
+    // Cachés Zero-GC para consultas de sombra direccional, proyección y polígonos
     this._nearestCache = { found: false, distSq: Infinity, dx: 0, dy: 0, light: null };
-    this._screenOut = { x: 0, y: 0 };
+    this._polyBuf = new Float32Array(8);
+    this._shaftBoundsCache = [];
 
-    // Máscaras radiales pre-horneadas para evitar createRadialGradient en cada frame
-    this._cutoutMask = this._createRadialMask('rgba(255,255,255,1)', 'rgba(255,255,255,0.45)', 'rgba(255,255,255,0)');
+    // Máscaras radiales cuantizadas (4 escalones discretos, 0 alocaciones en runtime)
+    this._cutoutMask = this._createSteppedMask('#FFFFFF');
     this._colorMasks = new Map();
 
     this._syncCanvasVisibility();
   }
 
   /**
-   * Pre-hornea una máscara radial reutilizable de 128x128 px (cero alocaciones por frame).
+   * Pre-hornea una máscara radial cuantizada de 128×128 px con 4 bandas discretas
+   * (`1.00, 0.68, 0.36, 0.12, 0.00`) para conservar nitidez pixel-art sin halos borrosos.
+   * @param {string} fillColor
+   * @returns {HTMLCanvasElement|null}
    * @private
    */
-  _createRadialMask(c0, cMid, cEnd) {
+  _createSteppedMask(fillColor) {
     if (typeof document === 'undefined') return null;
     const c = document.createElement('canvas');
     c.width = 128;
     c.height = 128;
     const gctx = c.getContext('2d');
     if (gctx) {
-      const grad = gctx.createRadialGradient(64, 64, 6, 64, 64, 64);
-      grad.addColorStop(0, c0);
-      if (cMid) grad.addColorStop(0.55, cMid);
-      grad.addColorStop(1, cEnd);
-      gctx.fillStyle = grad;
-      gctx.fillRect(0, 0, 128, 128);
+      gctx.imageSmoothingEnabled = false;
+      gctx.fillStyle = fillColor || '#FFFFFF';
+      for (let i = 0; i < STEP_RADII.length; i++) {
+        const r = Math.round(62 * STEP_RADII[i]);
+        gctx.globalAlpha = STEP_ALPHAS[i];
+        gctx.beginPath();
+        gctx.arc(64, 64, r, 0, Math.PI * 2);
+        gctx.fill();
+      }
+      gctx.globalAlpha = 1;
     }
     return c;
   }
 
   /**
-   * Obtiene o pre-hornea una máscara de halo cromático para un color dado.
+   * Obtiene o pre-hornea una máscara cromática cuantizada para un color dado.
    * @private
    */
   _getColorMask(color) {
-    const key = color || '#fbbf24';
+    const key = color || '#D4A349';
     let mask = this._colorMasks.get(key);
     if (!mask) {
-      mask = this._createRadialMask(key, null, 'rgba(0, 0, 0, 0)');
+      mask = this._createSteppedMask(key);
       this._colorMasks.set(key, mask);
     }
     return mask;
   }
 
   /**
-   * Reestablece el suavizado de imagen y fuerza la limpieza en el siguiente fotograma
-   * tras cualquier cambio de dimensiones del `#light-canvas`.
+   * Reestablece el suavizado desactivado y fuerza el re-horneado tras un resize.
    */
   resize() {
     if (this.ctx) {
@@ -111,11 +129,7 @@ export class LightManager {
     this._dirty = true;
   }
 
-  /**
-   * Mantiene oculto en el DOM el lienzo de iluminación porque se composta directamente
-   * sobre el canvas principal (`compositeTo`) en una sola capa GPU para 60/120 FPS estables.
-   * @private
-   */
+  /** @private */
   _syncCanvasVisibility() {
     if (this.canvas) {
       this.canvas.style.display = 'none';
@@ -123,13 +137,13 @@ export class LightManager {
   }
 
   /**
-   * Activa o desactiva la penumbra profunda de interiores (cuevas, sótanos, casas).
+   * Activa o desactiva el modo interior.
    * @param {boolean} isInterior
    */
   setInterior(isInterior) {
     this.isInterior = Boolean(isInterior);
     this.ambientLight = this.isInterior
-      ? 'rgba(8, 10, 24, 0.86)'
+      ? 'rgba(13, 19, 28, 0.56)'
       : (BIOME_AMBIENT_TINTS[this.biomeKey] || BIOME_AMBIENT_TINTS.cave_exit_intro);
     this._isCanvasCleared = false;
     this._dirty = true;
@@ -137,14 +151,29 @@ export class LightManager {
   }
 
   /**
+   * Aplica un perfil atmosférico cerrado de `AtmosphereProfiles.js`.
+   * @param {string} profileId
+   * @param {string|null} [customAmbient=null]
+   */
+  applyAtmosphereProfile(profileId, customAmbient = null) {
+    const prof = getAtmosphereProfile(profileId);
+    this.atmosphereProfileId = prof.id;
+    this._glowMult = prof.glowMult || 1.0;
+    this.ambientLight = customAmbient || prof.ambientLight;
+    this._dirty = true;
+  }
+
+  /**
    * Ajusta la atmósfera luminosa según el Bioma / Mundo activo.
-   * @param {string} biomeKey - Identificador del bioma (`cave_exit_intro`, `marsh_of_spores`, `ash_caldera`, `astral_citadel`).
-   * @param {string|null} [customAmbient=null] - Tinte RGBA opcional definido en el JSON del nivel.
+   * @param {string} biomeKey
+   * @param {string|null} [customAmbient=null]
    */
   setBiomeAtmosphere(biomeKey, customAmbient = null) {
     this.biomeKey = biomeKey || 'cave_exit_intro';
     if (!this.isInterior) {
       this.ambientLight = customAmbient || BIOME_AMBIENT_TINTS[this.biomeKey] || BIOME_AMBIENT_TINTS.cave_exit_intro;
+    } else if (customAmbient) {
+      this.ambientLight = customAmbient;
     }
     this._isCanvasCleared = false;
     this._dirty = true;
@@ -152,7 +181,7 @@ export class LightManager {
   }
 
   /**
-   * Modula el tinte ambiental y multiplicador de brillo desde `WorldClock` (solo invalida al cambiar).
+   * Modula el tinte ambiental y multiplicador de brillo desde `WorldClock`.
    * @param {string} rgbaString
    * @param {number} [glowMult=1.0]
    */
@@ -165,23 +194,121 @@ export class LightManager {
   }
 
   /**
-   * Registra una fuente de luz dinámica/estática con parpadeo orgánico opcional.
+   * Sincroniza haces de ventana (`freeform_poly`) y luces `onlyAtNight` con `WorldClock`.
+   * Diseñado para ejecutarse cada ~150 ms sin alocaciones.
+   * @param {Object} phaseInfo
+   */
+  syncWorldClock(phaseInfo) {
+    if (!phaseInfo) return;
+    const t = typeof phaseInfo.timeOfDay === 'number' ? phaseInfo.timeOfDay : 0.25;
+    const nextNight = Boolean(phaseInfo.isNight || phaseInfo.lanternsLit || t >= 0.75);
+    const nextSkewX = (phaseInfo.sunSkewX || 0) * 2.4;
+    const nextSkewY = (phaseInfo.sunSkewY || 0) * 1.8;
+
+    let nextColor = '#CBD5E1';
+    let nextAlpha = 0.16;
+    if (t >= 0.55 && t < 0.75) {
+      nextColor = '#E09F6B';
+      nextAlpha = 0.14;
+    } else if (t >= 0.75 || phaseInfo.isNight) {
+      nextColor = '#64748B';
+      nextAlpha = 0.10;
+    }
+
+    const changed =
+      nextNight !== this._isNightNow ||
+      Math.abs(nextSkewX - this._sunSkewX) > 0.25 ||
+      Math.abs(nextSkewY - this._sunSkewY) > 0.25 ||
+      nextColor !== this._shaftColor;
+
+    if (!changed) return;
+
+    this._isNightNow = nextNight;
+    this._sunSkewX = nextSkewX;
+    this._sunSkewY = nextSkewY;
+    this._shaftColor = nextColor;
+    this._shaftAlpha = nextAlpha;
+    this._dirty = true;
+  }
+
+  /**
+   * Registra los haces de ventana definidos en `level.windowShafts` como polígonos `freeform_poly`.
+   * @param {Array<Object>} windowShafts
+   */
+  setWindowShafts(windowShafts) {
+    this._shaftBoundsCache.length = 0;
+    if (!Array.isArray(windowShafts)) return;
+    for (let i = 0; i < windowShafts.length; i++) {
+      const ws = windowShafts[i];
+      if (!ws || !Array.isArray(ws.points) || ws.points.length < 4) continue;
+      this.addLight({
+        id: ws.id,
+        type: 'freeform_poly',
+        points: ws.points,
+        color: ws.color || '#CBD5E1',
+        intensity: typeof ws.alpha === 'number' ? ws.alpha : 0.16,
+        syncWorldClock: ws.syncWorldClock !== false
+      });
+    }
+  }
+
+  /**
+   * Registra una fuente de luz dinámica o estática.
    * @param {Object} light
+   * @returns {Object|undefined}
    */
   addLight(light) {
     if (!light) return;
+    const type = light.type || 'radial_spot';
     const entry = {
+      id: light.id || null,
+      type,
       x: light.x || 0,
       y: light.y || 0,
       radius: light.radius || 140,
-      color: light.color || '#fbbf24',
+      color: light.color || '#D4A349',
       intensity: light.intensity !== undefined ? light.intensity : 0.75,
       flickerSpeed: light.flickerSpeed !== undefined ? light.flickerSpeed : 1.5,
+      flickerAmp: light.flickerAmp !== undefined ? light.flickerAmp : 0.055,
+      bandCount: light.bandCount || 4,
+      onlyAtNight: Boolean(light.onlyAtNight),
+      syncWorldClock: Boolean(light.syncWorldClock),
+      points: Array.isArray(light.points) ? light.points : null,
+      disabled: Boolean(light.disabled),
+      _baseIntensity: light.intensity !== undefined ? light.intensity : 0.75,
       _currentRadius: light.radius || 140,
       _phase: Math.random() * Math.PI * 2
     };
+    if (type === 'freeform_poly' && entry.points && entry.points.length >= 4) {
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (let i = 0; i < 4; i++) {
+        const px = entry.points[i][0];
+        const py = entry.points[i][1];
+        if (px < minX) minX = px;
+        if (py < minY) minY = py;
+        if (px > maxX) maxX = px;
+        if (py > maxY) maxY = py;
+      }
+      entry.x = (minX + maxX) * 0.5;
+      entry.y = (minY + maxY) * 0.5;
+      entry.radius = Math.max(maxX - minX, maxY - minY) * 0.65;
+      this._shaftBoundsCache.push({ minX, minY, maxX, maxY });
+    }
     this.lights.push(entry);
+    this._dirty = true;
     return entry;
+  }
+
+  /**
+   * Retorna los bounding boxes cacheados de los haces de ventana activos (Zero-GC).
+   * Usado por `EnvironmentAtmosphereSystem` para recortar `DUST_SHAFT`.
+   * @returns {Array<{minX: number, minY: number, maxX: number, maxY: number}>}
+   */
+  getActiveShaftBounds() {
+    return this._shaftBoundsCache;
   }
 
   /**
@@ -192,19 +319,21 @@ export class LightManager {
     const idx = this.lights.indexOf(light);
     if (idx !== -1) {
       this.lights.splice(idx, 1);
+      this._dirty = true;
     }
   }
 
   /**
-   * Limpia todas las luces registradas (al cambiar de mundo o escena).
+   * Limpia todas las luces registradas.
    */
   clearLights() {
     this.lights.length = 0;
+    this._shaftBoundsCache.length = 0;
+    this._dirty = true;
   }
 
   /**
-   * Consulta Zero-GC que determina la fuente de luz más cercana a unas coordenadas de mundo.
-   * Útil para estirar ligeramente la elipse de sombra a los pies en dirección opuesta a la luz.
+   * Consulta Zero-GC que determina la fuente de luz puntual más cercana a unas coordenadas de mundo.
    * @param {number} worldX
    * @param {number} worldY
    * @param {number} [maxRange=360]
@@ -220,6 +349,8 @@ export class LightManager {
 
     for (let i = 0; i < this.lights.length; i++) {
       const l = this.lights[i];
+      if (l.disabled || l.type === 'freeform_poly' || l.type === 'emissive_exempt') continue;
+      if (l.onlyAtNight && !this._isNightNow) continue;
       const dx = worldX - l.x;
       const dy = worldY - l.y;
       const dSq = dx * dx + dy * dy;
@@ -245,16 +376,60 @@ export class LightManager {
     }
     for (let i = 0; i < this.lights.length; i++) {
       const l = this.lights[i];
+      if (l.disabled || l.type === 'freeform_poly') continue;
       l._phase += dt * (l.flickerSpeed || 1.5);
-      const pulse = Math.sin(l._phase) * 0.055 + Math.cos(l._phase * 1.7) * 0.025;
+      const amp = l.flickerAmp || 0.055;
+      const pulse = Math.sin(l._phase) * amp + Math.cos(l._phase * 1.7) * (amp * 0.45);
       l._currentRadius = Math.max(24, l.radius * (1 + pulse));
     }
   }
 
   /**
-   * Dibuja el manto atmosférico, recorta halos de visibilidad y proyecta brillo cromático suave.
-   * Re-hornea a ~30 Hz salvo desplazamiento de cámara significativo o cambio atmosférico,
-   * reduciendo a la mitad las reconstrucciones de `#light-canvas` en pantallas de 60/120 Hz.
+   * Dibuja un polígono `freeform_poly` en 2 pasadas concéntricas (penumbra + núcleo) en Zero-GC.
+   * @private
+   */
+  _drawPolyLight(ctx, l, camera, scaleX, scaleY, fillColor, baseAlpha) {
+    const pts = l.points;
+    if (!pts || pts.length < 4) return;
+    const skewX = l.syncWorldClock ? this._sunSkewX : 0;
+    const skewY = l.syncWorldClock ? this._sunSkewY : 0;
+    const buf = this._polyBuf;
+
+    for (let i = 0; i < 4; i++) {
+      const isBottom = i >= 2;
+      const scr = camera ? camera.worldToScreen({ x: pts[i][0] + (isBottom ? skewX : 0), y: pts[i][1] + (isBottom ? skewY : 0) }) : pts[i];
+      buf[i * 2] = Math.round((camera ? scr.x : pts[i][0]) * scaleX);
+      buf[i * 2 + 1] = Math.round((camera ? scr.y : pts[i][1]) * scaleY);
+    }
+
+    ctx.fillStyle = fillColor;
+    // Pasada 1: penumbra exterior
+    ctx.globalAlpha = baseAlpha * 0.55;
+    ctx.beginPath();
+    ctx.moveTo(buf[0], buf[1]);
+    ctx.lineTo(buf[2], buf[3]);
+    ctx.lineTo(buf[4], buf[5]);
+    ctx.lineTo(buf[6], buf[7]);
+    ctx.closePath();
+    ctx.fill();
+
+    // Pasada 2: núcleo ligeramente retraído
+    const cx = (buf[0] + buf[2] + buf[4] + buf[6]) * 0.25;
+    const cy = (buf[1] + buf[3] + buf[5] + buf[7]) * 0.25;
+    ctx.globalAlpha = baseAlpha;
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const px = Math.round(cx + (buf[i * 2] - cx) * 0.72);
+      const py = Math.round(cy + (buf[i * 2 + 1] - cy) * 0.78);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  /**
+   * Renderiza la capa de oscuridad y recorta/añade hasta 8 luces visibles simultáneas.
    * @param {import('./Camera.js').Camera} camera
    */
   render(camera) {
@@ -268,8 +443,8 @@ export class LightManager {
     const camY = camPos ? camPos.y : 0;
     const zoom = (camera && camera.zoom) ? camera.zoom : 1;
     const largeJump =
-      Math.abs(camX - this._lastCamX) >= 18 ||
-      Math.abs(camY - this._lastCamY) >= 18 ||
+      Math.abs(camX - this._lastCamX) >= 12 ||
+      Math.abs(camY - this._lastCamY) >= 12 ||
       zoom !== this._lastZoom;
 
     if (!this._dirty && !largeJump && this._renderCooldown > 0) {
@@ -283,6 +458,7 @@ export class LightManager {
     this._lastZoom = zoom;
 
     const ctx = this.ctx;
+    ctx.imageSmoothingEnabled = false;
     this._isCanvasCleared = false;
     ctx.clearRect(0, 0, w, h);
 
@@ -294,33 +470,60 @@ export class LightManager {
     const scaleX = (camera && camera.viewportWidth > 0) ? (w / camera.viewportWidth) : 1;
     const scaleY = (camera && camera.viewportHeight > 0) ? (h / camera.viewportHeight) : 1;
 
-    // 2. Recortar el tinte en torno a cada fuente de luz (`destination-out`) usando máscara pre-horneada
     if (this.lights.length > 0 && this._cutoutMask) {
+      // 2. Recortar tinte (`destination-out`) respetando presupuesto duro de 8 luces en viewport
       ctx.globalCompositeOperation = 'destination-out';
-      for (let i = 0; i < this.lights.length; i++) {
+      let drawnCount = 0;
+      for (let i = 0; i < this.lights.length && drawnCount < MAX_ACTIVE_LIGHTS_PER_VIEWPORT; i++) {
         const l = this.lights[i];
+        if (l.disabled || l.type === 'emissive_exempt') continue;
+        if (l.onlyAtNight && !this._isNightNow) continue;
+
+        if (l.type === 'freeform_poly') {
+          this._drawPolyLight(ctx, l, camera, scaleX, scaleY, '#FFFFFF', l.syncWorldClock ? this._shaftAlpha * 2.2 : l.intensity * 1.8);
+          drawnCount++;
+          continue;
+        }
+
         const scr = camera ? camera.worldToScreen(l) : l;
-        const sx = scr.x * scaleX;
-        const sy = scr.y * scaleY;
-        const screenR = (l._currentRadius || l.radius) * zoom * scaleX;
+        const sx = Math.round(scr.x * scaleX);
+        const sy = Math.round(scr.y * scaleY);
+        const screenR = Math.round((l._currentRadius || l.radius) * zoom * scaleX);
 
         if (sx + screenR < 0 || sx - screenR > w || sy + screenR < 0 || sy - screenR > h) {
           continue;
         }
 
         ctx.globalAlpha = Math.max(0, Math.min(1, l.intensity));
-        ctx.drawImage(this._cutoutMask, sx - screenR, sy - screenR, screenR * 2, screenR * 2);
+        if (l.type === 'directional_bounce') {
+          ctx.drawImage(this._cutoutMask, sx - screenR, sy - Math.round(screenR * 0.5), screenR * 2, screenR);
+        } else {
+          ctx.drawImage(this._cutoutMask, sx - screenR, sy - screenR, screenR * 2, screenR * 2);
+        }
+        drawnCount++;
       }
 
-      // 3. Halo cromático sutil (`lighter`) sobre luces elementales / magma / esporas
+      // 3. Halo cromático cuantizado (`lighter`) respetando el mismo presupuesto de 8
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = Math.min(0.45, (this.isInterior ? 0.24 : 0.19) * (this._glowMult || 1.0));
-      for (let i = 0; i < this.lights.length; i++) {
+      const baseGlow = Math.min(0.42, (this.isInterior ? 0.22 : 0.17) * (this._glowMult || 1.0));
+      drawnCount = 0;
+      for (let i = 0; i < this.lights.length && drawnCount < MAX_ACTIVE_LIGHTS_PER_VIEWPORT; i++) {
         const l = this.lights[i];
+        if (l.disabled || l.type === 'emissive_exempt') continue;
+        if (l.onlyAtNight && !this._isNightNow) continue;
+
+        if (l.type === 'freeform_poly') {
+          const col = l.syncWorldClock ? this._shaftColor : l.color;
+          const alp = l.syncWorldClock ? this._shaftAlpha : l.intensity;
+          this._drawPolyLight(ctx, l, camera, scaleX, scaleY, col, alp);
+          drawnCount++;
+          continue;
+        }
+
         const scr = camera ? camera.worldToScreen(l) : l;
-        const sx = scr.x * scaleX;
-        const sy = scr.y * scaleY;
-        const screenR = (l._currentRadius || l.radius) * zoom * 0.85 * scaleX;
+        const sx = Math.round(scr.x * scaleX);
+        const sy = Math.round(scr.y * scaleY);
+        const screenR = Math.round((l._currentRadius || l.radius) * zoom * 0.85 * scaleX);
 
         if (sx + screenR < 0 || sx - screenR > w || sy + screenR < 0 || sy - screenR > h) {
           continue;
@@ -328,8 +531,14 @@ export class LightManager {
 
         const colorMask = this._getColorMask(l.color);
         if (colorMask) {
-          ctx.drawImage(colorMask, sx - screenR, sy - screenR, screenR * 2, screenR * 2);
+          ctx.globalAlpha = baseGlow;
+          if (l.type === 'directional_bounce') {
+            ctx.drawImage(colorMask, sx - screenR, sy - Math.round(screenR * 0.5), screenR * 2, screenR);
+          } else {
+            ctx.drawImage(colorMask, sx - screenR, sy - screenR, screenR * 2, screenR * 2);
+          }
         }
+        drawnCount++;
       }
       ctx.globalAlpha = 1;
     }
@@ -338,8 +547,7 @@ export class LightManager {
   }
 
   /**
-   * Compone el mapa de iluminación ya horneado sobre el canvas principal en una sola copia GPU,
-   * eliminando la necesidad de mantener un segundo `<canvas>` superpuesto en el DOM.
+   * Compone el mapa de iluminación cuantizado sobre `#main-canvas` sin suavizado (`imageSmoothingEnabled = false`).
    * @param {CanvasRenderingContext2D} targetCtx
    * @param {number} targetWidth
    * @param {number} targetHeight
@@ -347,8 +555,42 @@ export class LightManager {
   compositeTo(targetCtx, targetWidth, targetHeight) {
     if (!targetCtx || !this.canvas || targetWidth <= 0 || targetHeight <= 0) return;
     const prevSmooth = targetCtx.imageSmoothingEnabled;
-    targetCtx.imageSmoothingEnabled = true;
+    targetCtx.imageSmoothingEnabled = false;
     targetCtx.drawImage(this.canvas, 0, 0, targetWidth, targetHeight);
+    targetCtx.imageSmoothingEnabled = prevSmooth;
+  }
+
+  /**
+   * Dibuja luces `emissive_exempt` **después** de la capa de oscuridad para que brasas,
+   * runas y cristales mantengan su brillo limpio sobre la penumbra.
+   * @param {CanvasRenderingContext2D} targetCtx
+   * @param {import('./Camera.js').Camera} camera
+   */
+  renderEmissivePass(targetCtx, camera) {
+    if (!targetCtx || !camera || this.lights.length === 0) return;
+    const prevComp = targetCtx.globalCompositeOperation;
+    const prevAlpha = targetCtx.globalAlpha;
+    const prevSmooth = targetCtx.imageSmoothingEnabled;
+    targetCtx.imageSmoothingEnabled = false;
+    targetCtx.globalCompositeOperation = 'lighter';
+
+    let drawn = 0;
+    for (let i = 0; i < this.lights.length && drawn < MAX_ACTIVE_LIGHTS_PER_VIEWPORT; i++) {
+      const l = this.lights[i];
+      if (l.disabled || l.type !== 'emissive_exempt') continue;
+      if (l.onlyAtNight && !this._isNightNow) continue;
+      const mask = this._getColorMask(l.color);
+      if (!mask) continue;
+      const r = Math.round(l._currentRadius || l.radius);
+      const sx = Math.round(l.x - r);
+      const sy = Math.round(l.y - r);
+      targetCtx.globalAlpha = Math.max(0.05, Math.min(0.65, l.intensity || 0.35));
+      targetCtx.drawImage(mask, sx, sy, r * 2, r * 2);
+      drawn++;
+    }
+
+    targetCtx.globalCompositeOperation = prevComp;
+    targetCtx.globalAlpha = prevAlpha;
     targetCtx.imageSmoothingEnabled = prevSmooth;
   }
 }

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "cave_exit_intro",
   "worldId": "cave_exit_intro",
   "zoneId": "cave_exit_intro",
@@ -641,6 +641,41 @@
       "x": 968,
       "y": 1352,
       "optional": true
+    },
+    {
+      "id": "ov1_apothecary_door",
+      "propType": "door_portal",
+      "doorStyle": "house_threshold",
+      "x": 962,
+      "y": 860,
+      "targetInterior": "interior_alchemist_apothecary",
+      "label": "Botica de la Bruma"
+    },
+    {
+      "id": "ov1_inn_door",
+      "propType": "door_portal",
+      "doorStyle": "house_threshold",
+      "x": 1234,
+      "y": 860,
+      "targetInterior": "interior_regional_inn",
+      "label": "Posada del Alba"
+    },
+    {
+      "id": "ov1_cartographer_door",
+      "propType": "door_portal",
+      "doorStyle": "house_threshold",
+      "x": 1344,
+      "y": 2060,
+      "targetInterior": "interior_cartographer_study",
+      "label": "Estudio del Cartógrafo"
+    },
+    {
+      "id": "ov1_vein_1",
+      "propType": "mineral_vein",
+      "materialId": "cinder_slag",
+      "x": 1460,
+      "y": 420,
+      "label": "Veta de Escoria"
     }
   ],
   "entities": [
@@ -1406,5 +1441,9 @@
       "y2": 1472,
       "level": 3
     }
-  ]
+  ],
+  "spaceType": "overworld",
+  "cameraClampMode": "clamped_scroll",
+  "atmosphereProfileId": "cave_exit_intro",
+  "acousticsPreset": "exterior_open"
 }

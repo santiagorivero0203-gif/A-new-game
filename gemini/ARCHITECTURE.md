@@ -358,3 +358,13 @@ sequenceDiagram
 
 
 
+
+---
+
+## Actualización v3.0 — Atmósfera, Objetos Vivos, Oficios y Descanso
+
+- **`LightManager` cuantizado (`src/render/LightManager.js`):** resolución lógica entera (máx. `640×360`), `imageSmoothingEnabled = false`, 4 bandas discretas, 4 primitivas (`radial_spot`, `freeform_poly`, `directional_bounce`, `emissive_exempt`), tope estricto de 8 luces visibles por viewport y sincronización interior-exterior con `WorldClock`.
+- **`EnvironmentAtmosphereSystem` (`src/systems/EnvironmentAtmosphereSystem.js`):** pool Zero-GC `SoAParticlePool(64)` con 6 comportamientos (`DRIP_BALLISTIC`, `EMBER_RISE`, `DUST_SHAFT`, `SPORE_DRIFT`, `VAPOR_BUBBLE`, `STATIC_SPARK`). En `DUST_SHAFT`, las motas solo se dibujan dentro de `freeform_poly` activos.
+- **`PropAnimator` + `InteractableStageRegistry`:** arquitectura de 3 niveles para los 58 `propType`, con 5 poses de micro-animación en `Player.js`.
+- **`RestSystem` (`src/systems/RestSystem.js`):** descanso breve (`campfire_clock` con avivado de brasas y respawn controlado de patrullas menores) y descanso profundo (`cozy_bed` / posadas con coste reactivo al Karma y bonos culinarios regionales).
+- **`karmaPropRules`:** evaluación dinámica en `main.js` al cargar nivel o tras descansar para mostrar/ocultar props/NPCs y atenuar luces según `karmaLevel`.

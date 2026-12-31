@@ -241,7 +241,9 @@ export class CaveMinigameOverlay {
         st.hammerState = 'hitstop';
         this.pixelStage.triggerShake(3.2, 0.20);
         this._renderProgressDots(st.hits, total);
-        if (this._audioManager?.playBlacksmithForge) this._audioManager.playBlacksmithForge();
+        const pitchMult = st.hits === 1 ? 1.0 : st.hits === 2 ? 1.06 : 1.14;
+        if (this._audioManager?.playForgeHammer) this._audioManager.playForgeHammer(pitchMult);
+        else if (this._audioManager?.playBlacksmithForge) this._audioManager.playBlacksmithForge();
         else if (this._audioManager?.playParry) this._audioManager.playParry();
         // 22 chispas balísticas rebotando en el yunque
         for (let k = 0; k < 22; k++) {
@@ -701,7 +703,24 @@ export class CaveMinigameOverlay {
       st.clock += dt;
       this._particles.stepBallistics(dt, { gravity: 90, airDrag: 2.2, restitution: 0.2, expireOnMaxAge: true });
       for (let i = 0; i < st.rings.length; i++) {
-        if (!st.rings[i].locked) st.rings[i].angle += st.rings[i].speed * dt;
+        const rg = st.rings[i];
+        if (rg.locked) continue;
+        // Anillo 3 usa feint_cadence con pre-aviso acústico antes de cruzar el cenit
+        let spd = rg.speed;
+        if (i === 2) {
+          const norm = ((rg.angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+          const distZenith = Math.min(Math.abs(norm - Math.PI * 1.5), Math.PI * 2 - Math.abs(norm - Math.PI * 1.5));
+          if (distZenith < 0.85 && distZenith > 0.35) {
+            spd *= 0.62;
+            if (!rg._telegraphed) {
+              rg._telegraphed = true;
+              this._audioManager?.playQteTelegraph?.();
+            }
+          } else if (distZenith >= 1.2) {
+            rg._telegraphed = false;
+          }
+        }
+        rg.angle += spd * (this._qteEngine?.getBalanceSpeedMult?.() || 1.0) * dt;
       }
 
       // Cúpula astral profunda

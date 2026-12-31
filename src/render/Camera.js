@@ -65,6 +65,8 @@ export class Camera {
 
     /** @type {{x: number, y: number, width: number, height: number}|null} Límites del mapa */
     this.roomBounds = null;
+    /** @type {'free'|'center_void'|'clamped_scroll'} Modo de encuadre de cámara */
+    this.clampMode = 'clamped_scroll';
 
     // Calcular zoom pixel-perfect inicial
     this.updatePixelPerfectZoom();
@@ -217,11 +219,24 @@ export class Camera {
   }
 
   /**
+   * Define el modo de encuadre (`free`, `center_void`, `clamped_scroll`).
+   * @param {'free'|'center_void'|'clamped_scroll'} mode
+   */
+  setClampMode(mode = 'clamped_scroll') {
+    this.clampMode = mode || 'clamped_scroll';
+  }
+
+  /**
    * Aplica Room Clamping a `this.pos` adaptado al nivel de zoom activo.
    * @private
    */
   _applyRoomBounds() {
-    if (!this.roomBounds) return;
+    if (!this.roomBounds || this.clampMode === 'free') return;
+    if (this.clampMode === 'center_void') {
+      this.pos.x = this.roomBounds.x + this.roomBounds.width / 2;
+      this.pos.y = this.roomBounds.y + this.roomBounds.height / 2;
+      return;
+    }
     const effZoom = (this.zoom || 1) * (1 + (this.zoomBoost || 0));
     const visibleWidth = this.viewportWidth / effZoom;
     const visibleHeight = this.viewportHeight / effZoom;

@@ -1,0 +1,32 @@
+{
+  "blueprintVersion": 1,
+  "id": "interior_alchemist_apothecary",
+  "name": "Botica de la Bruma",
+  "worldTitle": "Interior · Botica de la Bruma",
+  "spaceType": "interior",
+  "biome": "interior_apothecary",
+  "atmosphereProfileId": "interior_apothecary",
+  "acousticsPreset": "apothecary_glass",
+  "baseFloorTile": "wood_cedar",
+  "wallTile": "wall_stone",
+  "pathTile": "stone_slate",
+  "ambientColor": "rgba(14, 24, 22, 0.40)",
+  "sizeTiles": { "cols": 18, "rows": 12 },
+  "northWallRows": 2,
+  "entrance": { "side": "south", "col": 9, "returnToExterior": true, "label": "Salida" },
+  "windowShafts": [
+    { "northWallCol": 4, "widthTiles": 2, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16 },
+    { "northWallCol": 12, "widthTiles": 2, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16 }
+  ],
+  "zones": [
+    { "id": "distill_core", "bounds": [6, 5, 6, 3], "floorTile": "stone_slate", "props": ["alchemy_alembic", "mortar_station"] },
+    { "id": "north_shelves", "bounds": [2, 2, 14, 2], "floorTile": "wood_cedar", "props": ["elixir_shelf", "herb_drying_rack", "bookshelf"] }
+  ],
+  "npcs": [
+    { "id": "apothecary_master", "role": "alchemist", "variant": "alchemist", "name": "Maestra Selene", "anchorTile": [9, 4], "shopTitle": "BOTICA DE LA BRUMA", "shopSubtitle": "Destilados botánicos y tónicos permanentes." }
+  ],
+  "lights": [
+    { "preset": "alembic_sage", "anchorTile": [9, 5] },
+    { "preset": "lantern_warm_subtle", "anchorTile": [3, 3], "onlyAtNight": true }
+  ]
+}

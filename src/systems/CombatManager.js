@@ -115,7 +115,8 @@ export class CombatManager {
    */
   registerComboAction(signature, basePoints, context, isPerfectTempo = false) {
     this.comboCount += 1;
-    this.comboTimer = this.COMBO_DURATION;
+    const comboDur = this.COMBO_DURATION + (context?.restSystem?.activeMealBuff === 'ash_broth' ? 0.6 : 0);
+    this.comboTimer = comboDur;
     this.inactivityTimer = 0;
 
     const isVaried = signature !== this.lastActionSignature;
@@ -474,15 +475,32 @@ export class CombatManager {
               context.uiManager.spawnDamageNumber(entity.pos.x + 16, entity.pos.y - 8, '¡PARRY!', '#facc15');
             }
 
-            // Recompensar postura, energía y estilo (`bastion_immortal` otorga inmunidad breve + postura extra)
-            const postureBonus = hasBastionImmortal ? 53 : 25;
+            // Recompensar postura, energía y estilo (`bastion_immortal` + Escudo Nv. 8 + Infusión de Esporas)
+            const sEff = this.equipmentManager?.getEffectiveShieldStats?.() || null;
+            const sLvl = sEff?.level || 1;
+            const restParryBonus = context?.restSystem?.activeMealBuff === 'spore_tea' ? 1.15 : 1.0;
+            const postureBonus = Math.round((hasBastionImmortal ? 53 : 25) * restParryBonus);
             entity.guard_meter = Math.min(entity.max_guard || 100, entity.guard_meter + postureBonus);
-            const energyGain = 14 + parryRank * 5;
+            const energyGain = 14 + parryRank * 5 + (sLvl >= 8 ? 12 : 0);
             entity.energy = Math.min(entity.max_energy || 100, entity.energy + energyGain);
-            // Mantener un pequeño mínimo de cooldown para impedir re-parry instantáneo abusivo
             entity.parryCooldown = Math.max(entity.parryCooldown || 0, 0.12);
+            if (sLvl >= 8) entity._counterWindowBonus = 0.25;
+            if (this.equipmentManager?.activeTemperId === 'temper_ember') entity._emberCounterTimer = 3.0;
             if (hasBastionImmortal) {
               entity.applyEffect('iframe', 0.35);
+            }
+
+            // Escudo Nv. 4+: micro-onda de empuje (42 px) al lograr Parry Perfecto
+            if (sLvl >= 4 && context?.entityManager) {
+              const ppx = entity.pos.x + entity.width * 0.5;
+              const ppy = entity.pos.y + entity.height * 0.5;
+              const enemies = context.entityManager.getByTag ? context.entityManager.getByTag('enemy') : [];
+              for (let ei = 0; ei < enemies.length; ei++) {
+                const foe = enemies[ei];
+                if (!foe || foe.isDead) continue;
+                const d = Math.hypot((foe.pos.x + foe.width * 0.5) - ppx, (foe.pos.y + foe.height * 0.5) - ppy);
+                if (d <= 42) this._applyKnockback(foe, ppx, ppy, 26, physics);
+              }
             }
 
             // Economía anti-farming: otorgar +1 Esencia únicamente la primera vez que se desvía a cada enemigo
@@ -567,10 +585,12 @@ export class CombatManager {
               }
               attack.aimAngle = Math.atan2(attack.dy || 0, attack.dx || 1);
 
-              const reflectedSpeed = (attack.speed || 230) * 1.85;
+              const sLvlRefl = this.equipmentManager?.getEffectiveShieldStats?.()?.level || 1;
+              const reflectedSpeed = (attack.speed || 230) * 1.85 * (sLvlRefl >= 6 ? 1.35 : 1.0);
               const reflectedDamage = Math.round((attack.damage || 24) * 2.6);
               attack.speed = reflectedSpeed;
               attack.damage = reflectedDamage;
+              if (sLvlRefl >= 6) attack.piercesArmor = true;
               attack.applyEffect = { tag: 'staggered', duration: 3.0 };
               attack.duration = 1.6;
 
@@ -646,10 +666,12 @@ export class CombatManager {
             let elementalMultiplier = 1.0;
             if (this.equipmentManager) {
               const shield = this.equipmentManager.getShield();
+              const sEffBlk = this.equipmentManager.getEffectiveShieldStats?.() || null;
               if (shield) {
                 drainRate = shield.posture_drain_rate || 1.0;
                 if (shield.elemental_weakness && attack.element === shield.elemental_weakness) {
-                  elementalMultiplier = 2.5;
+                  // Escudo Nv. 2 reduce penalización de fuego de 2.5× a 1.6×
+                  elementalMultiplier = (sEffBlk && typeof sEffBlk.fireWeakMult === 'number') ? sEffBlk.fireWeakMult : 2.5;
                 }
               }
             }
@@ -808,17 +830,47 @@ export class CombatManager {
       // Recarga activa de Energía Elemental al golpear con espada física (conectado a `weapon.energyOnHit`)
       if (attack.element === 'physical' && attack.owner && attack.owner.hasTag('player') && !attack.isFriendlySynergy) {
         const weapon = this.equipmentManager && this.equipmentManager.getWeapon ? this.equipmentManager.getWeapon() : null;
+        const wEff = this.equipmentManager?.getEffectiveWeaponStats?.() || null;
         const weaponEnergy = (weapon && typeof weapon.energyOnHit === 'number') ? weapon.energyOnHit : 6;
         const hasFlow = !!(skillTree && skillTree.hasSkill('energy_regen'));
         const tempoRank = skillTree ? skillTree.getSkillRank('blade_tempo') : 0;
         const finisherBonus = attack.isFinisher ? 5 : 0;
         const styleExtra = this.styleScore >= 65 ? 2 : 0;
-        const totalEnergyGain = weaponEnergy + finisherBonus + tempoRank + (hasFlow ? 3 : 0) + styleExtra;
+        const temperedMult = this.equipmentManager?.getEnergyGainMultiplier?.() || 1.0;
+        const sapBonus = (this.equipmentManager?.activeTemperId === 'temper_sap' && entity.hasEffect?.('inmovilizado_raices')) ? 4 : 0;
+        const totalEnergyGain = Math.round((weaponEnergy + finisherBonus + tempoRank + (hasFlow ? 3 : 0) + styleExtra + sapBonus) * temperedMult);
         attack.owner.energy = Math.min(attack.owner.max_energy, attack.owner.energy + totalEnergyGain);
+
+        // Temple de Escoria: golpe tras contraataque aplica debil_fuego (2.5 s)
+        if (this.equipmentManager?.activeTemperId === 'temper_ember' && attack.owner._emberCounterTimer > 0 && typeof entity.applyEffect === 'function') {
+          entity.applyEffect('debil_fuego', 2.5);
+        }
+
+        // Espada Nv. 9: onda de choque en 3.er golpe si energía > 70%
+        if (attack.isFinisher && !attack.isBladeWave && (wEff?.level || 1) >= 9 && (attack.owner.energy / Math.max(1, attack.owner.max_energy)) > 0.70) {
+          const sx = entity.pos.x + entity.width * 0.5;
+          const sy = entity.pos.y + entity.height * 0.5;
+          context?.vfxRenderer?.spawnImpact?.('plasma_pulse', sx, sy, { radius: 52, duration: 0.28 });
+          this.addAttack({
+            owner: attack.owner,
+            isFriendlySynergy: true,
+            isBladeWave: true,
+            type: 'synergy',
+            element: 'astral',
+            damage: 18,
+            duration: 0.14,
+            isSweep: true,
+            originX: sx,
+            originY: sy,
+            knockbackForce: 28,
+            hitEntities: new Set([entity]),
+            hitbox: { x: sx - 52, y: sy - 52, width: 104, height: 104 }
+          });
+        }
 
         // FLUIDEZ 60/120 FPS: HitStop reservado SOLO para el 3er golpe (Finisher), jamás en golpes débiles 1 y 2
         if (context && context.engine && attack.isFinisher && !attack.isBladeWave) {
-          context.engine.hitStop(0.030);
+          context.engine.hitStop((wEff?.level || 1) >= 7 ? 0.045 : 0.030);
         }
       }
 

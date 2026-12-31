@@ -221,3 +221,14 @@ Para evitar migraciones rotas o balances inflados de versiones antiguas, el moto
 * **Assets recortados `2×2`:** `public/assets/journal/*.png` (8 ilustraciones a lápiz grafito para el Diario `[O]` sobre pergamino `#EAE2D3`) y `public/assets/icons/*.png` (8 íconos 2D mate de armas, escudo y núcleos elementales).
 
 
+
+---
+
+## Actualización v3.0 — Registros Cerrados, LevelSchema v3 y Blueprints
+
+- **Versión de esquema:** `SCHEMA_VERSION = 3` (`src/data/LevelSchema.js`), con migración retrocompatible automática desde v2.
+- **Nuevos campos:** `spaceType` (`overworld | interior | dungeon | cave`), `cameraClampMode` (`free | center_void | clamped_scroll`), `atmosphereProfileId`, `acousticsPreset`, `karmaPropRules`, `windowShafts`, `airlockConfig`.
+- **Registros cerrados (`src/data/registries/`):** `palette.registry.json`, `tiles.registry.json`, `props.registry.json` (58 `propType`), `lighting.registry.json`, `materials.registry.json`.
+- **Blueprints y pipeline:** Los nuevos interiores residen en `blueprints/interiors/*.blueprint.json` y se compilan con `npm run level:compile` -> `src/data/levels/interiors/*.json`.
+- **Gatekeeper:** `npm run validate` (`scripts/validate-game-data.mjs`) ejecuta 8 auditorías bloqueantes (esquema/catálogos, BFS, portales, presupuesto lumínico ≤8 y paleta, monotonicidad de curva Nv. 1–9 / 1–8, CSS responsivo, Zero-GC en hot-loops y accesibilidad QTE). `npm run check` ejecuta `validate` + `vite build`.
+- **Escalada unificada:** `WEAPON_UPGRADE_CURVE` (Nv. 1–9) y `SHIELD_UPGRADE_CURVE` (Nv. 1–8) + 4 `ELEMENTAL_TEMPERS` intercambiables (`temper_ember`, `temper_sap`, `temper_wind`, `temper_obsidian`).

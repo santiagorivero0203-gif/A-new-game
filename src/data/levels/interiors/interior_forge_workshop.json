@@ -1,12 +1,16 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "interior_forge_workshop",
   "worldId": "interior_forge_workshop",
   "zoneId": "interior_forge_workshop",
   "name": "Taller del Herrero",
   "worldTitle": "Interior · Forja del Alba",
+  "spaceType": "interior",
   "biome": "interior_forge",
   "layoutPreset": "interior_room",
+  "cameraClampMode": "clamped_scroll",
+  "atmosphereProfileId": "interior_forge",
+  "acousticsPreset": "forge_stone",
   "weather": "embers",
   "cols": 22,
   "rows": 16,
@@ -14,7 +18,7 @@
   "startDormant": false,
   "enableStealth": false,
   "isInterior": true,
-  "ambientColor": "rgba(32, 20, 16, 0.18)",
+  "ambientColor": "rgba(24, 17, 16, 0.42)",
   "initialObjective": "Refuerza tu equipo en el yunque o sal hacia la aldea",
   "playerSpawn": { "x": 336, "y": 388 },
   "spawnPoints": [{ "id": "default", "label": "Entrada", "x": 336, "y": 388 }],
@@ -23,15 +27,24 @@
   "corridorZones": [],
   "solidColliders": [],
   "stealthZones": [],
+  "karmaPropRules": [
+    { "propId": "forge_brazier_cold", "maxKarma": -5, "action": "dim_light", "intensityMult": 0.45 }
+  ],
+  "windowShafts": [
+    { "id": "forge_win_north", "points": [[288, 64], [352, 64], [378, 176], [272, 176]], "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.14 }
+  ],
   "lights": [
-    { "x": 156, "y": 138, "radius": 240, "color": "#E06D3B", "intensity": 0.80, "flickerSpeed": 2.4 },
-    { "x": 490, "y": 210, "radius": 180, "color": "#D4A349", "intensity": 0.62, "flickerSpeed": 1.6 }
+    { "id": "forge_hearth_light", "type": "radial_spot", "x": 156, "y": 138, "radius": 240, "color": "#E06D3B", "intensity": 0.80, "flickerSpeed": 2.4 },
+    { "id": "forge_brazier_cold", "type": "radial_spot", "x": 490, "y": 210, "radius": 180, "color": "#D4A349", "intensity": 0.62, "flickerSpeed": 1.6 },
+    { "id": "forge_night_lamp", "type": "radial_spot", "x": 344, "y": 320, "radius": 150, "color": "#D4A349", "intensity": 0.56, "flickerSpeed": 1.4, "onlyAtNight": true },
+    { "id": "forge_ember_exempt", "type": "emissive_exempt", "x": 144, "y": 118, "radius": 52, "color": "#E06D3B", "intensity": 0.40, "flickerSpeed": 2.8 }
   ],
   "props": [
     { "id": "forge_exit", "propType": "door_portal", "doorStyle": "exit_mat", "x": 324, "y": 418, "returnToExterior": true, "label": "Salida" },
     { "id": "forge_rug", "propType": "woven_rug", "x": 304, "y": 252 },
     { "id": "forge_hearth", "propType": "hearth_fireplace", "x": 112, "y": 96, "label": "Fragua del Taller" },
     { "id": "forge_anvil", "propType": "forge_anvil_station", "x": 124, "y": 232, "label": "Yunque de Temple" },
+    { "id": "forge_quench", "propType": "quench_trough", "x": 204, "y": 238, "label": "Pila de Temple" },
     { "id": "forge_rack", "propType": "weapon_rack", "x": 544, "y": 106, "label": "Armero de Borin" },
     { "id": "forge_table", "propType": "wooden_table", "x": 484, "y": 236 },
     { "id": "forge_mural", "propType": "ancient_mural", "x": 420, "y": 100, "label": "Diseño de la Corona", "sketchKind": "forge_crown", "loreText": "Boceto de aleaciones de basalto y latón antiguo empleadas en la Caldera de Ceniza.", "essenceReward": 0, "runeColor": "#C96A42" },

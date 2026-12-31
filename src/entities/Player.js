@@ -159,6 +159,10 @@ export class Player extends Entity {
     this.itemGetConfig = null;
     /** @type {string} Tinte cromático del encantamiento activo en la Espada del Alba */
     this.activeSwordTint = '#38bdf8';
+    /** @type {string|null} Pose temporal de micro-interacción ('interact_reach'|'kneel_tend'|'pull_heavy'|'inspect_weapon'|'sketch_journal') */
+    this.interactionPose = null;
+    this.interactionPoseTimer = 0;
+    this.interactionPoseDuration = 0.5;
     /** @type {'out'|'in'|null} Estado de transición visual de teletransporte por portal */
     this.teleportState = null;
     /** @type {number} Progreso normalizado [0..1] de la animación de teletransporte */
@@ -179,6 +183,18 @@ export class Player extends Entity {
     this.hasSword = false;
     this.itemGetTimer = 0;
     this.itemGetConfig = null;
+  }
+
+  /**
+   * Activa una de las 5 poses de micro-interacción de Santi sobre el lienzo del mundo.
+   * @param {'interact_reach'|'kneel_tend'|'pull_heavy'|'inspect_weapon'|'sketch_journal'} pose
+   * @param {number} [durationSec=0.6]
+   */
+  triggerInteractionPose(pose, durationSec = 0.6) {
+    if (!pose) return;
+    this.interactionPose = pose;
+    this.interactionPoseDuration = Math.max(0.25, durationSec);
+    this.interactionPoseTimer = this.interactionPoseDuration;
   }
 
   /**
@@ -460,6 +476,10 @@ export class Player extends Entity {
    * @param {number} [duration=0.22]
    */
   startDash(dx, dy, speed = 420, duration = 0.22) {
+    // Temple de Viento: reduce ~2 frames de recuperación al encadenar ataque -> dash
+    if (this._lastSwordEquipRef?.activeTemperId === 'temper_wind' && this.swordCooldown > 0) {
+      this.swordCooldown = Math.max(0, this.swordCooldown - 0.033);
+    }
     this._startBurstMotion('STATE_DASH', dx, dy, speed, duration, 0, 0.06, null);
   }
 
@@ -1118,6 +1138,7 @@ export class Player extends Entity {
     const combatManager = isContext ? contextOrDt.combatManager : null;
     const camera = isContext ? contextOrDt.camera : null;
     const equipmentManager = isContext ? contextOrDt.equipmentManager : null;
+    if (equipmentManager) this._lastSwordEquipRef = equipmentManager;
     const skillTree = isContext ? contextOrDt.skillTreeManager : null;
     const artisanSystem = isContext ? contextOrDt.artisanSystem : null;
     const progManager = isContext ? contextOrDt.progressionManager : null;
@@ -1139,6 +1160,19 @@ export class Player extends Entity {
     if (this._consecratedTimer > 0) {
       this._consecratedTimer = Math.max(0, this._consecratedTimer - deltaTime);
       this.guard_meter = Math.min(this.max_guard, this.guard_meter + 12.0 * deltaTime);
+    }
+    if (this.interactionPoseTimer > 0) {
+      this.interactionPoseTimer = Math.max(0, this.interactionPoseTimer - deltaTime);
+      if (this.interactionPoseTimer === 0) this.interactionPose = null;
+    }
+    if (this._emberCounterTimer > 0) this._emberCounterTimer = Math.max(0, this._emberCounterTimer - deltaTime);
+    if (this._counterWindowBonus > 0) this._counterWindowBonus = Math.max(0, this._counterWindowBonus - deltaTime);
+    // Bonos de RestSystem (Té Astral +1.5/s regen, Brasas Avivadas +10%)
+    const restSys = isContext ? contextOrDt.restSystem : null;
+    if (restSys) {
+      const mealRegen = restSys.activeMealBuff === 'astral_tea' ? 1.5 : 0;
+      const emberMult = restSys.stokedEmberTimer > 0 ? 1.10 : 1.0;
+      this.energy_regen_rate = (this.energy_regen_rate + mealRegen) * emberMult;
     }
     if (this._zenithSwapDiscountTimer > 0) {
       this._zenithSwapDiscountTimer = Math.max(0, this._zenithSwapDiscountTimer - deltaTime);
@@ -1960,6 +1994,29 @@ export class Player extends Entity {
       ctx.save();
       ctx.globalAlpha = 0.45;
       this._drawCharacterBody(ctx);
+      ctx.restore();
+      return;
+    }
+
+    if (this.interactionPose) {
+      const pY = (this.interactionPose === 'kneel_tend' || this.interactionPose === 'pull_heavy') ? 3 : 0;
+      const pX = this.interactionPose === 'interact_reach'
+        ? (this.facing === 'right' ? 2 : this.facing === 'left' ? -2 : 0)
+        : (this.interactionPose === 'pull_heavy' ? Math.round(Math.sin(this.animClock * 18) * 1) : 0);
+      ctx.save();
+      ctx.translate(pX, pY);
+      this._drawCharacterBody(ctx);
+      // Glifo sutil sobre el brazo según la pose activa
+      if (this.interactionPose === 'sketch_journal') {
+        ctx.fillStyle = '#EAE2D3';
+        ctx.fillRect(Math.round(this.pos.x + 18), Math.round(this.pos.y + 12), 6, 7);
+        ctx.fillStyle = '#2B241D';
+        ctx.fillRect(Math.round(this.pos.x + 19), Math.round(this.pos.y + 14), 4, 1);
+      } else if (this.interactionPose === 'inspect_weapon') {
+        ctx.fillStyle = '#D4A349';
+        ctx.fillRect(Math.round(this.pos.x + 15), Math.round(this.pos.y - 4), 2, 6);
+        ctx.fillRect(Math.round(this.pos.x + 13), Math.round(this.pos.y - 2), 6, 2);
+      }
       ctx.restore();
       return;
     }

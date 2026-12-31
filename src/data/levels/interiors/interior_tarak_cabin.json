@@ -1,12 +1,16 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "interior_tarak_cabin",
   "worldId": "interior_tarak_cabin",
   "zoneId": "interior_tarak_cabin",
   "name": "Cabaña de Tarak",
   "worldTitle": "Interior · Aldea del Alba",
+  "spaceType": "interior",
   "biome": "interior_wood",
   "layoutPreset": "interior_room",
+  "cameraClampMode": "clamped_scroll",
+  "atmosphereProfileId": "interior_wood_cabin",
+  "acousticsPreset": "wood_cabin",
   "weather": "none",
   "cols": 22,
   "rows": 16,
@@ -14,7 +18,7 @@
   "startDormant": false,
   "enableStealth": false,
   "isInterior": true,
-  "ambientColor": "rgba(38, 28, 20, 0.14)",
+  "ambientColor": "rgba(18, 22, 32, 0.36)",
   "initialObjective": "Explora la cabaña de Tarak o descansa junto al hogar",
   "playerSpawn": { "x": 336, "y": 388 },
   "spawnPoints": [{ "id": "default", "label": "Entrada", "x": 336, "y": 388 }],
@@ -23,9 +27,13 @@
   "corridorZones": [],
   "solidColliders": [],
   "stealthZones": [],
+  "windowShafts": [
+    { "id": "tarak_win_north", "points": [[312, 64], [384, 64], [412, 184], [296, 184]], "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16 }
+  ],
   "lights": [
-    { "x": 160, "y": 144, "radius": 210, "color": "#FB923C", "intensity": 0.78, "flickerSpeed": 2.3 },
-    { "x": 352, "y": 240, "radius": 240, "color": "#FDE68A", "intensity": 0.68, "flickerSpeed": 1.4 }
+    { "id": "tarak_hearth_light", "type": "radial_spot", "x": 160, "y": 144, "radius": 210, "color": "#E09F6B", "intensity": 0.78, "flickerSpeed": 2.3 },
+    { "id": "tarak_table_lamp", "type": "radial_spot", "x": 352, "y": 240, "radius": 220, "color": "#D4A349", "intensity": 0.66, "flickerSpeed": 1.4 },
+    { "id": "tarak_night_candle", "type": "radial_spot", "x": 544, "y": 144, "radius": 130, "color": "#D4A349", "intensity": 0.54, "flickerSpeed": 1.8, "onlyAtNight": true }
   ],
   "props": [
     { "id": "tarak_exit", "propType": "door_portal", "doorStyle": "exit_mat", "x": 324, "y": 418, "returnToExterior": true, "label": "Salida" },

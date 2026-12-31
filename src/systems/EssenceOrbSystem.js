@@ -160,7 +160,8 @@ export class EssenceOrbSystem {
     if (!player || player.isDead) return;
     const px = player.pos.x + player.width * 0.5;
     const py = player.pos.y + player.height * 0.5;
-    const magRadius = 118;
+    const obsidianBoost = context?.equipmentManager?.activeTemperId === 'temper_obsidian' ? 1.65 : 1.0;
+    const magRadius = Math.round(118 * obsidianBoost);
     const magRadSq = magRadius * magRadius;
     const captureRadSq = 18 * 18;
     const dampPerp = Math.exp(-14 * dt);

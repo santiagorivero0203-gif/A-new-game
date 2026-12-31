@@ -1,0 +1,367 @@
+{
+  "schemaVersion": 3,
+  "id": "interior_cartographer_study",
+  "worldId": "interior_cartographer_study",
+  "zoneId": "interior_cartographer_study",
+  "name": "Estudio del Cartógrafo",
+  "worldTitle": "Interior · Estudio Cartográfico",
+  "spaceType": "interior",
+  "biome": "interior_study",
+  "layoutPreset": "interior_room",
+  "cameraClampMode": "center_void",
+  "atmosphereProfileId": "interior_study",
+  "acousticsPreset": "study_quiet",
+  "weather": "none",
+  "cols": 16,
+  "rows": 12,
+  "tileSize": 32,
+  "startDormant": false,
+  "enableStealth": false,
+  "isInterior": true,
+  "ambientColor": "rgba(15, 22, 32, 0.32)",
+  "initialObjective": "Explora Interior · Estudio Cartográfico",
+  "playerSpawn": {
+    "x": 240,
+    "y": 288
+  },
+  "spawnPoints": [
+    {
+      "id": "default",
+      "label": "Entrada",
+      "x": 240,
+      "y": 288
+    }
+  ],
+  "arenaCenter": {
+    "x": 256,
+    "y": 192
+  },
+  "perimeterConfig": {
+    "enabled": false
+  },
+  "corridorZones": [],
+  "solidColliders": [],
+  "stealthZones": [],
+  "elevationZones": [],
+  "cameraVolumes": [],
+  "karmaPropRules": [],
+  "windowShafts": [
+    {
+      "id": "win_north_1",
+      "points": [
+        [
+          224,
+          64
+        ],
+        [
+          288,
+          64
+        ],
+        [
+          314,
+          180
+        ],
+        [
+          210,
+          180
+        ]
+      ],
+      "syncWorldClock": true,
+      "color": "#CBD5E1",
+      "alpha": 0.16
+    }
+  ],
+  "airlockConfig": {
+    "enabled": false,
+    "corridorTiles": 10,
+    "gatePropId": null
+  },
+  "terrainGrid": [
+    [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      1,
+      1,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      1,
+      1,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      1,
+      1,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ]
+  ],
+  "lights": [
+    {
+      "type": "radial_spot",
+      "radius": 190,
+      "color": "#CBD5E1",
+      "intensity": 0.68,
+      "flickerSpeed": 0.8,
+      "flickerAmp": 0.02,
+      "bandCount": 4,
+      "x": 272,
+      "y": 208
+    }
+  ],
+  "props": [
+    {
+      "id": "interior_cartographer_study_exit",
+      "propType": "door_portal",
+      "doorStyle": "exit_mat",
+      "x": 234,
+      "y": 320,
+      "returnToExterior": true,
+      "label": "Salida"
+    },
+    {
+      "id": "interior_cartographer_study_cartography_table_1",
+      "propType": "cartography_table",
+      "x": 160,
+      "y": 160
+    },
+    {
+      "id": "interior_cartographer_study_monument_rubbing_desk_2",
+      "propType": "monument_rubbing_desk",
+      "x": 264,
+      "y": 192
+    },
+    {
+      "id": "interior_cartographer_study_astrolabe_stand_3",
+      "propType": "astrolabe_stand",
+      "x": 64,
+      "y": 64
+    },
+    {
+      "id": "interior_cartographer_study_bookshelf_4",
+      "propType": "bookshelf",
+      "x": 120,
+      "y": 64
+    },
+    {
+      "id": "interior_cartographer_study_ancient_mural_5",
+      "propType": "ancient_mural",
+      "x": 220,
+      "y": 64
+    }
+  ],
+  "entities": [
+    {
+      "id": "study_cartographer",
+      "type": "npc",
+      "role": "cartographer",
+      "variant": "tarak",
+      "name": "Cartógrafo Orfeo",
+      "x": 256,
+      "y": 128,
+      "dialogues": {
+        "default": "Calca los obeliscos y triangula las bóvedas selladas de cada región."
+      }
+    }
+  ],
+  "clearingTrees": [],
+  "foliage": []
+}

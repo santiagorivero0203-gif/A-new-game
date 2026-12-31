@@ -100,10 +100,13 @@ export const ALCHEMIST_BREWS = {
 export class ArtisanSystem {
   /**
    * @param {import('./ProgressionManager.js').ProgressionManager|null} [progressionManager=null]
+   * @param {import('./EquipmentManager.js').EquipmentManager|null} [equipmentManager=null]
    */
-  constructor(progressionManager = null) {
+  constructor(progressionManager = null, equipmentManager = null) {
     /** @type {import('./ProgressionManager.js').ProgressionManager|null} */
     this.progressionManager = progressionManager;
+    /** @type {import('./EquipmentManager.js').EquipmentManager|null} */
+    this.equipmentManager = equipmentManager;
 
     /** @type {Record<string, Object>} */
     this.catalog = { ...BLACKSMITH_UPGRADES, ...ALCHEMIST_BREWS };
@@ -114,7 +117,45 @@ export class ArtisanSystem {
     /** @type {number} Tiempo restante (segundos) de la Poción de Furia Arcana */
     this.furyBuffRemaining = 0;
 
+    /** @type {boolean} Marca de migración segura v1 -> v2 (curva Nv. 1–9 / 1–8) */
+    this._migratedV2 = false;
+
     this.loadProgress();
+  }
+
+  /**
+   * Migra de forma idempotente rangos heredados `forge_edge`/`forge_bulwark` hacia
+   * la curva unificada de `EquipmentManager`, reembolsando el excedente en Esencia.
+   * @param {import('./SkillTreeManager.js').SkillTreeManager|null} skillTreeManager
+   */
+  migrateLegacyRanks(skillTreeManager = null) {
+    if (this._migratedV2 || !this.equipmentManager) return;
+    let refund = 0;
+    const edgeRank = this.ranks.forge_edge || 0;
+    if (edgeRank > 0) {
+      const targetLvl = Math.min(9, Math.max(this.equipmentManager.weaponLevel || 1, 1 + edgeRank));
+      this.equipmentManager.weaponLevel = targetLvl;
+      this.equipmentManager._syncEquippedFromLevels?.();
+      for (let i = 0; i < Math.max(0, edgeRank - 1); i++) {
+        refund += BLACKSMITH_UPGRADES.forge_edge.costs[i] || 0;
+      }
+      delete this.ranks.forge_edge;
+    }
+    const bulwarkRank = this.ranks.forge_bulwark || 0;
+    if (bulwarkRank > 0) {
+      const targetLvl = Math.min(8, Math.max(this.equipmentManager.shieldLevel || 1, 1 + bulwarkRank));
+      this.equipmentManager.shieldLevel = targetLvl;
+      this.equipmentManager._syncEquippedFromLevels?.();
+      for (let i = 0; i < Math.max(0, bulwarkRank - 1); i++) {
+        refund += BLACKSMITH_UPGRADES.forge_bulwark.costs[i] || 0;
+      }
+      delete this.ranks.forge_bulwark;
+    }
+    if (refund > 0 && skillTreeManager && typeof skillTreeManager.addEssence === 'function') {
+      skillTreeManager.addEssence(refund);
+    }
+    this._migratedV2 = true;
+    this.saveProgress();
   }
 
   /**
@@ -138,6 +179,7 @@ export class ArtisanSystem {
         if (typeof parsed.furyBuffRemaining === 'number' && parsed.furyBuffRemaining > 0) {
           this.furyBuffRemaining = parsed.furyBuffRemaining;
         }
+        this._migratedV2 = Boolean(parsed.migratedV2);
       }
     } catch (_) {}
   }
@@ -150,7 +192,8 @@ export class ArtisanSystem {
       if (typeof localStorage === 'undefined') return;
       localStorage.setItem(ARTISAN_STORAGE_KEY, JSON.stringify({
         ranks: this.ranks,
-        furyBuffRemaining: Math.round(this.furyBuffRemaining * 10) / 10
+        furyBuffRemaining: Math.round(this.furyBuffRemaining * 10) / 10,
+        migratedV2: this._migratedV2
       }));
     } catch (_) {}
   }
@@ -305,23 +348,31 @@ export class ArtisanSystem {
     }
   }
 
-  /** @returns {number} Daño plano añadido a la Espada del Alba */
+  /** @returns {number} Daño plano añadido (0 si está migrado a la curva unificada Nv. 1–9) */
   getSwordDamageBonus() {
+    if (this.equipmentManager) return 0;
     return this.getRank('forge_edge') * 4;
   }
 
   /** @returns {number} Multiplicador de daño sobre postura enemiga */
   getPostureDamageMultiplier() {
-    return 1 + this.getRank('forge_temper') * 0.20;
+    const wMult = this.equipmentManager ? (this.equipmentManager.getEffectiveWeaponStats()?.postureMult || 1.0) : 1.0;
+    return wMult * (1 + this.getRank('forge_temper') * 0.20);
   }
 
   /** @returns {number} Postura máxima adicional */
   getMaxGuardBonus() {
+    if (this.equipmentManager) {
+      return Math.max(0, (this.equipmentManager.getEffectiveShieldStats()?.maxGuard || 100) - 100);
+    }
     return this.getRank('forge_bulwark') * 18;
   }
 
   /** @returns {number} Multiplicador de drenaje de postura al bloquear */
   getGuardDrainMultiplier() {
+    if (this.equipmentManager) {
+      return this.equipmentManager.getEffectiveShieldStats()?.posture_drain_rate || 1.0;
+    }
     return Math.max(0.60, 1 - this.getRank('forge_bulwark') * 0.08);
   }
 

@@ -50,6 +50,15 @@ export class AudioManager {
     this._maxFilterFreq = 20000;
     this._voiceCount = 0;
     this._lastSfxTimes = {};
+    this._spaceAcousticsPreset = 'exterior_open';
+    /** @type {BiquadFilterNode|null} Filtro arquitectónico del espacio activo */
+    this._spaceFilter = null;
+    /** @type {DelayNode|null} Lazo de eco procedural acotado */
+    this._echoDelay = null;
+    /** @type {GainNode|null} Realimentación acotada (0.18..0.32) */
+    this._echoFeedback = null;
+    /** @type {GainNode|null} Nivel húmedo del eco */
+    this._echoWet = null;
 
     this._loadPreferences();
     this._bindUnlockEvents();
@@ -127,9 +136,29 @@ export class AudioManager {
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.setValueAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime);
 
-    this.masterGain.connect(this.lowPassFilter);
+    // Cadena de acústica espacial procedural (filtro + eco arquitectónico acotado)
+    this._spaceFilter = this.ctx.createBiquadFilter();
+    this._spaceFilter.type = 'lowpass';
+    this._spaceFilter.frequency.setValueAtTime(this._maxFilterFreq, this.ctx.currentTime);
+    this._spaceFilter.Q.setValueAtTime(0.65, this.ctx.currentTime);
+
+    this._echoDelay = this.ctx.createDelay(0.5);
+    this._echoDelay.delayTime.setValueAtTime(0.18, this.ctx.currentTime);
+    this._echoFeedback = this.ctx.createGain();
+    this._echoFeedback.gain.setValueAtTime(0.0, this.ctx.currentTime);
+    this._echoWet = this.ctx.createGain();
+    this._echoWet.gain.setValueAtTime(0.0, this.ctx.currentTime);
+
+    this.masterGain.connect(this._spaceFilter);
+    this._spaceFilter.connect(this.lowPassFilter);
+    this._spaceFilter.connect(this._echoDelay);
+    this._echoDelay.connect(this._echoFeedback);
+    this._echoFeedback.connect(this._echoDelay);
+    this._echoDelay.connect(this._echoWet);
+    this._echoWet.connect(this.lowPassFilter);
     this.lowPassFilter.connect(this.compressor);
     this.compressor.connect(this.ctx.destination);
+    this.setSpaceAcoustics(this._spaceAcousticsPreset);
 
     // Pre-hornear 1 segundo de ruido blanco para percusión/viento/chispas
     const sampleRate = this.ctx.sampleRate;
@@ -829,9 +858,40 @@ export class AudioManager {
   }
 
   /**
-   * Golpe metálico resonante de yunque para mejoras en la Herrería.
+   * Ajusta suavemente (0.35 s) el filtro arquitectónico y eco procedural según el tipo de espacio.
+   * @param {'exterior_open'|'forge_stone'|'wood_cabin'|'apothecary_glass'|'inn_warm'|'study_quiet'|'shrine_hall'|'cave_echo'} presetId
    */
-  playForgeHammer() {
+  setSpaceAcoustics(presetId = 'exterior_open') {
+    const presets = {
+      exterior_open:    { freq: 18000, delay: 0.14, fb: 0.00, wet: 0.00 },
+      forge_stone:      { freq: 1400,  delay: 0.16, fb: 0.22, wet: 0.14 },
+      wood_cabin:       { freq: 900,   delay: 0.11, fb: 0.18, wet: 0.09 },
+      apothecary_glass: { freq: 1650,  delay: 0.15, fb: 0.20, wet: 0.12 },
+      inn_warm:         { freq: 1150,  delay: 0.13, fb: 0.18, wet: 0.10 },
+      study_quiet:      { freq: 1300,  delay: 0.12, fb: 0.18, wet: 0.08 },
+      shrine_hall:      { freq: 1800,  delay: 0.24, fb: 0.30, wet: 0.22 },
+      cave_echo:        { freq: 1100,  delay: 0.18, fb: 0.26, wet: 0.20 }
+    };
+    const cfg = presets[presetId] || presets.exterior_open;
+    this._spaceAcousticsPreset = presets[presetId] ? presetId : 'exterior_open';
+    if (!this.ctx || !this._spaceFilter || !this._echoDelay || !this._echoFeedback || !this._echoWet) return;
+    try {
+      const now = this.ctx.currentTime;
+      const targetFreq = Math.min(this._maxFilterFreq || 20000, cfg.freq);
+      this._spaceFilter.frequency.cancelScheduledValues(now);
+      this._spaceFilter.frequency.setValueAtTime(Math.max(120, this._spaceFilter.frequency.value), now);
+      this._spaceFilter.frequency.linearRampToValueAtTime(targetFreq, now + 0.35);
+      this._echoDelay.delayTime.linearRampToValueAtTime(cfg.delay, now + 0.35);
+      this._echoFeedback.gain.linearRampToValueAtTime(cfg.fb, now + 0.35);
+      this._echoWet.gain.linearRampToValueAtTime(cfg.wet, now + 0.35);
+    } catch (_) {}
+  }
+
+  /**
+   * Golpe metálico resonante de yunque para mejoras en la Herrería.
+   * @param {number} [pitchMult=1.0] - Multiplicador de tono (ej. 1.0, 1.06, 1.14)
+   */
+  playForgeHammer(pitchMult = 1.0) {
     if (!this.ctx) this.init();
     if (!this.ctx || !this.masterGain || this.muted) return;
     try {
@@ -840,7 +900,7 @@ export class AudioManager {
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = i === 0 ? 'triangle' : 'sine';
-        osc.frequency.setValueAtTime(freq * (0.98 + Math.random() * 0.04), now);
+        osc.frequency.setValueAtTime(freq * pitchMult * (0.985 + Math.random() * 0.03), now);
         gain.gain.setValueAtTime(0.16 / (i + 1), now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36 - i * 0.06);
         osc.connect(gain);
@@ -849,6 +909,74 @@ export class AudioManager {
         osc.stop(now + 0.4);
       });
     } catch (_) {}
+  }
+
+  /**
+   * Enfoque grave de fragua al abrir el taller de herrería en primer plano.
+   */
+  playForgeAmbienceFocus() {
+    this._playNoiseBurst({ duration: 0.32, filterType: 'lowpass', freqStart: 420, freqEnd: 180, q: 1.2, gain: 0.14 });
+    this._playTone({ type: 'triangle', freqStart: 130, freqEnd: 92, duration: 0.28, gain: 0.09 });
+  }
+
+  /**
+   * Salpicadura corta y fresca para fuentes de agua o pila de temple.
+   */
+  playWaterSplash() {
+    this._playNoiseBurst({ duration: 0.22, filterType: 'bandpass', freqStart: 1500, freqEnd: 620, q: 1.8, gain: 0.16 });
+    this._playTone({ type: 'sine', freqStart: 540, freqEnd: 880, duration: 0.12, gain: 0.06, delay: 0.03 });
+  }
+
+  /**
+   * Roce suave de tela al descansar o abrir cama/cortina.
+   */
+  playClothRustle() {
+    this._playNoiseBurst({ duration: 0.18, filterType: 'bandpass', freqStart: 900, freqEnd: 480, q: 0.9, gain: 0.09 });
+  }
+
+  /**
+   * Tintineo de cristal botánico en la botica o estantes de elixires.
+   */
+  playGlassClink() {
+    this._playTone({ type: 'sine', freqStart: 1860, freqEnd: 1790, duration: 0.16, gain: 0.06 });
+    this._playTone({ type: 'sine', freqStart: 2480, freqEnd: 2390, duration: 0.12, gain: 0.04, delay: 0.04 });
+  }
+
+  /**
+   * Crujido cálido de madera para muebles/cabaña.
+   */
+  playWoodCreak() {
+    this._playTone({ type: 'sawtooth', freqStart: 180, freqEnd: 120, duration: 0.14, gain: 0.045 });
+  }
+
+  /**
+   * Paso de hoja/pergamino para libros, diarios y mesas cartográficas.
+   */
+  playPaperTurn() {
+    this._playNoiseBurst({ duration: 0.11, filterType: 'highpass', freqStart: 1800, freqEnd: 3200, q: 1.1, gain: 0.08 });
+  }
+
+  /**
+   * Clic mecánico para pernos de cofre rúnico y astrolabio.
+   */
+  playLockClick() {
+    this._playTone({ type: 'square', freqStart: 620, freqEnd: 280, duration: 0.055, gain: 0.08 });
+  }
+
+  /**
+   * Golpe de extracción mineral sobre roca/veta.
+   */
+  playMineStrike() {
+    this._playTone({ type: 'triangle', freqStart: 420, freqEnd: 140, duration: 0.14, gain: 0.16 });
+    this._playNoiseBurst({ duration: 0.12, filterType: 'bandpass', freqStart: 2100, freqEnd: 900, q: 1.6, gain: 0.12 });
+  }
+
+  /**
+   * Pre-aviso acústico (220 ms antes) para QTEs con `feint_cadence`.
+   */
+  playQteTelegraph() {
+    this._playTone({ type: 'sine', freqStart: 196, freqEnd: 246, duration: 0.14, gain: 0.12 });
+    this._playTone({ type: 'triangle', freqStart: 587, freqEnd: 740, duration: 0.09, gain: 0.08, delay: 0.05 });
   }
 
   /**
@@ -901,9 +1029,10 @@ export class AudioManager {
   }
 
   /**
-   * Eco sutil de gota cayendo sobre roca húmeda en cuevas subterráneas.
+   * Eco sutil de gota cayendo sobre roca húmeda en cuevas subterráneas con paneo estéreo opcional.
+   * @param {number} [pan=0] - Paneo horizontal [-0.85 .. 0.85]
    */
-  playWaterDrip() {
+  playWaterDrip(pan = 0) {
     if (!this.ctx) this.init();
     if (!this.ctx || !this.masterGain || this.muted) return;
     try {
@@ -917,7 +1046,14 @@ export class AudioManager {
       gain.gain.setValueAtTime(0.032, now);
       gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.09);
       osc.connect(gain);
-      gain.connect(this.masterGain);
+      if (typeof this.ctx.createStereoPanner === 'function' && Math.abs(pan) > 0.02) {
+        const panner = this.ctx.createStereoPanner();
+        panner.pan.setValueAtTime(Math.max(-0.85, Math.min(0.85, pan)), now);
+        gain.connect(panner);
+        panner.connect(this.masterGain);
+      } else {
+        gain.connect(this.masterGain);
+      }
       osc.start(now);
       osc.stop(now + 0.1);
     } catch (_) {}

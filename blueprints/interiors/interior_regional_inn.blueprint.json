@@ -1,0 +1,39 @@
+{
+  "blueprintVersion": 1,
+  "id": "interior_regional_inn",
+  "name": "Posada del Alba",
+  "worldTitle": "Interior · Posada del Alba",
+  "spaceType": "interior",
+  "biome": "interior_inn",
+  "atmosphereProfileId": "interior_inn",
+  "acousticsPreset": "inn_warm",
+  "baseFloorTile": "wood_oak",
+  "wallTile": "wall_wood",
+  "pathTile": "carpet_warm",
+  "ambientColor": "rgba(20, 24, 34, 0.34)",
+  "sizeTiles": { "cols": 22, "rows": 14 },
+  "northWallRows": 2,
+  "entrance": { "side": "south", "col": 11, "returnToExterior": true, "label": "Salida" },
+  "windowShafts": [
+    { "northWallCol": 6, "widthTiles": 2, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16 },
+    { "northWallCol": 14, "widthTiles": 2, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16 }
+  ],
+  "karmaPropRules": [
+    { "propId": "inn_patron_merchant", "minKarma": 5, "action": "show" },
+    { "propId": "inn_hearth_lamp", "maxKarma": -5, "action": "dim_light", "intensityMult": 0.55 }
+  ],
+  "zones": [
+    { "id": "hearth_zone", "bounds": [2, 2, 6, 3], "floorTile": "stone_slate", "props": ["inn_hearth_pot", "rumor_board"] },
+    { "id": "bar_zone", "bounds": [9, 3, 6, 3], "floorTile": "wood_cedar", "props": ["inn_counter"] },
+    { "id": "alcove_east", "bounds": [16, 3, 4, 4], "floorTile": "carpet_warm", "props": ["cozy_bed"] },
+    { "id": "dining_hall", "bounds": [3, 7, 6, 3], "floorTile": "wood_oak", "props": ["wooden_table"] }
+  ],
+  "npcs": [
+    { "id": "inn_keeper", "role": "innkeeper", "variant": "villager", "name": "Posadero Román", "anchorTile": [11, 5], "dialogues": { "default": "Siéntate junto al hogar: un plato caliente y un buen sueño renuevan cualquier espada." } },
+    { "id": "inn_patron_merchant", "role": "villager", "variant": "valerio", "name": "Mercader Agradecida", "anchorTile": [6, 8], "dialogues": { "default": "Tu ayuda por los caminos no se olvida. El posadero ofrece refugio sin coste." } }
+  ],
+  "lights": [
+    { "preset": "inn_hearth", "anchorTile": [4, 4] },
+    { "preset": "lantern_warm_subtle", "anchorTile": [16, 4], "onlyAtNight": true }
+  ]
+}

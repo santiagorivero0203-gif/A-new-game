@@ -1125,6 +1125,39 @@
         </div>
       </div>
 
+      <!-- =========================================================================
+           CAPA 10: ESCENAS DE PRIMER PLANO TIER 3 (FORJA, BOTICA, POSADA, SANTUARIO)
+           Cumple las 4 reglas de responsive-game-hud y art-direction.md
+           ========================================================================= -->
+      <section id="showcase-overlay" class="showcase-overlay theme-forge hidden" role="dialog" aria-modal="true" aria-label="Escena de Primer Plano">
+        <div class="showcase-stage-viewport">
+          <canvas id="showcase-stage-canvas" width="384" height="216"></canvas>
+        </div>
+        <header class="showcase-header-left">
+          <nav id="showcase-tabs" class="showcase-tabs" role="tablist"></nav>
+          <div class="showcase-item-badge">NV. <span id="showcase-cur-lvl">1</span> · <span id="showcase-cur-tier">FILO DESPIERTO</span></div>
+        </header>
+        <aside class="showcase-header-right">
+          <div class="resource-pill essence-pill"><strong id="showcase-essence-val">0</strong> ✦</div>
+          <div class="resource-pill material-pill" id="showcase-active-mat-pill"></div>
+          <button type="button" id="showcase-close-btn" class="showcase-close-btn" aria-label="Salir">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </aside>
+        <aside class="showcase-control-dock">
+          <div id="showcase-upgrade-list" class="showcase-upgrade-list"></div>
+          <div id="showcase-delta-card" class="showcase-delta-card"></div>
+        </aside>
+        <div id="showcase-status-ribbon" class="showcase-status-ribbon"></div>
+        <div class="showcase-cta-cluster">
+          <button type="button" id="showcase-hold-btn" class="hold-confirm-btn">
+            <svg class="hold-progress-ring" viewBox="0 0 100 36" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="34" rx="4"/></svg>
+            <span class="hold-btn-label">MANTENER PARA FORJAR</span>
+            <span class="hold-btn-cost" id="showcase-btn-cost">25 ✦</span>
+          </button>
+        </div>
+      </section>
+
     </div>
   </div>
 

@@ -20,6 +20,10 @@ const LEVEL_IMPORTERS = {
 const INTERIOR_IMPORTERS = {
   interior_tarak_cabin: () => import('./levels/interiors/interior_tarak_cabin.json'),
   interior_forge_workshop: () => import('./levels/interiors/interior_forge_workshop.json'),
+  interior_alchemist_apothecary: () => import('./levels/interiors/interior_alchemist_apothecary.json'),
+  interior_regional_inn: () => import('./levels/interiors/interior_regional_inn.json'),
+  interior_cartographer_study: () => import('./levels/interiors/interior_cartographer_study.json'),
+  interior_relic_shrine: () => import('./levels/interiors/interior_relic_shrine.json'),
   cave_ember_grotto: () => import('./levels/interiors/cave_ember_grotto.json'),
   cave_mycelium_hollow: () => import('./levels/interiors/cave_mycelium_hollow.json'),
   cave_basalt_vault: () => import('./levels/interiors/cave_basalt_vault.json'),
@@ -260,6 +264,42 @@ export const INTERIORS_CATALOG = {
     biome: 'interior_forge',
     weather: 'embers',
     accentColor: '#C96A42'
+  },
+  interior_alchemist_apothecary: {
+    id: 'interior_alchemist_apothecary',
+    isInterior: true,
+    name: 'Botica de la Bruma',
+    subtitle: 'Interior · Botica Alquímica',
+    biome: 'interior_apothecary',
+    weather: 'none',
+    accentColor: '#4E9F85'
+  },
+  interior_regional_inn: {
+    id: 'interior_regional_inn',
+    isInterior: true,
+    name: 'Posada del Alba',
+    subtitle: 'Interior · Posada Regional',
+    biome: 'interior_inn',
+    weather: 'none',
+    accentColor: '#D4A349'
+  },
+  interior_cartographer_study: {
+    id: 'interior_cartographer_study',
+    isInterior: true,
+    name: 'Estudio del Cartógrafo',
+    subtitle: 'Interior · Mesa Topográfica',
+    biome: 'interior_study',
+    weather: 'none',
+    accentColor: '#94A3B8'
+  },
+  interior_relic_shrine: {
+    id: 'interior_relic_shrine',
+    isInterior: true,
+    name: 'Santuario de la Reliquia',
+    subtitle: 'Interior · Cámara de Resonancia',
+    biome: 'interior_shrine',
+    weather: 'none',
+    accentColor: '#38BDF8'
   },
   cave_ember_grotto: {
     id: 'cave_ember_grotto',

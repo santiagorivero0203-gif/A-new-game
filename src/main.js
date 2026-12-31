@@ -52,8 +52,16 @@ import { ObjectActionModal } from './ui/ObjectActionModal.js';
 import { CaveMinigameOverlay } from './ui/CaveMinigameOverlay.js';
 import { BossClimaxOverlay } from './ui/BossClimaxOverlay.js';
 import { OverlayController } from './ui/OverlayController.js';
+import { ShowcaseOverlayController } from './ui/ShowcaseOverlayController.js';
+import { ForgeShowcaseStage } from './ui/stages/ForgeShowcaseStage.js';
+import { ApothecaryShowcaseStage } from './ui/stages/ApothecaryShowcaseStage.js';
+import { InnShowcaseStage } from './ui/stages/InnShowcaseStage.js';
+import { ShrineShowcaseStage } from './ui/stages/ShrineShowcaseStage.js';
 import { EssenceOrbSystem } from './systems/EssenceOrbSystem.js';
 import { CaveAtmosphereSystem } from './systems/CaveAtmosphereSystem.js';
+import { EnvironmentAtmosphereSystem } from './systems/EnvironmentAtmosphereSystem.js';
+import { PropAnimator } from './systems/PropAnimator.js';
+import { RestSystem } from './systems/RestSystem.js';
 import { QTEEngine } from './systems/QTEEngine.js';
 import { CelSpriteAtlas } from './render/CelSpriteAtlas.js';
 import { PerfOverlay } from './render/PerfOverlay.js';
@@ -166,7 +174,7 @@ const physicsSystem = new PhysicsSystem(entityManager);
 const interactionSystem = new InteractionSystem(entityManager, inputManager, stateManager);
 const equipmentManager = new EquipmentManager();
 const progressionManager = new ProgressionManager(stateManager);
-const artisanSystem = new ArtisanSystem(progressionManager);
+const artisanSystem = new ArtisanSystem(progressionManager, equipmentManager);
 const cinematicDirector = new CinematicDirector();
 const worldClock = new WorldClock(240);
 const journalSystem = new JournalSystem({
@@ -178,6 +186,7 @@ const journalSystem = new JournalSystem({
 });
 const combatManager = new CombatManager(equipmentManager);
 const skillTreeManager = new SkillTreeManager(stateManager, progressionManager);
+artisanSystem.migrateLegacyRanks(skillTreeManager);
 const waveManager = new WaveManager(entityManager, stateManager);
 // Mecánica modular de detección/sigilo guardada e inactiva por defecto salvo secciones específicas
 const stealthSystem = new StealthSystem({ enabled: false });
@@ -186,6 +195,9 @@ combatManager.projectileSystem = projectileSystem;
 const worldMemoryStore = new WorldMemoryStore();
 const essenceOrbSystem = new EssenceOrbSystem(64);
 const caveAtmosphereSystem = new CaveAtmosphereSystem();
+const envAtmosphereSystem = new EnvironmentAtmosphereSystem();
+const propAnimator = new PropAnimator();
+const restSystem = new RestSystem();
 const qteEngine = new QTEEngine();
 const overlayController = new OverlayController({ stateManager, inputManager });
 const milestoneShowcase = new MilestoneShowcase();
@@ -193,6 +205,11 @@ const unchartedJournalOverlay = new UnchartedJournalOverlay();
 const objectActionModal = new ObjectActionModal();
 const caveMinigameOverlay = new CaveMinigameOverlay();
 const bossClimaxOverlay = new BossClimaxOverlay();
+const showcaseController = new ShowcaseOverlayController();
+showcaseController.register('forge', ForgeShowcaseStage);
+showcaseController.register('apothecary', ApothecaryShowcaseStage);
+showcaseController.register('inn', InnShowcaseStage);
+showcaseController.register('shrine', ShrineShowcaseStage);
 
 // Migración segura de Economía 2.0 (una sola vez por perfil guardado; nunca afecta partidas nuevas)
 if (!worldMemoryStore.getMeta('econ_v2_migrated')) {
@@ -895,9 +912,14 @@ const _combatFocusCache = { x: 0, y: 0 };
  */
 function syncWorldLights(levelData, biomeKey) {
   lightManager.clearLights();
-  // Los interiores y cuevas emplean su ambientColor propio desde JSON con visibilidad nítida (evita penumbra negra 0.86)
-  lightManager.setInterior(false);
+  const profileId = levelData.atmosphereProfileId || levelData.biome || biomeKey;
+  const isInt = Boolean(levelData.isInterior || String(levelData.spaceType || '') === 'interior' || String(levelData.spaceType || '') === 'cave');
+  lightManager.setInterior(isInt);
   lightManager.setBiomeAtmosphere(levelData.biome || biomeKey, levelData.ambientColor || null);
+  lightManager.applyAtmosphereProfile(profileId, levelData.ambientColor || null);
+  if (Array.isArray(levelData.windowShafts) && levelData.windowShafts.length > 0) {
+    lightManager.setWindowShafts(levelData.windowShafts);
+  }
   lightManager.addLight(playerLight);
 
   if (Array.isArray(levelData.lights) && levelData.lights.length > 0) {
@@ -908,6 +930,48 @@ function syncWorldLights(levelData, biomeKey) {
     lightManager.addLight({ x: 185, y: 120, radius: 195, color: '#38bdf8', intensity: 0.78, flickerSpeed: 1.7 });
     lightManager.addLight({ x: 452, y: 816, radius: 175, color: '#fb923c', intensity: 0.76, flickerSpeed: 2.3 });
     lightManager.addLight({ x: 1340, y: 830, radius: 245, color: '#facc15', intensity: 0.74, flickerSpeed: 1.9 });
+  }
+  if (typeof camera.setClampMode === 'function') {
+    camera.setClampMode(levelData.cameraClampMode || 'clamped_scroll');
+  }
+  if (typeof audioManager.setSpaceAcoustics === 'function') {
+    audioManager.setSpaceAcoustics(levelData.acousticsPreset || (isInt ? 'wood_cabin' : 'exterior_open'));
+  }
+  applyKarmaPropRules(levelData);
+}
+
+/**
+ * Evalúa reglas `karmaPropRules` declaradas en `LevelSchema` v3 para mostrar/ocultar
+ * props/NPCs o atenuar luces según el Karma Invisible sin duplicar mapas.
+ * @param {Object} [levelData=currentLevelData]
+ */
+function applyKarmaPropRules(levelData = currentLevelData) {
+  const rules = Array.isArray(levelData?.karmaPropRules) ? levelData.karmaPropRules : [];
+  if (rules.length === 0) return;
+  const karma = progressionManager?.karmaLevel || 0;
+  for (let i = 0; i < rules.length; i++) {
+    const r = rules[i];
+    if (!r || !r.propId) continue;
+    const minOk = r.minKarma === undefined || karma >= r.minKarma;
+    const maxOk = r.maxKarma === undefined || karma <= r.maxKarma;
+    const matched = minOk && maxOk;
+
+    if (r.action === 'dim_light') {
+      const l = lightManager.lights.find((item) => item.id === r.propId);
+      if (l) {
+        l.intensity = matched ? (l._baseIntensity * (r.intensityMult ?? 0.5)) : l._baseIntensity;
+        lightManager._dirty = true;
+      }
+    } else if (r.action === 'show' || r.action === 'hide') {
+      const shouldShow = r.action === 'show' ? matched : !matched;
+      const allEnts = entityManager.entities || [];
+      for (let ei = 0; ei < allEnts.length; ei++) {
+        const ent = allEnts[ei];
+        if (ent && (ent.propId === r.propId || ent.id === r.propId)) {
+          ent.active = shouldShow;
+        }
+      }
+    }
   }
 }
 
@@ -1103,6 +1167,7 @@ function ensureWorldInitialized() {
   CelSpriteAtlas.isDarkCave = false;
   player.torchLit = false;
   caveAtmosphereSystem.configure(false, currentWorldMeta.biome, currentLevelData, tilemap);
+  envAtmosphereSystem.configure(currentLevelData.atmosphereProfileId || currentWorldMeta.biome, currentLevelData, tilemap, lightManager);
   _enqueuePixelArtWarmSprites();
   ensureSharedWorldAssets();
   chunkManager.update(camera.getVisibleWorldBounds(64), 0, true);
@@ -1221,6 +1286,7 @@ async function loadWorld(worldKey, options = {}) {
     // En cuevas subterráneas Santi enciende automáticamente su Antorcha de Explorador (alternable con [T])
     player.torchLit = isCaveSession;
     caveAtmosphereSystem.configure(isCaveSession, worldMeta.biome, nextLevelData, tilemap);
+    envAtmosphereSystem.configure(nextLevelData.atmosphereProfileId || worldMeta.biome, nextLevelData, tilemap, lightManager);
     const isFirstWorldVisit = !isPlaytestSession && !isInteriorSession && !progressionManager.hasSeenWorldReveal(worldKey);
     if (!isPlaytestSession && !isInteriorSession) {
       progressionManager.markWorldVisited(worldKey, stateManager);
@@ -1458,9 +1524,9 @@ function resizeCanvases() {
   mainCanvas.width = canvasSize.width;
   mainCanvas.height = canvasSize.height;
 
-  // Lienzo auxiliar de iluminación de baja resolución (compuesto internamente sobre #main-canvas)
-  lightCanvas.width = Math.max(160, Math.min(320, Math.round(canvasSize.width * 0.4)));
-  lightCanvas.height = Math.max(90, Math.min(180, Math.round(canvasSize.height * 0.4)));
+  // Lienzo auxiliar de iluminación en resolución lógica entera (máx. 640x360) para nitidez pixel-art 1:1
+  lightCanvas.width = Math.max(240, Math.min(640, camera.logicalWidth || 480));
+  lightCanvas.height = Math.max(135, Math.min(360, camera.logicalHeight || 270));
 
   renderer.resize();
   lightManager.resize();
@@ -1648,9 +1714,14 @@ const _gameContext = {
   lightManager,
   essenceOrbSystem,
   caveAtmosphereSystem,
+  envAtmosphereSystem,
+  propAnimator,
+  restSystem,
+  applyKarmaPropRules: () => applyKarmaPropRules(currentLevelData),
   qteEngine,
   openWorldMap: () => openWorldMapModal(),
   openArtisanShop: (npc) => openArtisanShop(npc),
+  openShowcase: (kind, extra = {}) => openShowcaseOverlay(kind, extra),
   showMilestoneShowcase: (opts) => showMilestoneShowcaseOverlay(opts),
   openFullscreenJournal: (opts) => openFullscreenJournalOverlay(opts),
   openObjectMenu: (cfg) => openObjectMenuOverlay(cfg),
@@ -1766,8 +1837,13 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
   cinematicDirector.update(rawDeltaTime, gameContext);
   worldClock.update(deltaTime);
   const phaseInfo = worldClock.getPhaseInfo();
-  if (!_isCurrentWorldInterior && phaseInfo && lightManager && typeof lightManager.setDynamicAmbient === 'function') {
-    lightManager.setDynamicAmbient(phaseInfo.tint, phaseInfo.glowMult);
+  if (phaseInfo && lightManager) {
+    if (typeof lightManager.syncWorldClock === 'function') {
+      lightManager.syncWorldClock(phaseInfo);
+    }
+    if (!_isCurrentWorldInterior && typeof lightManager.setDynamicAmbient === 'function') {
+      lightManager.setDynamicAmbient(phaseInfo.tint, phaseInfo.glowMult);
+    }
   }
   if (tilemap) {
     const ts = tilemap.tileSize || 32;
@@ -1925,6 +2001,9 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
   vfxRenderer.updateBiomeWeather(deltaTime, camera, currentWorldMeta.weather || 'pollen');
   essenceOrbSystem.update(deltaTime, gameContext);
   caveAtmosphereSystem.update(deltaTime, gameContext);
+  envAtmosphereSystem.update(deltaTime, gameContext);
+  propAnimator.update(deltaTime);
+  restSystem.update(deltaTime);
   qteEngine.update(rawDeltaTime, gameContext);
 
   _playerCenterCache.x = Math.round(player.pos.x) + player.width * 0.5;
@@ -2052,6 +2131,7 @@ function render(deltaTime) {
   renderer.drawDynamicActorShadows(visibleEntities, lightManager, sunSkewX, shadowAlpha + 0.06);
   renderer.drawEntities(visibleEntities, camera, true, _playerCenterCache);
   caveAtmosphereSystem.render(renderer.ctx, camera);
+  envAtmosphereSystem.render(renderer.ctx, camera);
   essenceOrbSystem.render(renderer.ctx, simClockSec);
   vfxRenderer.render(renderer.ctx, combatManager.activeAttacks, player);
   projectileSystem.render(renderer.ctx, visibleBounds, CelSpriteAtlas.getProjectileSprite);
@@ -2062,6 +2142,11 @@ function render(deltaTime) {
   lightManager.update(deltaTime);
   lightManager.render(camera);
   lightManager.compositeTo(renderer.ctx, mainCanvas.width, mainCanvas.height);
+  renderer.ctx.save();
+  camera.applyTransform(renderer.ctx);
+  lightManager.renderEmissivePass(renderer.ctx, camera);
+  camera.restoreTransform(renderer.ctx);
+  renderer.ctx.restore();
   cinematicDirector.renderScreenOverlay(renderer.ctx, mainCanvas.width, mainCanvas.height);
 
   if (gameState === 'STATE_PLAYING') {
@@ -2738,8 +2823,41 @@ function isArtisanShopOpen() {
   return !!(artisanShopModalEl && !artisanShopModalEl.classList.contains('hidden'));
 }
 
+function openShowcaseOverlay(kind, extra = {}) {
+  if (tutorialGuideState.active || isSanctuaryOpen()) return;
+  const wasPlaying = _pauseForOverlay(`showcase_${kind}`);
+  const ok = showcaseController.open(kind, {
+    equipmentManager,
+    progressionManager,
+    skillTreeManager,
+    artisanSystem,
+    restSystem,
+    applyKarmaPropRules: () => applyKarmaPropRules(currentLevelData),
+    worldClock,
+    journalSystem,
+    audioManager,
+    qteEngine,
+    player,
+    stateManager,
+    uiManager,
+    ...extra
+  }, () => {
+    _resumeFromOverlay(wasPlaying, `showcase_${kind}`);
+  });
+  if (!ok) _resumeFromOverlay(wasPlaying, `showcase_${kind}`);
+}
+
 function openArtisanShop(npc) {
-  if (!artisanShopModalEl || !npc || tutorialGuideState.active) return;
+  if (!npc || tutorialGuideState.active) return;
+  if (npc.role === 'blacksmith') {
+    openShowcaseOverlay('forge', { npc });
+    return;
+  }
+  if (npc.role === 'alchemist' && showcaseController._factories.has('apothecary')) {
+    openShowcaseOverlay('apothecary', { npc });
+    return;
+  }
+  if (!artisanShopModalEl) return;
   const current = stateManager.get('game_state');
   if (current === 'STATE_CINEMATIC' || current === 'STATE_MENU') return;
   if (isSanctuaryOpen()) return;

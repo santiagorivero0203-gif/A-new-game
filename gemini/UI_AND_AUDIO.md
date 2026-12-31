@@ -105,3 +105,12 @@ El juego sintetiza sonido en tiempo real mediante **Web Audio API** sin pistas p
 * **Iluminación Dinámica y Sombras de Dosel (`LightManager.js` + `Renderer.js`):** Tintes atmosféricos por bioma (`setBiomeAtmosphere`), halos de color aditivos, consulta `getNearestLight(...)` Zero-GC para estirar elipses de sombra en los pies, y sombras móviles de copas (`drawCanopyShadows`).
 * **Clima Ambiental y Partículas (`VFXRenderer.js`):** Pool Zero-GC para `updateBiomeWeather(dt, camera, weatherKey)` (`pollen`, `spores`, `embers`, `stardust`) junto con impactos y sinergias de combate.
 
+
+---
+
+## Actualización v3.0 — QTE v2, Showcases Tier 3 y Acústica Espacial
+
+- **`AudioManager.setSpaceAcoustics(presetId)`:** filtro arquitectónico `BiquadFilterNode` + eco procedural acotado (`DelayNode` feedback `0.18–0.30`) con rampas de `0.35 s`, paneo estéreo en `playWaterDrip(pan)` y SFX procedurales (`playForgeHammer(pitchMult)`, `playForgeAmbienceFocus`, `playWaterSplash`, `playClothRustle`, `playGlassClink`, `playWoodCreak`, `playPaperTurn`, `playLockClick`, `playMineStrike`, `playQteTelegraph`).
+- **`QTEEngine` v2 (`src/systems/QTEEngine.js`):** 5 gramáticas físicas (`tap_rhythm`, `hold_charge_release`, `dynamic_balance`, `directional_trace`, `feint_cadence`), FSM determinista, `assistEnabled` (`1.4×` ventanas, `-25%` velocidad), `prefers-reduced-motion` y cero fallos punitivos fatales.
+- **Dioramas Tier 2 (`ObjectActionModal` v3 + `src/ui/stages/*.stage.js`):** `SignpostStage`, `VowSteleStage`, `CampfireStage`, `BedRestStage`, `ArchiveStage`, `CartographyStage`, `MuralCleanStage`, `LockTumblerStage`, `RackInspectStage`, `ExtractionStage`.
+- **Escenas de Primer Plano Tier 3 (`#showcase-overlay` + `ShowcaseOverlayController`):** `ForgeShowcaseStage`, `ApothecaryShowcaseStage`, `InnShowcaseStage` y `ShrineShowcaseStage` sobre `PixelStageCanvas 384×216`, `HoldConfirmButton` (`0.45 s`), paleta `art-direction.md` y breakpoint `16:9` <-> `9:16` conforme a `responsive-game-hud`.

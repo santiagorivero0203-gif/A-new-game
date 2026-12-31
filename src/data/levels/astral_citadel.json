@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "astral_citadel",
   "worldId": "astral_citadel",
   "zoneId": "astral_citadel",
@@ -138,7 +138,7 @@
     {
       "x": 1398,
       "y": 411,
-      "radius": 360,
+      "radius": 340,
       "color": "#a855f7",
       "intensity": 0.86,
       "flickerSpeed": 2.1
@@ -554,6 +554,32 @@
       "x": 1248,
       "y": 960,
       "optional": true
+    },
+    {
+      "id": "ov4_shrine_door",
+      "propType": "door_portal",
+      "doorStyle": "house_threshold",
+      "x": 1492,
+      "y": 1082,
+      "targetInterior": "interior_relic_shrine",
+      "label": "Sanctum Astral"
+    },
+    {
+      "id": "ov4_study_door",
+      "propType": "door_portal",
+      "doorStyle": "house_threshold",
+      "x": 1365,
+      "y": 1841,
+      "targetInterior": "interior_cartographer_study",
+      "label": "Observatorio Cartográfico"
+    },
+    {
+      "id": "ov4_vein_1",
+      "propType": "mineral_vein",
+      "materialId": "eclipse_quartz",
+      "x": 1620,
+      "y": 1620,
+      "label": "Veta del Eclipse"
     }
   ],
   "entities": [
@@ -1186,5 +1212,9 @@
       "y2": 608,
       "level": 3
     }
-  ]
+  ],
+  "spaceType": "overworld",
+  "cameraClampMode": "clamped_scroll",
+  "atmosphereProfileId": "astral_citadel",
+  "acousticsPreset": "exterior_open"
 }

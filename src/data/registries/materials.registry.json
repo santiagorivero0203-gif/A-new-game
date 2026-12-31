@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "materials": {
+    "cinder_slag": {
+      "id": "cinder_slag",
+      "name": "Escoria de Brasa",
+      "worldOrderIndex": 1,
+      "sourceWorld": "cave_exit_intro",
+      "sourceCave": "cave_ember_grotto",
+      "color": "#E06D3B",
+      "description": "Metal poroso recalentado en la Gruta de las Brasas. Esencial para templar acero de Nivel 2 y el Temple de Escoria."
+    },
+    "mycelium_resin": {
+      "id": "mycelium_resin",
+      "name": "Resina Micelar",
+      "worldOrderIndex": 2,
+      "sourceWorld": "marsh_of_spores",
+      "sourceCave": "cave_mycelium_hollow",
+      "color": "#34D399",
+      "description": "Savia bioluminiscente solidificada en la Caverna Micelar. Permite forjar mejoras de Nivel 4–5 y el Temple de Savia."
+    },
+    "basalt_core": {
+      "id": "basalt_core",
+      "name": "Núcleo de Basalto",
+      "worldOrderIndex": 3,
+      "sourceWorld": "ash_caldera",
+      "sourceCave": "cave_basalt_vault",
+      "color": "#38BDF8",
+      "description": "Fragmento denso de la Bóveda de Basalto. Requerido para mejoras de Nivel 6–7 y el Temple de Viento."
+    },
+    "eclipse_quartz": {
+      "id": "eclipse_quartz",
+      "name": "Cuarzo del Eclipse",
+      "worldOrderIndex": 4,
+      "sourceWorld": "astral_citadel",
+      "sourceCave": "cave_astral_sanctum",
+      "color": "#A855F7",
+      "description": "Cristal resonante de la Gruta del Observatorio. Forja la obra maestra de Nivel 8–9 y el Temple de Obsidiana."
+    }
+  }
+}

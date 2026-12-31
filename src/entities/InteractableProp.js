@@ -4,6 +4,7 @@ import { CelSpriteAtlas } from '../render/CelSpriteAtlas.js';
 import { SpriteSheetAnimator } from '../render/SpriteSheetAnimator.js';
 import { formatControlPrompts } from '../utils/textFormatter.js';
 import { SENTINEL_VOWS, getVowForWorld } from '../data/monumentVows.js';
+import { getInteractableSpec } from '../data/InteractableStageRegistry.js';
 
 /**
  * @module InteractableProp
@@ -245,6 +246,18 @@ export class InteractableProp extends Entity {
       case 'forge_anvil_station': return { w: 72, h: 56 };
       case 'woven_rug': return { w: 96, h: 64 };
       case 'weapon_rack': return { w: 56, h: 56 };
+      case 'quench_trough': return { w: 44, h: 28 };
+      case 'alchemy_alembic': return { w: 42, h: 42 };
+      case 'herb_drying_rack': return { w: 44, h: 38 };
+      case 'elixir_shelf': return { w: 48, h: 38 };
+      case 'mortar_station': return { w: 32, h: 28 };
+      case 'inn_hearth_pot': return { w: 56, h: 42 };
+      case 'rumor_board': return { w: 48, h: 36 };
+      case 'inn_counter': return { w: 72, h: 32 };
+      case 'cartography_table': return { w: 56, h: 36 };
+      case 'monument_rubbing_desk': return { w: 44, h: 32 };
+      case 'astrolabe_stand': return { w: 36, h: 44 };
+      case 'mineral_vein': return { w: 36, h: 34 };
       case 'door_portal': {
         const st = config?.doorStyle || 'cave_entrance';
         return st === 'cave_entrance' ? { w: 80, h: 68 } : { w: 56, h: 56 };
@@ -407,6 +420,23 @@ export class InteractableProp extends Entity {
         this.tags.push('solid');
         this.tags.push('interactable');
         this.hitbox = { offsetX: 10, offsetY: 38, width: 36, height: 24 };
+        break;
+
+      case 'quench_trough':
+      case 'alchemy_alembic':
+      case 'herb_drying_rack':
+      case 'elixir_shelf':
+      case 'mortar_station':
+      case 'inn_hearth_pot':
+      case 'rumor_board':
+      case 'inn_counter':
+      case 'cartography_table':
+      case 'monument_rubbing_desk':
+      case 'astrolabe_stand':
+      case 'mineral_vein':
+        this.tags.push('solid');
+        this.tags.push('interactable');
+        this.hitbox = { offsetX: 4, offsetY: Math.max(8, this.height - 20), width: Math.max(18, this.width - 8), height: 18 };
         break;
 
       case 'hazard_vent':
@@ -1411,6 +1441,113 @@ export class InteractableProp extends Entity {
    */
   interact(stateManager, context = null) {
     const player = stateManager ? stateManager.get('player') : null;
+    const spec = getInteractableSpec(this.propType);
+    if (player && typeof player.triggerInteractionPose === 'function' && spec.playerPose) {
+      player.triggerInteractionPose(spec.playerPose, spec.durationSec || 0.55);
+    }
+    if (context?.propAnimator && spec.propAnim) {
+      context.propAnimator.trigger(this, spec.propAnim, spec.durationSec || 0.45);
+    }
+    if (context?.audioManager && spec.sfx && typeof context.audioManager[spec.sfx] === 'function') {
+      context.audioManager[spec.sfx]();
+    }
+
+    // Interacciones dedicadas para los 12 nuevos props del diseño de mundo v3
+    if (this.propType === 'quench_trough') {
+      if (player) player.energy = Math.min(player.max_energy || 100, (player.energy || 0) + 12);
+      return 'El vapor sisea en la pila de temple. Tu brazo recupera firmeza (+12 Energía).';
+    }
+    if (this.propType === 'alchemy_alembic') {
+      if (context && typeof context.openShowcase === 'function') {
+        context.openShowcase('apothecary', { prop: this, name: this.label || 'Alambique de Destilación' });
+        return null;
+      }
+      return 'El alambique burbujea con esencias botánicas.';
+    }
+    if (this.propType === 'herb_drying_rack') {
+      return 'Manojos de salvia y raíz lunar secándose al aire fresco del taller.';
+    }
+    if (this.propType === 'mortar_station') {
+      return 'El mortero guarda polvo aromático listo para destilar elixires.';
+    }
+    if (this.propType === 'elixir_shelf' || this.propType === 'rumor_board') {
+      if (context && typeof context.openObjectMenu === 'function') {
+        context.openObjectMenu({
+          stageModule: 'ArchiveStage',
+          eyebrow: this.propType === 'rumor_board' ? 'TABLÓN DE RUMORES' : 'ESTANTE DE ELIXIRES',
+          title: this.label || (this.propType === 'rumor_board' ? 'Rumores de la Posada' : 'Colección Botánica'),
+          accent: this.propType === 'rumor_board' ? '#D4A349' : '#4E9F85',
+          plainText: this.loreText || 'Registros y pistas sobre las cuatro grutas ocultas y los templos antiguos.',
+          audioManager: context.audioManager,
+          qteEngine: context.qteEngine,
+          actions: [{ label: 'CERRAR', primary: true, onClick: () => false }]
+        });
+        return null;
+      }
+      return this.loreText || 'Notas útiles de la región.';
+    }
+    if (this.propType === 'inn_counter' || this.propType === 'inn_hearth_pot') {
+      if (context && typeof context.openShowcase === 'function') {
+        context.openShowcase('inn', { prop: this, name: this.label || 'Posada Regional' });
+        return null;
+      }
+      return 'El caldo humea junto al hogar de la posada.';
+    }
+    if (this.propType === 'cartography_table' || this.propType === 'monument_rubbing_desk' || this.propType === 'astrolabe_stand') {
+      if (context && typeof context.openObjectMenu === 'function') {
+        context.openObjectMenu({
+          stageModule: 'CartographyStage',
+          eyebrow: 'ESTUDIO CARTOGRÁFICO',
+          title: this.label || 'Mesa Topográfica',
+          accent: '#38BDF8',
+          audioManager: context.audioManager,
+          qteEngine: context.qteEngine,
+          onStageComplete: () => {
+            context.journalSystem?.addSketch?.('triangulation_map', this.label || 'Triangulación');
+          },
+          actions: [{ label: 'GUARDAR CALCO', primary: true, onClick: () => false }]
+        });
+        return null;
+      }
+      return 'Cartas estelares y trazos de obeliscos.';
+    }
+    if (this.propType === 'mineral_vein') {
+      if (this.isConsumed) return 'Esta veta mineral ya fue extraída.';
+      const matId = this.materialId || (
+        this.biome?.includes('mycelium') || this.biome?.includes('marsh') ? 'mycelium_resin'
+          : this.biome?.includes('basalt') || this.biome?.includes('ash') ? 'basalt_core'
+            : this.biome?.includes('astral') ? 'eclipse_quartz'
+              : 'cinder_slag'
+      );
+      const colMap = { cinder_slag: '#E06D3B', mycelium_resin: '#34D399', basalt_core: '#38BDF8', eclipse_quartz: '#A855F7' };
+      const nameMap = { cinder_slag: 'Escoria de Brasa', mycelium_resin: 'Resina Micelar', basalt_core: 'Núcleo de Basalto', eclipse_quartz: 'Cuarzo del Eclipse' };
+      if (context && typeof context.openObjectMenu === 'function') {
+        context.openObjectMenu({
+          stageModule: 'ExtractionStage',
+          eyebrow: 'EXTRACCIÓN MINERAL',
+          title: nameMap[matId] || 'Veta Mineral',
+          accent: colMap[matId] || '#D4A349',
+          audioManager: context.audioManager,
+          qteEngine: context.qteEngine,
+          onStageComplete: (grade) => {
+            this.isConsumed = true;
+            const qty = grade === 'gold' ? 2 : 1;
+            context.equipmentManager?.addMaterial?.(matId, qty);
+            context.uiManager?.pushRewardFeed?.({
+              id: `mat_${matId}`,
+              label: `${nameMap[matId] || matId} x${qty}`,
+              amount: qty,
+              accent: colMap[matId] || '#D4A349'
+            });
+          },
+          actions: [{ label: 'CERRAR', primary: true, onClick: () => false }]
+        });
+        return null;
+      }
+      this.isConsumed = true;
+      context?.equipmentManager?.addMaterial?.(matId, 1);
+      return `Extraes ${nameMap[matId] || matId}.`;
+    }
 
     if (this.propType === 'starter_sword') {
       if (this.isConsumed) {
@@ -1910,25 +2047,34 @@ export class InteractableProp extends Entity {
       if (context && typeof context.openObjectMenu === 'function') {
         context.openObjectMenu({
           variant: 'campfire',
+          stageModule: 'CampfireStage',
           eyebrow: 'HOGUERA DE CAMPAMENTO',
           title: this.label || 'Fogata del Sendero',
           accent: '#E06D3B',
           phaseIndex: phaseObj?.phaseIndex ?? 0,
           effectText: `Fase actual: ${curPhase} · Esencia disponible: ${curEssence}`,
           bodyHtml: `Fase: ${curPhase}`,
+          audioManager: context.audioManager,
+          qteEngine: context.qteEngine,
+          onStokeResult: (grade) => {
+            this._lastStokeGrade = grade;
+          },
           actions: [
             {
-              label: 'DESCANSAR (+VIDA Y ENERGÍA)',
+              label: 'DESCANSAR (DESCANSO BREVE)',
               primary: true,
               onClick: () => {
-                if (pl) {
-                  if (typeof pl.heal === 'function') pl.heal(1);
-                  else pl.health = Math.min(pl.max_health, pl.health + 1);
+                if (context?.restSystem?.performBriefRest) {
+                  context.restSystem.performBriefRest(context, { stokeGrade: this._lastStokeGrade || 'silver' });
+                } else if (pl) {
+                  pl.health = pl.max_health;
+                  pl.guard_meter = pl.max_guard || 100;
                   pl.energy = pl.max_energy || 100;
                 }
+                this._lastStokeGrade = null;
                 if (context?.audioManager?.playHeal) context.audioManager.playHeal();
                 if (context?.vfxRenderer) context.vfxRenderer.spawnImpact('fire_burst', this.pos.x + 24, this.pos.y + 20, { radius: 28, duration: 0.36 });
-                context?.uiManager?.pushRewardFeed?.({ id: 'campfire_rest', label: 'Descanso junto al fuego', text: '+1 Vida', accent: '#34D399' });
+                context?.uiManager?.pushRewardFeed?.({ id: 'campfire_rest', label: 'Descanso junto al fuego', text: 'Vida y postura restauradas', accent: '#34D399' });
               }
             },
             {
@@ -2140,46 +2286,106 @@ export class InteractableProp extends Entity {
       const isNew = !this.isActivated;
       this.isActivated = true;
       this.isConsumed = true;
-      if (this.unlocksChapter && context?.journalSystem && typeof context.journalSystem.unlockParallelChapter === 'function') {
-        context.journalSystem.unlockParallelChapter(this.unlocksChapter, true);
-      }
-      if (context?.journalSystem && typeof context.journalSystem.unlockSketch === 'function') {
-        context.journalSystem.unlockSketch(
-          this.propId,
-          this.label || this.loreTitle || 'Mural Antiguo',
-          this.sketchKind || 'sun_seal',
-          this.loreText || 'Grabado geométrico de la antigua orden del Vínculo.',
-          worldId
-        );
-      }
-      if (context && typeof context.openFullscreenJournal === 'function') {
-        context.openFullscreenJournal({
-          targetId: this.label || this.loreTitle || null,
-          startAtEnd: isNew
+      const unlockFn = () => {
+        if (this.unlocksChapter && context?.journalSystem && typeof context.journalSystem.unlockParallelChapter === 'function') {
+          context.journalSystem.unlockParallelChapter(this.unlocksChapter, true);
+        }
+        if (context?.journalSystem && typeof context.journalSystem.unlockSketch === 'function') {
+          context.journalSystem.unlockSketch(
+            this.propId,
+            this.label || this.loreTitle || 'Mural Antiguo',
+            this.sketchKind || 'sun_seal',
+            this.loreText || 'Grabado geométrico de la antigua orden del Vínculo.',
+            worldId
+          );
+        }
+      };
+      if (context && typeof context.openObjectMenu === 'function') {
+        const isShelf = this.propType === 'bookshelf';
+        context.openObjectMenu({
+          stageModule: isShelf ? 'ArchiveStage' : 'MuralCleanStage',
+          eyebrow: isShelf ? 'ARCHIVO Y MANUSCRITOS' : 'MURAL ANTIGUO',
+          title: this.label || this.loreTitle || (isShelf ? 'Estantería' : 'Grabado Antiguo'),
+          accent: this.runeColor || '#D4A349',
+          plainText: this.loreText || 'Grabado geométrico de la antigua orden del Vínculo.',
+          audioManager: context.audioManager,
+          qteEngine: context.qteEngine,
+          onStageComplete: () => {
+            unlockFn();
+            if (isNew && this.essenceReward > 0) context.skillTreeManager?.addEssence?.(this.essenceReward);
+          },
+          actions: [
+            {
+              label: 'REGISTRAR EN DIARIO',
+              primary: true,
+              onClick: () => {
+                unlockFn();
+                if (typeof context.openFullscreenJournal === 'function') {
+                  context.openFullscreenJournal({ targetId: this.label || this.loreTitle || null, startAtEnd: isNew });
+                }
+              }
+            }
+          ]
         });
         return null;
       }
+      unlockFn();
       return this.loreText || 'Boceto antiguo registrado en el Diario de Campo.';
     }
 
     if (this.propType === 'cozy_bed') {
+      const phaseObj = context?.worldClock?.getPhaseInfo?.() || null;
+      if (context && typeof context.openObjectMenu === 'function') {
+        context.openObjectMenu({
+          stageModule: 'BedRestStage',
+          eyebrow: 'DESCANSO PROFUNDO',
+          title: this.label || 'Lecho de Descanso',
+          accent: '#D4A349',
+          phaseIndex: phaseObj?.phaseIndex ?? 0,
+          audioManager: context.audioManager,
+          qteEngine: context.qteEngine,
+          actions: [
+            {
+              label: 'DORMIR HASTA LA FASE ELEGIDA',
+              primary: true,
+              onClick: (stage) => {
+                const phaseMap = ['day', 'dusk', 'night'];
+                const targetPhase = phaseMap[stage?.selectedIdx || 0] || 'day';
+                if (context?.restSystem?.performDeepRest) {
+                  context.restSystem.performDeepRest(context, { targetPhase, isInn: false });
+                } else {
+                  const pl = player || context?.player;
+                  if (pl) {
+                    pl.health = pl.max_health;
+                    pl.energy = pl.max_energy || 100;
+                    pl.guard_meter = pl.max_guard || 100;
+                  }
+                }
+                context?.uiManager?.pushRewardFeed?.({
+                  id: 'bed_rest',
+                  label: 'Sueño reparador',
+                  text: 'Vitalidad y energía al máximo',
+                  accent: '#34D399'
+                });
+              }
+            }
+          ]
+        });
+        return null;
+      }
       const pl = player || context?.player;
       if (pl) {
         pl.health = pl.max_health;
         pl.energy = pl.max_energy || 100;
       }
       if (context?.audioManager?.playHeal) context.audioManager.playHeal();
-      context?.uiManager?.pushRewardFeed?.({
-        id: 'bed_rest',
-        label: 'Sueño reparador',
-        text: 'Vitalidad completa',
-        accent: '#34D399'
-      });
       return null;
     }
 
     if (this.propType === 'forge_anvil_station') {
-      if (context && typeof context.openArtisanShop === 'function') {
+      if (context && typeof context.openShowcase === 'function') {
+        context.openShowcase('forge', { prop: this });
+      } else if (context && typeof context.openArtisanShop === 'function') {
         context.openArtisanShop({
           role: 'blacksmith',
           name: 'Yunque del Taller',
@@ -2225,6 +2431,24 @@ export class InteractableProp extends Entity {
           }
           let eqName = '';
           if (context?.equipmentManager) {
+            const cId = this.caveId || worldId;
+            const caveRewardMap = {
+              cave_ember_grotto: { mat: 'cinder_slag', matName: 'Escoria de Brasa', temper: 'temper_ember' },
+              cave_mycelium_hollow: { mat: 'mycelium_resin', matName: 'Resina Micelar', temper: 'temper_sap' },
+              cave_basalt_vault: { mat: 'basalt_core', matName: 'Núcleo de Basalto', temper: 'temper_wind' },
+              cave_astral_sanctum: { mat: 'eclipse_quartz', matName: 'Cuarzo del Eclipse', temper: 'temper_obsidian' }
+            };
+            const cr = caveRewardMap[cId];
+            if (cr) {
+              context.equipmentManager.addMaterial?.(cr.mat, 1);
+              context.equipmentManager.unlockTemper?.(cr.temper);
+              context.uiManager?.pushRewardFeed?.({
+                id: `cave_mat_${cr.mat}`,
+                label: `${cr.matName} + Temple`,
+                amount: 1,
+                accent: this.runeColor || '#D4A349'
+              });
+            }
             if (this.grantsWeapon) {
               context.equipmentManager.unlockWeapon(this.grantsWeapon);
               context.equipmentManager.equipWeapon(this.grantsWeapon);
@@ -2640,8 +2864,27 @@ export class InteractableProp extends Entity {
       return;
     }
 
-    const x = Math.round(this.pos.x);
-    const y = Math.round(this.pos.y);
+    const x = Math.round(this.pos.x + (this._animShakeX || 0));
+    const y = Math.round(this.pos.y + (this._animOffsetY || 0));
+
+    if (
+      this.propType === 'quench_trough' ||
+      this.propType === 'alchemy_alembic' ||
+      this.propType === 'herb_drying_rack' ||
+      this.propType === 'elixir_shelf' ||
+      this.propType === 'mortar_station' ||
+      this.propType === 'inn_hearth_pot' ||
+      this.propType === 'rumor_board' ||
+      this.propType === 'inn_counter' ||
+      this.propType === 'cartography_table' ||
+      this.propType === 'monument_rubbing_desk' ||
+      this.propType === 'astrolabe_stand' ||
+      this.propType === 'mineral_vein'
+    ) {
+      this._drawGroundShadow(ctx, x, y);
+      this._drawModernWorldProp(ctx, x, y);
+      return;
+    }
 
     if (this.propType === 'cave_mouth') {
       const spr = CelSpriteAtlas.getCaveMouthSprite();
@@ -3221,5 +3464,144 @@ export class InteractableProp extends Entity {
     ctx.textBaseline = 'middle';
     ctx.fillText(label, cx, by + 8.5);
     ctx.restore();
+  }
+
+  /**
+   * Renderizado pixel-art sobrio (paleta `art-direction.md`) para los 12 nuevos props v3.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} x
+   * @param {number} y
+   * @private
+   */
+  _drawModernWorldProp(ctx, x, y) {
+    const w = this.width;
+    const h = this.height;
+    const pt = this.propType;
+
+    // Base y contorno sobrio
+    ctx.fillStyle = INK;
+    ctx.fillRect(x, y, w, h);
+
+    if (pt === 'quench_trough') {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+      ctx.fillStyle = '#2B6E86';
+      ctx.fillRect(x + 5, y + 6, w - 10, h - 12);
+      ctx.fillStyle = '#93C5FD';
+      const rip = Math.round(Math.sin(this.animClock * 3.0) * 3);
+      ctx.fillRect(x + 12 + rip, y + 9, 10, 2);
+    } else if (pt === 'alchemy_alembic') {
+      ctx.fillStyle = '#3A2619';
+      ctx.fillRect(x + 2, y + 18, w - 4, h - 20);
+      ctx.fillStyle = '#1F312D';
+      ctx.fillRect(x + 10, y + 4, 22, 20);
+      ctx.fillStyle = '#4E9F85';
+      ctx.fillRect(x + 13, y + 12, 16, 10);
+      ctx.fillStyle = '#6EE7B7';
+      ctx.fillRect(x + 18, y + 6 + (Math.round(this.animClock * 2) % 3), 4, 4);
+      ctx.fillStyle = '#D4A349';
+      ctx.fillRect(x + 8, y + 16, 26, 2);
+    } else if (pt === 'herb_drying_rack') {
+      ctx.fillStyle = '#5C381E';
+      ctx.fillRect(x + 2, y + 2, 4, h - 4);
+      ctx.fillRect(x + w - 6, y + 2, 4, h - 4);
+      ctx.fillRect(x + 2, y + 6, w - 4, 4);
+      ctx.fillStyle = '#4E9F85';
+      for (let i = 0; i < 4; i++) {
+        ctx.fillRect(x + 8 + i * 8, y + 10, 5, 16);
+      }
+    } else if (pt === 'elixir_shelf') {
+      ctx.fillStyle = '#3A2619';
+      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+      ctx.fillStyle = '#16221F';
+      ctx.fillRect(x + 4, y + 6, w - 8, 10);
+      ctx.fillRect(x + 4, y + 20, w - 8, 12);
+      const cols = ['#4E9F85', '#38BDF8', '#E06D3B', '#A855F7'];
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = cols[i];
+        ctx.fillRect(x + 8 + i * 9, y + 9, 5, 7);
+        ctx.fillRect(x + 10 + i * 8, y + 23, 5, 8);
+      }
+    } else if (pt === 'mortar_station') {
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(x + 4, y + 8, w - 8, h - 10);
+      ctx.fillStyle = '#4E9F85';
+      ctx.fillRect(x + 8, y + 10, w - 16, 6);
+      ctx.fillStyle = '#D4A349';
+      ctx.fillRect(x + 16, y + 2, 4, 12);
+    } else if (pt === 'inn_hearth_pot') {
+      ctx.fillStyle = '#2C2422';
+      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+      ctx.fillStyle = '#121A24';
+      ctx.fillRect(x + 12, y + 10, w - 24, h - 16);
+      ctx.fillStyle = '#E06D3B';
+      ctx.fillRect(x + 18, y + h - 12, w - 36, 6);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x + 16, y + 16, w - 32, 12);
+    } else if (pt === 'rumor_board') {
+      ctx.fillStyle = '#5C381E';
+      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+      ctx.fillStyle = '#EAE2D3';
+      ctx.fillRect(x + 6, y + 6, 12, 14);
+      ctx.fillRect(x + 22, y + 8, 18, 12);
+      ctx.fillRect(x + 12, y + 22, 16, 10);
+      ctx.fillStyle = '#D4A349';
+      ctx.fillRect(x + 11, y + 7, 2, 2);
+      ctx.fillRect(x + 30, y + 9, 2, 2);
+    } else if (pt === 'inn_counter') {
+      ctx.fillStyle = '#5C381E';
+      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+      ctx.fillStyle = '#7A4E2D';
+      ctx.fillRect(x + 2, y + 2, w - 4, 8);
+      ctx.fillStyle = '#D4A349';
+      ctx.fillRect(x + 12, y + 4, 6, 4);
+      ctx.fillRect(x + w - 20, y + 4, 8, 4);
+    } else if (pt === 'cartography_table') {
+      ctx.fillStyle = '#141D26';
+      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+      ctx.fillStyle = '#EAE2D3';
+      ctx.fillRect(x + 8, y + 6, w - 16, h - 14);
+      ctx.fillStyle = '#2F4054';
+      ctx.fillRect(x + 14, y + 12, 18, 2);
+      ctx.fillRect(x + 18, y + 18, 12, 2);
+      ctx.fillStyle = '#D4A349';
+      ctx.fillRect(x + w - 16, y + 8, 4, 4);
+    } else if (pt === 'monument_rubbing_desk') {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+      ctx.fillStyle = '#DFD5C3';
+      ctx.fillRect(x + 8, y + 5, w - 16, h - 12);
+      ctx.fillStyle = '#2B241D';
+      ctx.fillRect(x + 16, y + 9, 12, 2);
+      ctx.fillRect(x + 14, y + 14, 16, 2);
+    } else if (pt === 'astrolabe_stand') {
+      ctx.fillStyle = '#192330';
+      ctx.fillRect(x + 6, y + 24, w - 12, h - 26);
+      ctx.strokeStyle = '#D4A349';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x + Math.round(w * 0.5), y + 15, 11, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillRect(x + Math.round(w * 0.5) - 2, y + 13, 4, 4);
+    } else if (pt === 'mineral_vein') {
+      ctx.fillStyle = this.isConsumed ? '#1E293B' : '#334155';
+      ctx.fillRect(x + 2, y + 4, w - 4, h - 6);
+      if (!this.isConsumed) {
+        const mc = this.biome?.includes('mycelium') || this.biome?.includes('marsh') ? '#34D399'
+          : this.biome?.includes('basalt') || this.biome?.includes('ash') ? '#38BDF8'
+            : this.biome?.includes('astral') ? '#A855F7'
+              : '#E06D3B';
+        ctx.fillStyle = mc;
+        ctx.fillRect(x + 8, y + 10, 7, 11);
+        ctx.fillRect(x + 19, y + 14, 9, 10);
+        ctx.fillStyle = '#FFF7E0';
+        ctx.fillRect(x + 10, y + 11, 2, 3);
+      }
+    }
+
+    if (this.playerNearby && this.label) {
+      this._drawCompactPrompt(ctx, x + w * 0.5, y - 14, `[E] ${this.label}`);
+    }
   }
 }

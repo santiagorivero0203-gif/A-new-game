@@ -1,0 +1,426 @@
+{
+  "schemaVersion": 3,
+  "id": "interior_alchemist_apothecary",
+  "worldId": "interior_alchemist_apothecary",
+  "zoneId": "interior_alchemist_apothecary",
+  "name": "Botica de la Bruma",
+  "worldTitle": "Interior · Botica de la Bruma",
+  "spaceType": "interior",
+  "biome": "interior_apothecary",
+  "layoutPreset": "interior_room",
+  "cameraClampMode": "center_void",
+  "atmosphereProfileId": "interior_apothecary",
+  "acousticsPreset": "apothecary_glass",
+  "weather": "none",
+  "cols": 18,
+  "rows": 12,
+  "tileSize": 32,
+  "startDormant": false,
+  "enableStealth": false,
+  "isInterior": true,
+  "ambientColor": "rgba(14, 24, 22, 0.40)",
+  "initialObjective": "Explora Interior · Botica de la Bruma",
+  "playerSpawn": {
+    "x": 272,
+    "y": 288
+  },
+  "spawnPoints": [
+    {
+      "id": "default",
+      "label": "Entrada",
+      "x": 272,
+      "y": 288
+    }
+  ],
+  "arenaCenter": {
+    "x": 288,
+    "y": 192
+  },
+  "perimeterConfig": {
+    "enabled": false
+  },
+  "corridorZones": [],
+  "solidColliders": [],
+  "stealthZones": [],
+  "elevationZones": [],
+  "cameraVolumes": [],
+  "karmaPropRules": [],
+  "windowShafts": [
+    {
+      "id": "win_north_1",
+      "points": [
+        [
+          128,
+          64
+        ],
+        [
+          192,
+          64
+        ],
+        [
+          218,
+          180
+        ],
+        [
+          114,
+          180
+        ]
+      ],
+      "syncWorldClock": true,
+      "color": "#CBD5E1",
+      "alpha": 0.16
+    },
+    {
+      "id": "win_north_2",
+      "points": [
+        [
+          384,
+          64
+        ],
+        [
+          448,
+          64
+        ],
+        [
+          474,
+          180
+        ],
+        [
+          370,
+          180
+        ]
+      ],
+      "syncWorldClock": true,
+      "color": "#CBD5E1",
+      "alpha": 0.16
+    }
+  ],
+  "airlockConfig": {
+    "enabled": false,
+    "corridorTiles": 10,
+    "gatePropId": null
+  },
+  "terrainGrid": [
+    [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2
+    ],
+    [
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2
+    ],
+    [
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2
+    ],
+    [
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2
+    ],
+    [
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2
+    ],
+    [
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2
+    ],
+    [
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      5,
+      5,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2
+    ],
+    [
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      5,
+      5,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2
+    ],
+    [
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      5,
+      5,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2
+    ],
+    [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      5,
+      5,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ]
+  ],
+  "lights": [
+    {
+      "type": "radial_spot",
+      "radius": 185,
+      "color": "#4E9F85",
+      "intensity": 0.72,
+      "flickerSpeed": 1.8,
+      "flickerAmp": 0.05,
+      "bandCount": 4,
+      "x": 304,
+      "y": 176
+    },
+    {
+      "type": "radial_spot",
+      "radius": 150,
+      "color": "#D4A349",
+      "intensity": 0.62,
+      "flickerSpeed": 1.5,
+      "flickerAmp": 0.04,
+      "bandCount": 4,
+      "x": 112,
+      "y": 112,
+      "onlyAtNight": true
+    }
+  ],
+  "props": [
+    {
+      "id": "interior_alchemist_apothecary_exit",
+      "propType": "door_portal",
+      "doorStyle": "exit_mat",
+      "x": 266,
+      "y": 320,
+      "returnToExterior": true,
+      "label": "Salida"
+    },
+    {
+      "id": "interior_alchemist_apothecary_alchemy_alembic_1",
+      "propType": "alchemy_alembic",
+      "x": 192,
+      "y": 160
+    },
+    {
+      "id": "interior_alchemist_apothecary_mortar_station_2",
+      "propType": "mortar_station",
+      "x": 352,
+      "y": 160
+    },
+    {
+      "id": "interior_alchemist_apothecary_elixir_shelf_3",
+      "propType": "elixir_shelf",
+      "x": 64,
+      "y": 64
+    },
+    {
+      "id": "interior_alchemist_apothecary_herb_drying_rack_4",
+      "propType": "herb_drying_rack",
+      "x": 168,
+      "y": 64
+    },
+    {
+      "id": "interior_alchemist_apothecary_bookshelf_5",
+      "propType": "bookshelf",
+      "x": 232,
+      "y": 64
+    }
+  ],
+  "entities": [
+    {
+      "id": "apothecary_master",
+      "type": "npc",
+      "role": "alchemist",
+      "variant": "alchemist",
+      "name": "Maestra Selene",
+      "x": 288,
+      "y": 128,
+      "shopTitle": "BOTICA DE LA BRUMA",
+      "shopSubtitle": "Destilados botánicos y tónicos permanentes."
+    }
+  ],
+  "clearingTrees": [],
+  "foliage": []
+}

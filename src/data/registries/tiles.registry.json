@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "tileSize": 32,
+  "tiles": {
+    "0": { "id": 0, "key": "floor_base", "walkable": true, "elevation": 0, "label": "Suelo base / césped" },
+    "1": { "id": 1, "key": "path_planks", "walkable": true, "elevation": 0, "label": "Sendero / entablado" },
+    "2": { "id": 2, "key": "wall_cliff", "walkable": false, "elevation": 2, "label": "Muro / acantilado" },
+    "3": { "id": 3, "key": "water_lava", "walkable": false, "elevation": -1, "label": "Agua / lava" },
+    "4": { "id": 4, "key": "bridge", "walkable": true, "elevation": 0, "label": "Puente" },
+    "5": { "id": 5, "key": "plaza_rug", "walkable": true, "elevation": 0, "label": "Plaza / losa / alfombra" },
+    "6": { "id": 6, "key": "stairs", "walkable": true, "elevation": 1, "label": "Escalones / rampa" }
+  },
+  "aliases": {
+    "wood_cedar": 1,
+    "wood_oak": 0,
+    "stone_slate": 5,
+    "stone_forge": 0,
+    "carpet_warm": 5,
+    "wall_stone": 2,
+    "wall_wood": 2,
+    "shrine_tile": 5,
+    "path_dirt": 1,
+    "grass": 0,
+    "water": 3,
+    "bridge": 4,
+    "stairs": 6
+  }
+}

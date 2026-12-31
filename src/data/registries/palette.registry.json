@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "source": "art-direction.md",
+  "base60": {
+    "voidDeep": "#0D131C",
+    "channelDark": "#121A24"
+  },
+  "secondary30": {
+    "surfaceSlate": "#192330",
+    "surfaceHover": "#223041",
+    "borderClean": "#2F4054",
+    "textPrimary": "#E6ECF2",
+    "textSecondary": "#94A3B8"
+  },
+  "accent10": {
+    "brassMatte": "#D4A349",
+    "essenceFocus": "#EAB308"
+  },
+  "functional": {
+    "vitality": "#E11D48",
+    "fire": "#E06D3B",
+    "kinetic": "#38BDF8",
+    "roots": "#34D399",
+    "ether": "#A855F7"
+  },
+  "materials": {
+    "hud": {
+      "surface": "#141C26",
+      "text": "#EEF2F6",
+      "accent": "#D4A349"
+    },
+    "skills": {
+      "surface": "#111A28",
+      "silver": "#8FA3B8",
+      "bronze": "#C69C53"
+    },
+    "arsenal": {
+      "surface": "#1B2027",
+      "steel": "#9CB3C9",
+      "copper": "#B8734B"
+    },
+    "codex": {
+      "parchment": "#EAE2D3",
+      "parchmentAlt": "#DFD5C3",
+      "ink": "#2B241D"
+    },
+    "forge": {
+      "surface": "#211B1A",
+      "elevated": "#2C2422",
+      "border": "#4A3A35",
+      "accent": "#C96A42",
+      "brass": "#D4A349"
+    },
+    "apothecary": {
+      "surface": "#16221F",
+      "elevated": "#1F312D",
+      "border": "#314E47",
+      "accent": "#4E9F85",
+      "brass": "#D4A349"
+    },
+    "inn": {
+      "surface": "#192330",
+      "elevated": "#233041",
+      "border": "#3B4D63",
+      "accent": "#D4A349",
+      "brass": "#D4A349"
+    },
+    "study": {
+      "surface": "#141D26",
+      "elevated": "#1C2836",
+      "border": "#2F4054",
+      "accent": "#94A3B8",
+      "brass": "#D4A349"
+    },
+    "shrine": {
+      "surface": "#0D131C",
+      "elevated": "#192330",
+      "border": "#2F4054",
+      "accent": "#D4A349",
+      "brass": "#D4A349"
+    }
+  },
+  "allowedExtraHexes": [
+    "#050811",
+    "#0B101D",
+    "#CBD5E1",
+    "#E09F6B",
+    "#64748B",
+    "#6EE7B7",
+    "#93C5FD",
+    "#C084FC",
+    "#4ADE80",
+    "#FB923C",
+    "#FFF7E0",
+    "#E6D3A3",
+    "#C8A25A",
+    "#7A4E2D",
+    "#B07D4F",
+    "#5C381E",
+    "#475569",
+    "#334155",
+    "#1E293B",
+    "#0F172A",
+    "#FFFFFF",
+    "#000000"
+  ],
+  "forbiddenHexes": [
+    "#FF00FF",
+    "#00FF00",
+    "#FFFF00",
+    "#00FFFF",
+    "#FF00AA",
+    "#39FF14"
+  ]
+}

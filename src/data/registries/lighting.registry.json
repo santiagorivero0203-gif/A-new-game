@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "types": [
+    "radial_spot",
+    "freeform_poly",
+    "directional_bounce",
+    "emissive_exempt"
+  ],
+  "limits": {
+    "maxActivePerViewport": 8,
+    "viewportWidth": 640,
+    "viewportHeight": 360,
+    "minRadius": 24,
+    "maxRadius": 340,
+    "minIntensity": 0.05,
+    "maxIntensity": 1.0
+  },
+  "atmosphereProfiles": [
+    "interior_forge",
+    "interior_wood_cabin",
+    "interior_apothecary",
+    "interior_inn",
+    "interior_study",
+    "interior_shrine",
+    "cave_grotto",
+    "cave_mycelium",
+    "cave_basalt",
+    "cave_astral",
+    "cave_exit_intro",
+    "marsh_of_spores",
+    "ash_caldera",
+    "astral_citadel"
+  ],
+  "acousticsPresets": [
+    "exterior_open",
+    "forge_stone",
+    "wood_cabin",
+    "apothecary_glass",
+    "inn_warm",
+    "study_quiet",
+    "shrine_hall",
+    "cave_echo"
+  ],
+  "presets": {
+    "forge_hearth":        { "type": "radial_spot", "radius": 240, "color": "#E06D3B", "intensity": 0.80, "flickerSpeed": 2.4, "flickerAmp": 0.06, "bandCount": 4 },
+    "alembic_sage":        { "type": "radial_spot", "radius": 185, "color": "#4E9F85", "intensity": 0.72, "flickerSpeed": 1.8, "flickerAmp": 0.05, "bandCount": 4 },
+    "lantern_warm_subtle": { "type": "radial_spot", "radius": 150, "color": "#D4A349", "intensity": 0.62, "flickerSpeed": 1.5, "flickerAmp": 0.04, "bandCount": 4 },
+    "inn_hearth":          { "type": "radial_spot", "radius": 220, "color": "#E09F6B", "intensity": 0.74, "flickerSpeed": 2.0, "flickerAmp": 0.05, "bandCount": 4 },
+    "study_zenith":        { "type": "radial_spot", "radius": 190, "color": "#CBD5E1", "intensity": 0.68, "flickerSpeed": 0.8, "flickerAmp": 0.02, "bandCount": 4 },
+    "shrine_brazier":      { "type": "radial_spot", "radius": 150, "color": "#D4A349", "intensity": 0.70, "flickerSpeed": 1.9, "flickerAmp": 0.05, "bandCount": 4 },
+    "shrine_core":         { "type": "radial_spot", "radius": 230, "color": "#38BDF8", "intensity": 0.84, "flickerSpeed": 1.4, "flickerAmp": 0.05, "bandCount": 4 },
+    "emissive_ember":      { "type": "emissive_exempt", "radius": 52, "color": "#E06D3B", "intensity": 0.42, "flickerSpeed": 2.6, "flickerAmp": 0.08, "bandCount": 3 },
+    "emissive_rune":       { "type": "emissive_exempt", "radius": 56, "color": "#38BDF8", "intensity": 0.38, "flickerSpeed": 1.2, "flickerAmp": 0.06, "bandCount": 3 }
+  }
+}

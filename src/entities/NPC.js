@@ -622,6 +622,14 @@ export class NPC extends Entity {
           ? '¡Acerquémonos al yunque! Con Esencia Ancestral templaré tu filo y tu postura.'
           : 'Bienvenido a mi botica arcana: destilo elixires permanentes y pociones de furia.');
     }
+    if (this.role === 'innkeeper' && !this.isUnderThreat) {
+      if (context && typeof context.openShowcase === 'function') {
+        context.openShowcase('inn', { npc: this });
+        return '';
+      }
+      return (this.dialogues && this.dialogues.default)
+        || 'Siéntate junto al hogar: un plato caliente y un buen sueño renuevan cualquier espada.';
+    }
 
     // Reacción contextual viva (salud crítica, fase del día y guardián derrotado)
     const worldCompleted = Boolean(
