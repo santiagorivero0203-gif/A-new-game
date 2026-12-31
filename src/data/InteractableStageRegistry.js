@@ -60,7 +60,17 @@ export const INTERACTABLE_REGISTRY = Object.freeze({
   inn_hearth_pot:        { tier: 3, verb: 'PROBAR',      playerPose: 'kneel_tend',     durationSec: 0.50, propAnim: 'glow_flare',         sfx: 'playWaterSplash',        stageModule: 'InnShowcaseStage' },
   relic_pedestal:        { tier: 3, verb: 'RESONAR',     playerPose: 'inspect_weapon', durationSec: 0.55, propAnim: 'glow_flare',         sfx: 'playLockClick',          stageModule: 'ShrineShowcaseStage' },
   sanctuary_altar:       { tier: 3, verb: 'SANTUARIO',   playerPose: 'inspect_weapon', durationSec: 0.55, propAnim: 'glow_flare',         sfx: 'playLockClick',          stageModule: 'ShrineShowcaseStage' },
-  solar_seal:            { tier: 3, verb: 'ALINEAR',     playerPose: 'interact_reach', durationSec: 0.55, propAnim: 'glow_flare',         sfx: 'playLockClick',          stageModule: 'ShrineShowcaseStage' }
+  solar_seal:            { tier: 3, verb: 'ALINEAR',     playerPose: 'interact_reach', durationSec: 0.55, propAnim: 'glow_flare',         sfx: 'playLockClick',          stageModule: 'ShrineShowcaseStage' },
+
+  // Arquitectura multi-cuarto, luminarias físicas y cambios de planta
+  wall_sconce:           { tier: 1, verb: 'ENCENDER',    playerPose: 'interact_reach', durationSec: 0.40, propAnim: 'glow_flare',         sfx: 'playForgeAmbienceFocus', effect: 'toggle_light' },
+  wall_window:           { tier: 1, verb: 'EXAMINAR',    playerPose: 'interact_reach', durationSec: 0.40, propAnim: 'sway_pulse',         sfx: 'playWoodCreak',          effect: 'peek_outside' },
+  floor_skylight:        { tier: 1, verb: 'EXAMINAR',    playerPose: 'interact_reach', durationSec: 0.45, propAnim: 'glow_flare',         sfx: 'playGlassClink',         effect: 'skylight_gaze' },
+  stairs_portal:         { tier: 1, verb: 'SUBIR',       playerPose: 'interact_reach', durationSec: 0.35, propAnim: 'bounce_press',       sfx: 'playWoodCreak',          effect: 'floor_travel' },
+  reading_lectern:       { tier: 2, verb: 'LEER',        playerPose: 'sketch_journal', durationSec: 0.60, propAnim: 'bounce_press',       sfx: 'playPaperTurn',          stageModule: 'ArchiveStage' },
+  tall_bookshelf:        { tier: 2, verb: 'LEER',        playerPose: 'sketch_journal', durationSec: 0.60, propAnim: 'bounce_press',       sfx: 'playPaperTurn',          stageModule: 'ArchiveStage' },
+  interior_balustrade:   { tier: 1, verb: 'EXAMINAR',    playerPose: 'interact_reach', durationSec: 0.35, propAnim: 'bounce_press',       sfx: 'playWoodCreak',          effect: 'look_balcony' },
+  interior_arch:         { tier: 1, verb: 'EXAMINAR',    playerPose: 'interact_reach', durationSec: 0.35, propAnim: 'bounce_press',       sfx: 'playWoodCreak',          effect: 'arch_passage' }
 });
 
 /**

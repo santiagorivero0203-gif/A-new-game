@@ -70,6 +70,16 @@ export const ATMOSPHERE_PROFILES = Object.freeze({
     maxParticles: 48,
     acousticsPreset: 'shrine_hall'
   }),
+  interior_library: Object.freeze({
+    id: 'interior_library',
+    ambientLight: 'rgba(16, 20, 30, 0.40)',
+    isInterior: true,
+    glowMult: 1.0,
+    particleBehavior: 'DUST_SHAFT',
+    particleColors: ['#E6ECF2', '#D4A349'],
+    maxParticles: 40,
+    acousticsPreset: 'study_quiet'
+  }),
   cave_grotto: Object.freeze({
     id: 'cave_grotto',
     ambientLight: 'rgba(8, 10, 24, 0.80)',

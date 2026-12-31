@@ -1,6 +1,7 @@
 import { Entity } from './Entity.js';
 import { Enemy } from './Enemy.js';
 import { CelSpriteAtlas } from '../render/CelSpriteAtlas.js';
+import { getModernPropStrip } from '../render/InteriorSpriteAtlas.js';
 import { SpriteSheetAnimator } from '../render/SpriteSheetAnimator.js';
 import { formatControlPrompts } from '../utils/textFormatter.js';
 import { SENTINEL_VOWS, getVowForWorld } from '../data/monumentVows.js';
@@ -92,11 +93,12 @@ export class InteractableProp extends Entity {
     this.unlocksChapter = config.unlocksChapter || '';
     this.isFloorProp = Boolean(
       normalizedType === 'woven_rug' ||
+      normalizedType === 'solar_seal' ||
       (normalizedType === 'door_portal' && (this.doorStyle === 'exit_mat' || this.doorStyle === 'house_threshold' || this.doorStyle === 'house_door'))
     );
     this._chestOpenAnim = 0;
     this.heightScale = typeof config.heightScale === 'number' ? config.heightScale : 1.0;
-    this._lanternLit = false;
+    this._lanternLit = Boolean(config.isActivated || config.startLit);
     this.timedGroup = config.timedGroup || null;
     this.decaySec = Math.max(4, Number(config.decaySec) || 12);
     this._decayTimer = 0;
@@ -114,7 +116,7 @@ export class InteractableProp extends Entity {
 
     this.tags.push('prop');
     this.isConsumed = false;
-    this.isActivated = false;
+    this.isActivated = Boolean(config.isActivated || config.startLit);
     this.isBurning = false;
     this.burnProgress = 0;
     this.flashTimer = 0;
@@ -258,6 +260,14 @@ export class InteractableProp extends Entity {
       case 'monument_rubbing_desk': return { w: 44, h: 32 };
       case 'astrolabe_stand': return { w: 36, h: 44 };
       case 'mineral_vein': return { w: 36, h: 34 };
+      case 'wall_sconce': return { w: 20, h: 28 };
+      case 'wall_window': return { w: 64, h: 36 };
+      case 'floor_skylight': return { w: 64, h: 48 };
+      case 'stairs_portal': return { w: 48, h: 44 };
+      case 'reading_lectern': return { w: 36, h: 36 };
+      case 'tall_bookshelf': return { w: 48, h: 54 };
+      case 'interior_balustrade': return { w: 32, h: 20 };
+      case 'interior_arch': return { w: 64, h: 40 };
       case 'door_portal': {
         const st = config?.doorStyle || 'cave_entrance';
         return st === 'cave_entrance' ? { w: 80, h: 68 } : { w: 56, h: 56 };
@@ -434,9 +444,22 @@ export class InteractableProp extends Entity {
       case 'monument_rubbing_desk':
       case 'astrolabe_stand':
       case 'mineral_vein':
+      case 'reading_lectern':
+      case 'tall_bookshelf':
+      case 'interior_balustrade':
         this.tags.push('solid');
         this.tags.push('interactable');
-        this.hitbox = { offsetX: 4, offsetY: Math.max(8, this.height - 20), width: Math.max(18, this.width - 8), height: 18 };
+        this.hitbox = { offsetX: 4, offsetY: Math.max(6, this.height - 20), width: Math.max(18, this.width - 8), height: Math.min(18, this.height - 4) };
+        break;
+
+      case 'wall_sconce':
+      case 'wall_window':
+      case 'floor_skylight':
+      case 'stairs_portal':
+      case 'interior_arch':
+        this.tags.push('interactable');
+        this.isFloorProp = (this.propType === 'floor_skylight' || this.propType === 'stairs_portal');
+        this.hitbox = { offsetX: 4, offsetY: 4, width: Math.max(12, this.width - 8), height: Math.max(12, this.height - 8) };
         break;
 
       case 'hazard_vent':
@@ -2253,10 +2276,34 @@ export class InteractableProp extends Entity {
         const retY = this.attachedToHouse
           ? (this.pos.y + 42)
           : (this.pos.y + this.height + 10);
-        context.enterInterior(this.targetInterior, { x: retX, y: retY });
+        context.enterInterior(this.targetInterior, { x: retX, y: retY }, this.targetSpawnId || null);
         return null;
       }
       return 'La puerta permanece sellada por ahora.';
+    }
+
+    if (this.propType === 'stairs_portal') {
+      if (this.targetInterior && context && typeof context.enterInterior === 'function') {
+        context.enterInterior(this.targetInterior, null, this.targetSpawnId || 'default');
+        return null;
+      }
+      return 'Las escaleras conectan con otra planta.';
+    }
+    if (this.propType === 'reading_lectern' || this.propType === 'tall_bookshelf') {
+      if (context && typeof context.openObjectMenu === 'function') {
+        context.openObjectMenu({
+          stageModule: 'ArchiveStage',
+          eyebrow: 'GRAN BIBLIOTECA',
+          title: this.label || 'Códice Antiguo',
+          accent: '#D4A349',
+          plainText: this.loreText || 'Tomos de historia, arquitectura subterránea y tratados de la Reliquia.',
+          audioManager: context.audioManager,
+          qteEngine: context.qteEngine,
+          actions: [{ label: 'CERRAR', primary: true, onClick: () => false }]
+        });
+        return null;
+      }
+      return this.loreText || 'Un volumen antiguo encuadernado en cuero y latón.';
     }
 
     if (this.propType === 'solar_seal') {
@@ -2879,9 +2926,19 @@ export class InteractableProp extends Entity {
       this.propType === 'cartography_table' ||
       this.propType === 'monument_rubbing_desk' ||
       this.propType === 'astrolabe_stand' ||
-      this.propType === 'mineral_vein'
+      this.propType === 'mineral_vein' ||
+      this.propType === 'wall_sconce' ||
+      this.propType === 'wall_window' ||
+      this.propType === 'floor_skylight' ||
+      this.propType === 'stairs_portal' ||
+      this.propType === 'reading_lectern' ||
+      this.propType === 'tall_bookshelf' ||
+      this.propType === 'interior_balustrade' ||
+      this.propType === 'interior_arch'
     ) {
-      this._drawGroundShadow(ctx, x, y);
+      if (!this.isFloorProp && this.propType !== 'wall_sconce' && this.propType !== 'wall_window') {
+        this._drawGroundShadow(ctx, x, y);
+      }
       this._drawModernWorldProp(ctx, x, y);
       return;
     }
@@ -3078,11 +3135,14 @@ export class InteractableProp extends Entity {
       ctx.fillStyle = '#C8A25A';
       ctx.fillRect(x + 18, y + 16, 10 + w1, 2);
     } else if (this.propType === 'stone_lantern') {
-      const spr = CelSpriteAtlas.getStoneLanternSprite(this._lanternLit);
+      const lit = Boolean(this._lanternLit || this.isActivated);
+      const spr = CelSpriteAtlas.getStoneLanternSprite(lit);
       if (spr) ctx.drawImage(spr, x, y);
-      if (this._lanternLit) {
+      if (lit) {
         // Destello cálido contenido únicamente en el cristal interior (sin caja cuadrada externa)
         const clk = CelSpriteAtlas.renderClockSec + this.animClock;
+        ctx.fillStyle = '#E09F6B';
+        ctx.fillRect(x + 14, y + 17, 8, 8);
         ctx.fillStyle = '#FFF7E0';
         ctx.fillRect(x + 16, y + 18 + (Math.sin(clk * 6) > 0 ? 0 : 1), 4, 4);
       }
@@ -3169,11 +3229,18 @@ export class InteractableProp extends Entity {
       if (spr) ctx.drawImage(spr, x, y);
       if (this.propType === 'hearth_fireplace') {
         const clk = CelSpriteAtlas.renderClockSec + this.animClock;
-        const fl = Math.round(Math.sin(clk * 8) * 1.5);
-        ctx.fillStyle = 'rgba(251, 146, 60, 0.22)';
-        ctx.fillRect(x + 16, y + 28, 40, 26);
-        ctx.fillStyle = '#FDE047';
-        ctx.fillRect(x + 33 + fl, y + 38, 6, 7);
+        const fl = Math.round(Math.sin(clk * 7.5));
+        // Rebote cálido sobrio de 2 bandas en el piso + llama pixel-art de 3 tonos
+        ctx.fillStyle = 'rgba(224, 109, 59, 0.14)';
+        ctx.fillRect(x + 14, y + 40, 44, 16);
+        ctx.fillStyle = 'rgba(224, 159, 107, 0.16)';
+        ctx.fillRect(x + 22, y + 44, 28, 8);
+        ctx.fillStyle = '#E06D3B';
+        ctx.fillRect(x + 30, y + 36 - (fl & 1), 12, 10 + (fl & 1));
+        ctx.fillStyle = '#E09F6B';
+        ctx.fillRect(x + 32 + (fl > 0 ? 1 : 0), y + 38, 8, 7);
+        ctx.fillStyle = '#FFF7E0';
+        ctx.fillRect(x + 34, y + 40, 4, 4);
       }
     } else if (this.propType === 'dungeon_seal_altar') {
       const altarSpr = CelSpriteAtlas.getSanctuaryAltarSprite(64, 72);
@@ -3467,141 +3534,37 @@ export class InteractableProp extends Entity {
   }
 
   /**
-   * Renderizado pixel-art sobrio (paleta `art-direction.md`) para los 12 nuevos props v3.
+   * Renderiza los 20 props de interior/veta utilizando tiras pixel-art de 4 fotogramas
+   * pre-horneadas en `InteriorSpriteAtlas.js` (cero rectángulos planos).
    * @param {CanvasRenderingContext2D} ctx
    * @param {number} x
    * @param {number} y
    * @private
    */
   _drawModernWorldProp(ctx, x, y) {
-    const w = this.width;
-    const h = this.height;
-    const pt = this.propType;
-
-    // Base y contorno sobrio
-    ctx.fillStyle = INK;
-    ctx.fillRect(x, y, w, h);
-
-    if (pt === 'quench_trough') {
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-      ctx.fillStyle = '#2B6E86';
-      ctx.fillRect(x + 5, y + 6, w - 10, h - 12);
-      ctx.fillStyle = '#93C5FD';
-      const rip = Math.round(Math.sin(this.animClock * 3.0) * 3);
-      ctx.fillRect(x + 12 + rip, y + 9, 10, 2);
-    } else if (pt === 'alchemy_alembic') {
-      ctx.fillStyle = '#3A2619';
-      ctx.fillRect(x + 2, y + 18, w - 4, h - 20);
-      ctx.fillStyle = '#1F312D';
-      ctx.fillRect(x + 10, y + 4, 22, 20);
-      ctx.fillStyle = '#4E9F85';
-      ctx.fillRect(x + 13, y + 12, 16, 10);
-      ctx.fillStyle = '#6EE7B7';
-      ctx.fillRect(x + 18, y + 6 + (Math.round(this.animClock * 2) % 3), 4, 4);
-      ctx.fillStyle = '#D4A349';
-      ctx.fillRect(x + 8, y + 16, 26, 2);
-    } else if (pt === 'herb_drying_rack') {
-      ctx.fillStyle = '#5C381E';
-      ctx.fillRect(x + 2, y + 2, 4, h - 4);
-      ctx.fillRect(x + w - 6, y + 2, 4, h - 4);
-      ctx.fillRect(x + 2, y + 6, w - 4, 4);
-      ctx.fillStyle = '#4E9F85';
-      for (let i = 0; i < 4; i++) {
-        ctx.fillRect(x + 8 + i * 8, y + 10, 5, 16);
-      }
-    } else if (pt === 'elixir_shelf') {
-      ctx.fillStyle = '#3A2619';
-      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-      ctx.fillStyle = '#16221F';
-      ctx.fillRect(x + 4, y + 6, w - 8, 10);
-      ctx.fillRect(x + 4, y + 20, w - 8, 12);
-      const cols = ['#4E9F85', '#38BDF8', '#E06D3B', '#A855F7'];
-      for (let i = 0; i < 4; i++) {
-        ctx.fillStyle = cols[i];
-        ctx.fillRect(x + 8 + i * 9, y + 9, 5, 7);
-        ctx.fillRect(x + 10 + i * 8, y + 23, 5, 8);
-      }
-    } else if (pt === 'mortar_station') {
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(x + 4, y + 8, w - 8, h - 10);
-      ctx.fillStyle = '#4E9F85';
-      ctx.fillRect(x + 8, y + 10, w - 16, 6);
-      ctx.fillStyle = '#D4A349';
-      ctx.fillRect(x + 16, y + 2, 4, 12);
-    } else if (pt === 'inn_hearth_pot') {
-      ctx.fillStyle = '#2C2422';
-      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-      ctx.fillStyle = '#121A24';
-      ctx.fillRect(x + 12, y + 10, w - 24, h - 16);
-      ctx.fillStyle = '#E06D3B';
-      ctx.fillRect(x + 18, y + h - 12, w - 36, 6);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(x + 16, y + 16, w - 32, 12);
-    } else if (pt === 'rumor_board') {
-      ctx.fillStyle = '#5C381E';
-      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-      ctx.fillStyle = '#EAE2D3';
-      ctx.fillRect(x + 6, y + 6, 12, 14);
-      ctx.fillRect(x + 22, y + 8, 18, 12);
-      ctx.fillRect(x + 12, y + 22, 16, 10);
-      ctx.fillStyle = '#D4A349';
-      ctx.fillRect(x + 11, y + 7, 2, 2);
-      ctx.fillRect(x + 30, y + 9, 2, 2);
-    } else if (pt === 'inn_counter') {
-      ctx.fillStyle = '#5C381E';
-      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-      ctx.fillStyle = '#7A4E2D';
-      ctx.fillRect(x + 2, y + 2, w - 4, 8);
-      ctx.fillStyle = '#D4A349';
-      ctx.fillRect(x + 12, y + 4, 6, 4);
-      ctx.fillRect(x + w - 20, y + 4, 8, 4);
-    } else if (pt === 'cartography_table') {
-      ctx.fillStyle = '#141D26';
-      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-      ctx.fillStyle = '#EAE2D3';
-      ctx.fillRect(x + 8, y + 6, w - 16, h - 14);
-      ctx.fillStyle = '#2F4054';
-      ctx.fillRect(x + 14, y + 12, 18, 2);
-      ctx.fillRect(x + 18, y + 18, 12, 2);
-      ctx.fillStyle = '#D4A349';
-      ctx.fillRect(x + w - 16, y + 8, 4, 4);
-    } else if (pt === 'monument_rubbing_desk') {
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-      ctx.fillStyle = '#DFD5C3';
-      ctx.fillRect(x + 8, y + 5, w - 16, h - 12);
-      ctx.fillStyle = '#2B241D';
-      ctx.fillRect(x + 16, y + 9, 12, 2);
-      ctx.fillRect(x + 14, y + 14, 16, 2);
-    } else if (pt === 'astrolabe_stand') {
-      ctx.fillStyle = '#192330';
-      ctx.fillRect(x + 6, y + 24, w - 12, h - 26);
-      ctx.strokeStyle = '#D4A349';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(x + Math.round(w * 0.5), y + 15, 11, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = '#38BDF8';
-      ctx.fillRect(x + Math.round(w * 0.5) - 2, y + 13, 4, 4);
-    } else if (pt === 'mineral_vein') {
-      ctx.fillStyle = this.isConsumed ? '#1E293B' : '#334155';
-      ctx.fillRect(x + 2, y + 4, w - 4, h - 6);
-      if (!this.isConsumed) {
-        const mc = this.biome?.includes('mycelium') || this.biome?.includes('marsh') ? '#34D399'
-          : this.biome?.includes('basalt') || this.biome?.includes('ash') ? '#38BDF8'
-            : this.biome?.includes('astral') ? '#A855F7'
-              : '#E06D3B';
-        ctx.fillStyle = mc;
-        ctx.fillRect(x + 8, y + 10, 7, 11);
-        ctx.fillRect(x + 19, y + 14, 9, 10);
-        ctx.fillStyle = '#FFF7E0';
-        ctx.fillRect(x + 10, y + 11, 2, 3);
+    const strip = getModernPropStrip(this.propType, this.biome || 'interior_wood');
+    if (strip && strip.canvas) {
+      const f = this.isConsumed && this.propType === 'mineral_vein'
+        ? 0
+        : (Math.floor(this.animClock * 4) & 3);
+      ctx.drawImage(
+        strip.canvas,
+        f * strip.frameW,
+        0,
+        strip.frameW,
+        strip.frameH,
+        x,
+        y,
+        this.width,
+        this.height
+      );
+      if (this.isConsumed && this.propType === 'mineral_vein') {
+        ctx.fillStyle = 'rgba(13, 19, 28, 0.55)';
+        ctx.fillRect(x + 2, y + 6, this.width - 4, this.height - 8);
       }
     }
-
     if (this.playerNearby && this.label) {
-      this._drawCompactPrompt(ctx, x + w * 0.5, y - 14, `[E] ${this.label}`);
+      this._drawCompactPrompt(ctx, x + this.width * 0.5, y - 14, `[E] ${this.label}`);
     }
   }
 }

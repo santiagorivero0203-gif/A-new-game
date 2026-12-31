@@ -20,6 +20,7 @@ const BIOME_TO_ATMOSPHERE = {
   interior_inn: 'interior_inn',
   interior_study: 'interior_study',
   interior_shrine: 'interior_shrine',
+  interior_library: 'interior_library',
   cave_grotto: 'cave_grotto',
   cave_mycelium: 'cave_mycelium',
   cave_basalt: 'cave_basalt',
@@ -39,6 +40,7 @@ const ATMOSPHERE_TO_ACOUSTICS = {
   interior_inn: 'inn_warm',
   interior_study: 'study_quiet',
   interior_shrine: 'shrine_hall',
+  interior_library: 'study_quiet',
   cave_grotto: 'cave_echo',
   cave_mycelium: 'cave_echo',
   cave_basalt: 'cave_echo',
@@ -245,6 +247,11 @@ export function createBlankLevel(options = {}) {
     cameraVolumes: [],
     karmaPropRules: [],
     windowShafts: [],
+    rooms: [],
+    floorIndex: 0,
+    parentInteriorId: null,
+    requiresTorch: spaceType === 'cave',
+    wallWindows: [],
     airlockConfig: { enabled: false, corridorTiles: 10, gatePropId: null },
     lights: [],
     props: [],
@@ -375,6 +382,22 @@ export function normalizeLevel(raw, { generateMissingGrid = null } = {}) {
     }
     : { enabled: false, corridorTiles: 10, gatePropId: null };
 
+  const rooms = Array.isArray(raw.rooms)
+    ? raw.rooms.filter(r => r && typeof r.id === 'string' && Array.isArray(r.bounds) && r.bounds.length === 4).map(r => ({
+      ...r,
+      bounds: [Number(r.bounds[0]) || 0, Number(r.bounds[1]) || 0, Number(r.bounds[2]) || 1, Number(r.bounds[3]) || 1],
+      lightIsolation: r.lightIsolation !== false
+    }))
+    : [];
+  const floorIndex = typeof raw.floorIndex === 'number' ? raw.floorIndex : 0;
+  const parentInteriorId = typeof raw.parentInteriorId === 'string' ? raw.parentInteriorId : null;
+  const requiresTorch = typeof raw.requiresTorch === 'boolean'
+    ? raw.requiresTorch
+    : (spaceType === 'cave' || floorIndex < 0);
+  const wallWindows = Array.isArray(raw.wallWindows)
+    ? raw.wallWindows.filter(w => w && typeof w.col === 'number').map(w => ({ ...w }))
+    : [];
+
   return {
     schemaVersion: SCHEMA_VERSION,
     id,
@@ -411,6 +434,11 @@ export function normalizeLevel(raw, { generateMissingGrid = null } = {}) {
     cameraVolumes: Array.isArray(raw.cameraVolumes) ? raw.cameraVolumes.map(v => ({ ...v })) : [],
     karmaPropRules,
     windowShafts,
+    rooms,
+    floorIndex,
+    parentInteriorId,
+    requiresTorch,
+    wallWindows,
     airlockConfig,
     lights,
     props,

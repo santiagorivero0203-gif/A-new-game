@@ -1,0 +1,47 @@
+{
+  "blueprintVersion": 2,
+  "id": "interior_forge_workshop_b1",
+  "name": "Sótano de Crisoles",
+  "worldTitle": "Interior · Sótano de la Forja",
+  "spaceType": "interior",
+  "biome": "cave_grotto",
+  "atmosphereProfileId": "cave_grotto",
+  "acousticsPreset": "cave_echo",
+  "floorIndex": -1,
+  "parentInteriorId": "interior_forge_workshop",
+  "requiresTorch": true,
+  "weather": "embers",
+  "baseFloorTile": "stone_forge",
+  "wallTile": "wall_stone",
+  "pathTile": "stone_slate",
+  "ambientColor": "rgba(10, 12, 18, 0.56)",
+  "initialObjective": "Extrae escoria ígnea o regresa al taller por la escalera este",
+  "sizeTiles": { "cols": 18, "rows": 12 },
+  "northWallRows": 2,
+  "entrance": null,
+  "spawnPoints": [
+    { "id": "default", "label": "Escalera del Taller", "anchorTile": [14, 8] }
+  ],
+  "zones": [
+    { "id": "b1_vein_bay", "bounds": [2, 3, 7, 6], "floorTile": "stone_slate" }
+  ],
+  "rooms": [
+    { "id": "camara_crisoles", "name": "Cámara de Crisoles", "subtitle": "Subsuelo · Requiere Antorcha", "boundsTiles": [1, 2, 16, 9], "elevation": 1 }
+  ],
+  "props": [
+    { "id": "forgeb1_stairs_up", "propType": "stairs_portal", "anchorTile": [14.5, 8.6], "targetInterior": "interior_forge_workshop", "targetSpawnId": "from_b1", "stairDirection": "up", "label": "Subir al Taller", "roomId": "camara_crisoles" },
+    { "id": "forgeb1_brazier_w", "propType": "cave_brazier", "anchorTile": [4.0, 3.2], "startLit": true, "label": "Brasero de Crisol", "roomId": "camara_crisoles" },
+    { "id": "forgeb1_brazier_e", "propType": "cave_brazier", "anchorTile": [11.5, 3.2], "startLit": true, "label": "Brasero del Túnel", "roomId": "camara_crisoles" },
+    { "id": "forgeb1_trough", "propType": "quench_trough", "anchorTile": [6.5, 3.8], "label": "Pila de Lavado", "roomId": "camara_crisoles" },
+    { "id": "forgeb1_vein", "propType": "mineral_vein", "anchorTile": [2.8, 6.4], "label": "Veta de Escoria Ígnea", "materialId": "cinder_slag", "roomId": "camara_crisoles" },
+    { "id": "forgeb1_table", "propType": "wooden_table", "anchorTile": [9.4, 5.8], "label": "Mesa de Ensayos", "roomId": "camara_crisoles" },
+    { "id": "forgeb1_rack", "propType": "weapon_rack", "anchorTile": [13.5, 3.2], "label": "Moldes de Acero", "roomId": "camara_crisoles" },
+    { "id": "forgeb1_chest", "propType": "treasure_chest", "anchorTile": [7.5, 8.4], "label": "Reserva del Herrero", "essenceReward": 32, "roomId": "camara_crisoles" }
+  ],
+  "npcs": [],
+  "lights": [
+    { "id": "forgeb1_l_w", "preset": "forge_hearth", "fixtureId": "forgeb1_brazier_w", "radius": 165, "intensity": 0.68, "roomId": "camara_crisoles" },
+    { "id": "forgeb1_l_e", "preset": "forge_hearth", "fixtureId": "forgeb1_brazier_e", "radius": 155, "intensity": 0.64, "roomId": "camara_crisoles" },
+    { "id": "forgeb1_e_w", "preset": "emissive_ember", "fixtureId": "forgeb1_brazier_w", "radius": 44, "intensity": 0.28, "roomId": "camara_crisoles" }
+  ]
+}

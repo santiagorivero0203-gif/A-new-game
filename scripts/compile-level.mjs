@@ -3,16 +3,20 @@
  * @description Compilador determinista de blueprints semánticos (`blueprints/**\/*.blueprint.json`)
  * hacia JSONs completos de `LevelSchema` v3 en `src/data/levels/interiors/*.json`.
  *
- * Garantías:
+ * Garantías (v2 — Cuartos, Plantas, Elevación 2.5D y Luces Ancladas):
  * - Usa exclusivamente catálogos cerrados de `src/data/registries/*.json`.
  * - Respeta 2 filas intransitables de muro norte (`northWallRows >= 2`, 64 px).
- * - Calcula coordenadas en píxeles evitando solapamientos entre muebles según `props.registry.json`.
- * - Inserta automáticamente el felpudo `door_portal` de salida y un `playerSpawn` caminable.
- * - Calcula los 4 vértices exactos de cada `windowShaft` y fija `cameraClampMode` automáticamente.
+ * - Soporta `rooms`, `floorIndex`, `parentInteriorId`, `requiresTorch`.
+ * - Soporta `elevationZones` (en tiles o píxeles), `stairs` (`tile = 6`), `bridges` (`tile = 4`)
+ *   e `interiorWalls` (`tile = 2`) con vanos transitables opcionales (`archGap`).
+ * - Genera automáticamente `wallWindows` alineados píxel a píxel con `windowShafts`.
+ * - Soporta múltiples `spawnPoints` con nombre (`default`, `from_f2`, `from_b1`, ...).
+ * - Ancla físicamente cada luz a su `fixtureId` (prop, ventana o NPC) para que ninguna luz flote.
+ * - Evita solapamientos entre muebles sólidos y protege zonas de paso/puertas/escaleras.
  *
  * Uso:
  *   node scripts/compile-level.mjs
- *   node scripts/compile-level.mjs blueprints/interiors/interior_alchemist_apothecary.blueprint.json
+ *   node scripts/compile-level.mjs blueprints/interiors/interior_grand_library.blueprint.json
  */
 
 import fs from 'node:fs';
@@ -79,6 +83,49 @@ function boxesOverlap(a, b, pad = 4) {
 }
 
 /**
+ * Pinta un rectángulo seguro en la matriz de terreno `[rows][cols]`.
+ */
+function paintRect(grid, col, row, colsCount, rowsCount, tileId, maxCols, maxRows) {
+  const r0 = Math.max(0, row);
+  const r1 = Math.min(maxRows - 1, row + rowsCount - 1);
+  const c0 = Math.max(0, col);
+  const c1 = Math.min(maxCols - 1, col + colsCount - 1);
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      grid[r][c] = tileId;
+    }
+  }
+}
+
+/**
+ * Normaliza un cuarto (`room`) desde coordenadas en tiles o píxeles hacia el esquema en píxeles/tiles.
+ */
+function normalizeRoom(r) {
+  const out = {
+    id: r.id,
+    name: r.name || r.id
+  };
+  if (Array.isArray(r.boundsTiles) && r.boundsTiles.length === 4) {
+    const [bx, by, bw, bh] = r.boundsTiles;
+    out.boundsTiles = [bx, by, bw, bh];
+    out.x1 = bx * TILE_SIZE;
+    out.y1 = by * TILE_SIZE;
+    out.x2 = (bx + bw) * TILE_SIZE;
+    out.y2 = (by + bh) * TILE_SIZE;
+  } else {
+    out.x1 = r.x1 ?? 0;
+    out.y1 = r.y1 ?? 0;
+    out.x2 = r.x2 ?? out.x1 + (r.width || TILE_SIZE * 4);
+    out.y2 = r.y2 ?? out.y1 + (r.height || TILE_SIZE * 4);
+  }
+  if (typeof r.elevation === 'number') out.elevation = r.elevation;
+  if (typeof r.dimUnoccupied === 'boolean') out.dimUnoccupied = r.dimUnoccupied;
+  if (typeof r.floorIndex === 'number') out.floorIndex = r.floorIndex;
+  if (r.subtitle) out.subtitle = r.subtitle;
+  return out;
+}
+
+/**
  * Compila un blueprint semántico individual a un nivel `LevelSchema` v3.
  * @param {Object} bp
  * @param {string} sourcePath
@@ -100,6 +147,9 @@ function compileBlueprint(bp, sourcePath) {
   const biome = bp.biome || 'interior_wood';
   const atmosphereProfileId = bp.atmosphereProfileId || 'interior_wood_cabin';
   const acousticsPreset = bp.acousticsPreset || 'wood_cabin';
+  const floorIndex = typeof bp.floorIndex === 'number' ? bp.floorIndex : 0;
+  const parentInteriorId = bp.parentInteriorId || null;
+  const requiresTorch = Boolean(bp.requiresTorch);
 
   if (!lightingReg.atmosphereProfiles.includes(atmosphereProfileId)) {
     throw new Error(`[${id}] atmosphereProfileId inválido: "${atmosphereProfileId}"`);
@@ -135,41 +185,155 @@ function compileBlueprint(bp, sourcePath) {
     }
   }
 
-  // 3. Entrada sur (vano de al menos 2 tiles de ancho) y pasillo hacia el centro
-  const entCol = Math.max(2, Math.min(cols - 3, parseInt(bp.entrance?.col, 10) || Math.floor(cols / 2)));
-  const exitRow = rows - 2;
-  for (let c = entCol - 1; c <= entCol; c++) {
-    grid[rows - 1][c] = pathTileId;
-    grid[exitRow][c] = pathTileId;
-    grid[exitRow - 1][c] = pathTileId;
+  // 2b. Tabiques interiores (`interiorWalls`) con vano de arco caminable opcional (`archGap`)
+  const interiorWalls = Array.isArray(bp.interiorWalls) ? bp.interiorWalls : [];
+  for (const iw of interiorWalls) {
+    const wTile = iw.tile ? resolveTileId(iw.tile) : wallTileId;
+    const floorFill = iw.gapTile ? resolveTileId(iw.gapTile) : pathTileId;
+    const cStart = iw.col ?? 0;
+    const rStart = iw.row ?? 0;
+    const cCount = Math.max(1, iw.cols ?? 1);
+    const rCount = Math.max(1, iw.rows ?? 1);
+    paintRect(grid, cStart, rStart, cCount, rCount, wTile, cols, rows);
+
+    const gaps = Array.isArray(iw.archGaps) ? iw.archGaps : (iw.archGap ? [iw.archGap] : []);
+    for (const gap of gaps) {
+      const off = Math.max(0, gap.offset ?? 0);
+      const len = Math.max(1, gap.length ?? 2);
+      if (cCount >= rCount) {
+        paintRect(grid, cStart + off, rStart, len, rCount, floorFill, cols, rows);
+      } else {
+        paintRect(grid, cStart, rStart + off, cCount, len, floorFill, cols, rows);
+      }
+    }
   }
-  const midRow = Math.max(northWallRows + 1, Math.floor((northWallRows + rows - 2) / 2));
-  for (let r = midRow; r <= exitRow; r++) {
-    grid[r][entCol - 1] = pathTileId;
-    grid[r][entCol] = pathTileId;
+
+  // 2c. Fosos/vacíos interiores opcionales (`voidRects`, p.ej. barandilla sobre vestíbulo)
+  if (Array.isArray(bp.voidRects)) {
+    for (const vr of bp.voidRects) {
+      paintRect(grid, vr.col, vr.row, vr.cols || 1, vr.rows || 1, 3, cols, rows);
+    }
   }
 
-  // 4. Felpudo de salida (`door_portal`) y punto de aparición de Santi (1 tile al norte)
-  const exitDoor = {
-    id: `${id}_exit`,
-    propType: 'door_portal',
-    doorStyle: 'exit_mat',
-    x: (entCol - 1) * TILE_SIZE + 10,
-    y: exitRow * TILE_SIZE,
-    returnToExterior: bp.entrance?.returnToExterior !== false,
-    label: bp.entrance?.label || 'Salida'
-  };
-  const playerSpawn = {
-    x: (entCol - 1) * TILE_SIZE + 16,
-    y: (exitRow - 1) * TILE_SIZE
-  };
+  // 2d. Puentes/pasarelas (`bridges`, tile = 4) y escaleras 2.5D (`stairs`, tile = 6)
+  if (Array.isArray(bp.bridges)) {
+    for (const br of bp.bridges) {
+      paintRect(grid, br.col, br.row, br.cols || 1, br.rows || 1, 4, cols, rows);
+    }
+  }
+  if (Array.isArray(bp.stairs)) {
+    for (const st of bp.stairs) {
+      paintRect(grid, st.col, st.row, st.cols || 1, st.rows || 1, 6, cols, rows);
+    }
+  }
 
-  // Zona protegida de pasillo/entrada donde no se colocan muebles sólidos
-  const reservedBoxes = [
-    { x: (entCol - 1) * TILE_SIZE - 8, y: (exitRow - 2) * TILE_SIZE, w: TILE_SIZE * 2 + 16, h: TILE_SIZE * 3 + 8 }
-  ];
+  // 2e. Pintar recortes de suelo explícitos (`floorPatches`) al final si se necesitan alfombras o caminos exactos
+  if (Array.isArray(bp.floorPatches)) {
+    for (const fp of bp.floorPatches) {
+      const tId = resolveTileId(fp.tile || pathTileId);
+      paintRect(grid, fp.col, fp.row, fp.cols || 1, fp.rows || 1, tId, cols, rows);
+    }
+  }
 
-  // 5. Colocar NPCs y reservar su espacio de interacción
+  // 3. Entrada sur (vano de al menos 2 tiles de ancho) cuando el blueprint tiene entrada exterior
+  const hasExteriorEntrance = bp.entrance !== null && bp.entrance?.kind !== 'none';
+  const props = [];
+  const reservedBoxes = [];
+  let playerSpawn = { x: Math.floor(cols / 2) * TILE_SIZE, y: (rows - 3) * TILE_SIZE };
+
+  if (hasExteriorEntrance) {
+    const entCol = Math.max(2, Math.min(cols - 3, parseInt(bp.entrance?.col, 10) || Math.floor(cols / 2)));
+    const exitRow = rows - 2;
+    const autoPath = bp.entrance?.paintPath !== false;
+    if (autoPath) {
+      for (let c = entCol - 1; c <= entCol; c++) {
+        grid[rows - 1][c] = pathTileId;
+        grid[exitRow][c] = pathTileId;
+        grid[exitRow - 1][c] = pathTileId;
+      }
+      if (bp.entrance?.pathToRow !== false) {
+        const midRow = typeof bp.entrance?.pathToRow === 'number'
+          ? Math.max(northWallRows, bp.entrance.pathToRow)
+          : Math.max(northWallRows + 1, Math.floor((northWallRows + rows - 2) / 2));
+        for (let r = midRow; r <= exitRow; r++) {
+          grid[r][entCol - 1] = pathTileId;
+          grid[r][entCol] = pathTileId;
+        }
+      }
+    } else {
+      for (let c = entCol - 1; c <= entCol; c++) {
+        grid[rows - 1][c] = pathTileId;
+        grid[exitRow][c] = pathTileId;
+      }
+    }
+
+    const exitDoor = {
+      id: bp.entrance?.id || `${id}_exit`,
+      propType: 'door_portal',
+      doorStyle: bp.entrance?.doorStyle || 'exit_mat',
+      x: (entCol - 1) * TILE_SIZE + 10,
+      y: exitRow * TILE_SIZE,
+      returnToExterior: bp.entrance?.returnToExterior !== false,
+      label: bp.entrance?.label || 'Salida'
+    };
+    props.push(exitDoor);
+
+    playerSpawn = {
+      x: (entCol - 1) * TILE_SIZE + 16,
+      y: (exitRow - 1) * TILE_SIZE
+    };
+
+    reservedBoxes.push({
+      x: (entCol - 1) * TILE_SIZE - 8,
+      y: (exitRow - 2) * TILE_SIZE,
+      w: TILE_SIZE * 2 + 16,
+      h: TILE_SIZE * 3 + 8
+    });
+  }
+
+  // 3b. `spawnPoints` con nombre (si existe `default`, sobreescribe `playerSpawn`)
+  const spawnPoints = [];
+  if (Array.isArray(bp.spawnPoints) && bp.spawnPoints.length > 0) {
+    for (const sp of bp.spawnPoints) {
+      const sx = Array.isArray(sp.anchorTile)
+        ? Math.round(sp.anchorTile[0] * TILE_SIZE)
+        : (sp.x ?? playerSpawn.x);
+      const sy = Array.isArray(sp.anchorTile)
+        ? Math.round(sp.anchorTile[1] * TILE_SIZE)
+        : (sp.y ?? playerSpawn.y);
+      const entry = {
+        id: sp.id || 'default',
+        label: sp.label || sp.id || 'Entrada',
+        x: sx,
+        y: sy
+      };
+      spawnPoints.push(entry);
+      if (entry.id === 'default') {
+        playerSpawn = { x: sx, y: sy };
+      }
+    }
+    if (!spawnPoints.some((s) => s.id === 'default')) {
+      spawnPoints.unshift({ id: 'default', label: 'Entrada', x: playerSpawn.x, y: playerSpawn.y });
+    } else if (!hasExteriorEntrance) {
+      playerSpawn = { x: spawnPoints[0].x, y: spawnPoints[0].y };
+    }
+  } else {
+    spawnPoints.push({ id: 'default', label: 'Entrada', x: playerSpawn.x, y: playerSpawn.y });
+  }
+
+  // Reservar espacio alrededor de escaleras para no taparlas con muebles
+  if (Array.isArray(bp.stairs)) {
+    for (const st of bp.stairs) {
+      reservedBoxes.push({
+        x: st.col * TILE_SIZE - 4,
+        y: st.row * TILE_SIZE - 4,
+        w: (st.cols || 1) * TILE_SIZE + 8,
+        h: (st.rows || 1) * TILE_SIZE + 8
+      });
+    }
+  }
+
+  // 4. Colocar NPCs y reservar su espacio de interacción
   const entities = [];
   const rawNpcs = Array.isArray(bp.npcs) ? bp.npcs : [];
   for (const n of rawNpcs) {
@@ -188,13 +352,13 @@ function compileBlueprint(bp, sourcePath) {
       ...(n.shopTitle ? { shopTitle: n.shopTitle } : {}),
       ...(n.shopSubtitle ? { shopSubtitle: n.shopSubtitle } : {}),
       ...(n.dialogues ? { dialogues: n.dialogues } : {}),
-      ...(n.rumorTarget ? { rumorTarget: n.rumorTarget } : {})
+      ...(n.rumorTarget ? { rumorTarget: n.rumorTarget } : {}),
+      ...(n.roomId ? { roomId: n.roomId } : {})
     });
     reservedBoxes.push({ x: nx - 6, y: ny - 6, w: 44, h: 44 });
   }
 
-  // 6. Props explícitos y props de zonas (respetando footprints de props.registry.json)
-  const props = [exitDoor];
+  // 5. Props explícitos y props de zonas (respetando footprints de props.registry.json)
   const placedBoxes = [...reservedBoxes];
 
   const tryPlaceProp = (pSpec, zoneBounds) => {
@@ -218,10 +382,21 @@ function compileBlueprint(bp, sourcePath) {
       }
     }
 
-    // Coordenada explícita por anchorTile
+    // Coordenada explícita por anchorTile (soporta floats para centrado fino)
     if (typeof pSpec === 'object' && Array.isArray(pSpec.anchorTile)) {
-      propObj.x = pSpec.anchorTile[0] * TILE_SIZE;
-      propObj.y = pSpec.anchorTile[1] * TILE_SIZE;
+      propObj.x = Math.round(pSpec.anchorTile[0] * TILE_SIZE);
+      propObj.y = Math.round(pSpec.anchorTile[1] * TILE_SIZE);
+      props.push(propObj);
+      if (reg.solid) {
+        placedBoxes.push({ x: propObj.x, y: propObj.y, w: reg.width, h: reg.height });
+      }
+      return;
+    }
+
+    // Coordenada explícita en píxeles
+    if (typeof pSpec === 'object' && typeof pSpec.x === 'number' && typeof pSpec.y === 'number') {
+      propObj.x = Math.round(pSpec.x);
+      propObj.y = Math.round(pSpec.y);
       props.push(propObj);
       if (reg.solid) {
         placedBoxes.push({ x: propObj.x, y: propObj.y, w: reg.width, h: reg.height });
@@ -251,7 +426,6 @@ function compileBlueprint(bp, sourcePath) {
       }
     }
     if (!placed) {
-      // Fallback determinista dentro del área segura interior
       propObj.x = Math.max(TILE_SIZE, Math.min((cols - 3) * TILE_SIZE, minX));
       propObj.y = Math.max(northWallRows * TILE_SIZE, Math.min((rows - 3) * TILE_SIZE, minY));
       props.push(propObj);
@@ -271,18 +445,29 @@ function compileBlueprint(bp, sourcePath) {
     }
   }
 
-  // 7. Haces de ventana (`windowShafts`) desde el muro norte
+  // 6. Haces de ventana (`windowShafts`) + `wallWindows` arquitectónicas reales alineadas
   const windowShafts = [];
+  const wallWindows = [];
   const rawShafts = Array.isArray(bp.windowShafts) ? bp.windowShafts : [];
   rawShafts.forEach((ws, idx) => {
     const startCol = Math.max(1, Math.min(cols - 3, parseInt(ws.northWallCol, 10) || 4));
     const widthTiles = Math.max(1, Math.min(4, parseInt(ws.widthTiles, 10) || 2));
+    const wsId = ws.id || `win_north_${idx + 1}`;
     const x1 = startCol * TILE_SIZE;
     const x2 = (startCol + widthTiles) * TILE_SIZE;
     const yTop = northWallRows * TILE_SIZE;
     const yBot = Math.min((rows - 2) * TILE_SIZE, yTop + (ws.lengthPx || 116));
+
+    wallWindows.push({
+      id: wsId,
+      col: startCol,
+      row: typeof ws.wallRow === 'number' ? ws.wallRow : 0,
+      widthTiles,
+      style: ws.style || 'north_arched'
+    });
+
     windowShafts.push({
-      id: ws.id || `win_north_${idx + 1}`,
+      id: wsId,
       points: [
         [x1, yTop],
         [x2, yTop],
@@ -291,11 +476,89 @@ function compileBlueprint(bp, sourcePath) {
       ],
       syncWorldClock: ws.syncWorldClock !== false,
       color: ws.color || '#CBD5E1',
-      alpha: typeof ws.alpha === 'number' ? ws.alpha : 0.16
+      alpha: typeof ws.alpha === 'number' ? ws.alpha : 0.16,
+      ...(ws.roomId ? { roomId: ws.roomId } : {})
     });
   });
 
-  // 8. Luces desde presets de `lighting.registry.json`
+  // Permitir ventanas decorativas extra sin haz (si se declaran explícitamente)
+  if (Array.isArray(bp.wallWindows)) {
+    for (const ww of bp.wallWindows) {
+      if (!wallWindows.some((existing) => existing.id === ww.id && ww.id)) {
+        wallWindows.push({
+          id: ww.id || `win_extra_${wallWindows.length + 1}`,
+          col: ww.col,
+          row: typeof ww.row === 'number' ? ww.row : 0,
+          widthTiles: ww.widthTiles || 2,
+          style: ww.style || 'north_arched'
+        });
+      }
+    }
+  }
+
+  // Mapa de anclaje físico para luces (`fixtureId` -> centro exacto en píxeles)
+  const fixtureCoords = new Map();
+  for (const p of props) {
+    const reg = propsReg.props[p.propType];
+    const fw = reg?.width || TILE_SIZE;
+    const fh = reg?.height || TILE_SIZE;
+    fixtureCoords.set(p.id, {
+      x: Math.round(p.x + fw * 0.5),
+      y: Math.round(p.y + fh * 0.5),
+      roomId: p.roomId || null
+    });
+  }
+  for (const ws of windowShafts) {
+    const [p0, p1] = ws.points;
+    fixtureCoords.set(ws.id, {
+      x: Math.round((p0[0] + p1[0]) * 0.5),
+      y: Math.round(p0[1] + 12),
+      roomId: ws.roomId || null
+    });
+  }
+  for (const n of entities) {
+    fixtureCoords.set(n.id, {
+      x: Math.round(n.x + 16),
+      y: Math.round(n.y + 16),
+      roomId: n.roomId || null
+    });
+  }
+
+  // 7. Cuartos (`rooms`) y Zonas de Elevación (`elevationZones` en píxeles)
+  const rooms = Array.isArray(bp.rooms) ? bp.rooms.map(normalizeRoom) : [];
+  const elevationZones = Array.isArray(bp.elevationZones)
+    ? bp.elevationZones.map((ez, i) => {
+        if (Array.isArray(ez.boundsTiles) && ez.boundsTiles.length === 4) {
+          const [bx, by, bw, bh] = ez.boundsTiles;
+          return {
+            id: ez.id || `elev_${i + 1}`,
+            x1: bx * TILE_SIZE,
+            y1: by * TILE_SIZE,
+            x2: (bx + bw) * TILE_SIZE,
+            y2: (by + bh) * TILE_SIZE,
+            level: Math.max(1, Math.min(3, Math.round(ez.level ?? 2)))
+          };
+        }
+        return {
+          id: ez.id || `elev_${i + 1}`,
+          x1: ez.x1 ?? 0,
+          y1: ez.y1 ?? 0,
+          x2: ez.x2 ?? (ez.x1 ?? 0) + (ez.width || TILE_SIZE * 2),
+          y2: ez.y2 ?? (ez.y1 ?? 0) + (ez.height || TILE_SIZE * 2),
+          level: Math.max(1, Math.min(3, Math.round(ez.level ?? 2)))
+        };
+      })
+    : [];
+
+  // Inferir cuarto automáticamente para una posición si el blueprint no especificó `roomId`
+  const findRoomId = (px, py) => {
+    for (const r of rooms) {
+      if (px >= r.x1 && px < r.x2 && py >= r.y1 && py < r.y2) return r.id;
+    }
+    return null;
+  };
+
+  // 8. Luces desde presets de `lighting.registry.json`, ancladas físicamente a `fixtureId`
   const lights = [];
   const rawLights = Array.isArray(bp.lights) ? bp.lights : [];
   for (const l of rawLights) {
@@ -303,23 +566,51 @@ function compileBlueprint(bp, sourcePath) {
     if (!preset) {
       throw new Error(`[${id}] preset de luz no registrado: "${l.preset}"`);
     }
-    const col = Array.isArray(l.anchorTile) ? l.anchorTile[0] : Math.floor(cols / 2);
-    const row = Array.isArray(l.anchorTile) ? l.anchorTile[1] : northWallRows + 2;
+    let lx = 0;
+    let ly = 0;
+    let roomId = l.roomId || null;
+
+    if (l.fixtureId) {
+      const fx = fixtureCoords.get(l.fixtureId);
+      if (!fx) {
+        throw new Error(`[${id}] fixtureId no encontrado para luz "${l.id || l.preset}": "${l.fixtureId}"`);
+      }
+      lx = fx.x + (l.offsetX || 0);
+      ly = fx.y + (l.offsetY || 0);
+      if (!roomId && fx.roomId) roomId = fx.roomId;
+    } else if (Array.isArray(l.anchorTile)) {
+      lx = Math.round(l.anchorTile[0] * TILE_SIZE + TILE_SIZE * 0.5);
+      ly = Math.round(l.anchorTile[1] * TILE_SIZE + TILE_SIZE * 0.5);
+    } else {
+      lx = Math.round(cols * TILE_SIZE * 0.5);
+      ly = Math.round((northWallRows + 2) * TILE_SIZE);
+    }
+
+    if (!roomId && rooms.length > 0) {
+      roomId = findRoomId(lx, ly);
+    }
+
     const entry = {
+      ...(l.id ? { id: l.id } : {}),
       ...preset,
-      x: Math.round(col * TILE_SIZE + TILE_SIZE * 0.5),
-      y: Math.round(row * TILE_SIZE + TILE_SIZE * 0.5)
+      x: Math.round(lx),
+      y: Math.round(ly)
     };
+    if (l.fixtureId) entry.fixtureId = l.fixtureId;
+    if (roomId) entry.roomId = roomId;
     if (l.color) entry.color = l.color;
     if (typeof l.radius === 'number') entry.radius = l.radius;
     if (typeof l.intensity === 'number') entry.intensity = l.intensity;
+    if (typeof l.flickerSpeed === 'number') entry.flickerSpeed = l.flickerSpeed;
     if (l.onlyAtNight) entry.onlyAtNight = true;
     lights.push(entry);
   }
 
-  const cameraClampMode = (spaceType === 'interior' && cols <= 20 && rows <= 12)
-    ? 'center_void'
-    : 'clamped_scroll';
+  const cameraClampMode = bp.cameraClampMode || (
+    spaceType === 'interior' && cols <= 20 && rows <= 12
+      ? 'center_void'
+      : 'clamped_scroll'
+  );
 
   return {
     schemaVersion: 3,
@@ -334,6 +625,9 @@ function compileBlueprint(bp, sourcePath) {
     cameraClampMode,
     atmosphereProfileId,
     acousticsPreset,
+    floorIndex,
+    parentInteriorId,
+    requiresTorch,
     weather: bp.weather || 'none',
     cols,
     rows,
@@ -344,15 +638,17 @@ function compileBlueprint(bp, sourcePath) {
     ambientColor: bp.ambientColor || 'rgba(18, 22, 32, 0.36)',
     initialObjective: bp.initialObjective || `Explora ${bp.worldTitle || bp.name || 'este interior'}`,
     playerSpawn,
-    spawnPoints: [{ id: 'default', label: 'Entrada', x: playerSpawn.x, y: playerSpawn.y }],
+    spawnPoints,
     arenaCenter: { x: Math.round((cols * TILE_SIZE) / 2), y: Math.round((rows * TILE_SIZE) / 2) },
     perimeterConfig: { enabled: false },
     corridorZones: [],
     solidColliders: [],
     stealthZones: [],
-    elevationZones: [],
+    rooms,
+    elevationZones,
     cameraVolumes: [],
     karmaPropRules: Array.isArray(bp.karmaPropRules) ? bp.karmaPropRules : [],
+    wallWindows,
     windowShafts,
     airlockConfig: { enabled: false, corridorTiles: 10, gatePropId: null },
     terrainGrid: grid,
@@ -383,7 +679,7 @@ function main() {
     const compiled = compileBlueprint(bp, file);
     const outFile = path.join(outDir, `${compiled.id}.json`);
     fs.writeFileSync(outFile, JSON.stringify(compiled, null, 2) + '\n', 'utf8');
-    console.log(`[compile-level] OK: ${path.relative(ROOT, file)} -> ${path.relative(ROOT, outFile)} (${compiled.cols}x${compiled.rows}, ${compiled.cameraClampMode}, ${compiled.props.length} props)`);
+    console.log(`[compile-level] OK: ${path.relative(ROOT, file)} -> ${path.relative(ROOT, outFile)} (${compiled.cols}x${compiled.rows}, ${compiled.rooms.length} cuartos, ${compiled.elevationZones.length} zonas elev, ${compiled.props.length} props, ${compiled.lights.length} luces)`);
   }
 }
 

@@ -19,11 +19,17 @@ const LEVEL_IMPORTERS = {
 /** Importadores dinámicos de Interiores y Cuevas visitables (separados del Atlas de 4 Mundos) */
 const INTERIOR_IMPORTERS = {
   interior_tarak_cabin: () => import('./levels/interiors/interior_tarak_cabin.json'),
+  interior_tarak_cabin_f2: () => import('./levels/interiors/interior_tarak_cabin_f2.json'),
   interior_forge_workshop: () => import('./levels/interiors/interior_forge_workshop.json'),
+  interior_forge_workshop_b1: () => import('./levels/interiors/interior_forge_workshop_b1.json'),
   interior_alchemist_apothecary: () => import('./levels/interiors/interior_alchemist_apothecary.json'),
   interior_regional_inn: () => import('./levels/interiors/interior_regional_inn.json'),
+  interior_regional_inn_f2: () => import('./levels/interiors/interior_regional_inn_f2.json'),
   interior_cartographer_study: () => import('./levels/interiors/interior_cartographer_study.json'),
+  interior_cartographer_study_f2: () => import('./levels/interiors/interior_cartographer_study_f2.json'),
   interior_relic_shrine: () => import('./levels/interiors/interior_relic_shrine.json'),
+  interior_grand_library: () => import('./levels/interiors/interior_grand_library.json'),
+  interior_grand_library_f2: () => import('./levels/interiors/interior_grand_library_f2.json'),
   cave_ember_grotto: () => import('./levels/interiors/cave_ember_grotto.json'),
   cave_mycelium_hollow: () => import('./levels/interiors/cave_mycelium_hollow.json'),
   cave_basalt_vault: () => import('./levels/interiors/cave_basalt_vault.json'),
@@ -300,6 +306,60 @@ export const INTERIORS_CATALOG = {
     biome: 'interior_shrine',
     weather: 'none',
     accentColor: '#38BDF8'
+  },
+  interior_grand_library: {
+    id: 'interior_grand_library',
+    isInterior: true,
+    name: 'Gran Biblioteca del Alba',
+    subtitle: 'Interior · Planta Baja',
+    biome: 'interior_library',
+    weather: 'none',
+    accentColor: '#D4A349'
+  },
+  interior_grand_library_f2: {
+    id: 'interior_grand_library_f2',
+    isInterior: true,
+    name: 'Galería de Códices Prohibidos',
+    subtitle: 'Interior · Biblioteca Planta Alta',
+    biome: 'interior_library',
+    weather: 'none',
+    accentColor: '#D4A349'
+  },
+  interior_forge_workshop_b1: {
+    id: 'interior_forge_workshop_b1',
+    isInterior: true,
+    name: 'Sótano de Crisoles',
+    subtitle: 'Interior · Subsuelo de la Forja',
+    biome: 'cave_grotto',
+    weather: 'embers',
+    accentColor: '#E06D3B'
+  },
+  interior_tarak_cabin_f2: {
+    id: 'interior_tarak_cabin_f2',
+    isInterior: true,
+    name: 'Desván de Tarak',
+    subtitle: 'Interior · Planta Alta',
+    biome: 'interior_wood',
+    weather: 'none',
+    accentColor: '#C99B63'
+  },
+  interior_regional_inn_f2: {
+    id: 'interior_regional_inn_f2',
+    isInterior: true,
+    name: 'Habitaciones de la Posada',
+    subtitle: 'Interior · Posada Planta Alta',
+    biome: 'interior_inn',
+    weather: 'none',
+    accentColor: '#D4A349'
+  },
+  interior_cartographer_study_f2: {
+    id: 'interior_cartographer_study_f2',
+    isInterior: true,
+    name: 'Cúpula del Astrolabio',
+    subtitle: 'Interior · Torre del Astrolabio',
+    biome: 'interior_study',
+    weather: 'none',
+    accentColor: '#94A3B8'
   },
   cave_ember_grotto: {
     id: 'cave_ember_grotto',

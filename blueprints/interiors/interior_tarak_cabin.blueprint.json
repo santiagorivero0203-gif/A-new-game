@@ -1,0 +1,75 @@
+{
+  "blueprintVersion": 2,
+  "id": "interior_tarak_cabin",
+  "name": "Cabaña de Tarak",
+  "worldTitle": "Interior · Aldea del Alba",
+  "spaceType": "interior",
+  "biome": "interior_wood",
+  "atmosphereProfileId": "interior_wood_cabin",
+  "acousticsPreset": "wood_cabin",
+  "floorIndex": 0,
+  "parentInteriorId": null,
+  "requiresTorch": false,
+  "baseFloorTile": "wood_oak",
+  "wallTile": "wall_wood",
+  "pathTile": "wood_cedar",
+  "ambientColor": "rgba(18, 22, 32, 0.32)",
+  "initialObjective": "Explora las habitaciones de Tarak o sube al desván",
+  "sizeTiles": { "cols": 24, "rows": 16 },
+  "northWallRows": 2,
+  "entrance": { "side": "south", "col": 12, "returnToExterior": true, "label": "Salida", "pathToRow": 9 },
+  "spawnPoints": [
+    { "id": "default", "label": "Entrada", "anchorTile": [11.5, 13] },
+    { "id": "from_f2", "label": "Escalera del Desván", "anchorTile": [11.5, 5] }
+  ],
+  "zones": [
+    { "id": "tarak_study_floor", "bounds": [1, 2, 6, 13], "floorTile": "wood_cedar" },
+    { "id": "tarak_bedroom_floor", "bounds": [17, 2, 6, 13], "floorTile": "wood_cedar" }
+  ],
+  "interiorWalls": [
+    { "col": 7, "row": 2, "cols": 1, "rows": 13, "archGap": { "offset": 7, "length": 3 }, "gapTile": "wood_cedar" },
+    { "col": 16, "row": 2, "cols": 1, "rows": 13, "archGap": { "offset": 7, "length": 3 }, "gapTile": "wood_cedar" }
+  ],
+  "rooms": [
+    { "id": "estudio_tarak", "name": "Estudio Privado", "subtitle": "Ala Oeste", "boundsTiles": [1, 2, 6, 13], "elevation": 1 },
+    { "id": "sala_hogar", "name": "Sala del Hogar", "subtitle": "Estancia Central", "boundsTiles": [8, 2, 8, 13], "elevation": 1, "dimUnoccupied": false },
+    { "id": "alcoba_tarak", "name": "Dormitorio", "subtitle": "Ala Este", "boundsTiles": [17, 2, 6, 13], "elevation": 1 }
+  ],
+  "windowShafts": [
+    { "id": "tarak_win_study", "northWallCol": 3, "widthTiles": 2, "lengthPx": 112, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16, "roomId": "estudio_tarak" }
+  ],
+  "props": [
+    { "id": "tarak_stairs_f2", "propType": "stairs_portal", "anchorTile": [11.2, 2.3], "targetInterior": "interior_tarak_cabin_f2", "targetSpawnId": "default", "stairDirection": "up", "label": "Desván de Tarak", "roomId": "sala_hogar" },
+    { "id": "tarak_hearth", "propType": "hearth_fireplace", "anchorTile": [8.4, 2.6], "label": "Hogar de Tarak", "roomId": "sala_hogar" },
+    { "id": "tarak_center_rug", "propType": "woven_rug", "anchorTile": [10.5, 8.6], "roomId": "sala_hogar" },
+    { "id": "tarak_table", "propType": "wooden_table", "anchorTile": [11.0, 8.8], "label": "Mesa Familiar", "roomId": "sala_hogar" },
+    { "id": "tarak_study_rug", "propType": "woven_rug", "anchorTile": [2.2, 8.2], "roomId": "estudio_tarak" },
+    { "id": "tarak_study_desk", "propType": "wooden_table", "anchorTile": [2.0, 8.4], "label": "Escritorio de Notas", "roomId": "estudio_tarak" },
+    { "id": "tarak_bookshelf", "propType": "bookshelf", "anchorTile": [2.0, 5.2], "label": "Estantería de Caelus", "sketchKind": "relic_arch", "unlocksChapter": "parallel_ch1_threshold", "loreText": "Entre los manuscritos antiguos de Tarak reposan mapas de las cuatro grutas ocultas bajo cada región.", "roomId": "estudio_tarak" },
+    { "id": "tarak_mural", "propType": "ancient_mural", "anchorTile": [1.3, 1.85], "label": "Mapa de la Reliquia", "sketchKind": "relic_arch", "loreText": "Notas de Tarak sobre el Brazalete del Vínculo y las cuatro cámaras subterráneas ocultas en cada bioma.", "essenceReward": 0, "runeColor": "#C8A25A", "roomId": "estudio_tarak" },
+    { "id": "tarak_bed_rug", "propType": "woven_rug", "anchorTile": [18.5, 6.4], "roomId": "alcoba_tarak" },
+    { "id": "tarak_bed", "propType": "cozy_bed", "anchorTile": [19.4, 3.6], "label": "Cama de Tarak", "roomId": "alcoba_tarak" },
+    { "id": "tarak_bed_shelf", "propType": "bookshelf", "anchorTile": [17.8, 11.2], "label": "Baúl de Libros", "loreText": "Relatos sencillos sobre el origen de la Aldea del Alba.", "roomId": "alcoba_tarak" },
+    { "id": "tarak_chest", "propType": "treasure_chest", "anchorTile": [20.4, 11.4], "label": "Cofre de Tarak", "essenceReward": 22, "roomId": "alcoba_tarak" },
+    { "id": "tarak_sconce_bed", "propType": "wall_sconce", "anchorTile": [18.2, 1.05], "label": "Aplique del Dormitorio", "roomId": "alcoba_tarak" }
+  ],
+  "npcs": [
+    {
+      "id": "tarak_interior_note",
+      "type": "npc",
+      "role": "sage",
+      "variant": "tarak",
+      "name": "Notas de Tarak",
+      "anchorTile": [13, 5],
+      "roomId": "sala_hogar",
+      "dialogues": {
+        "default": "Cada región oculta una mazmorra subterránea. Explora sus alas y reclama el sello de su cámara final."
+      }
+    }
+  ],
+  "lights": [
+    { "id": "tarak_hearth_light", "preset": "inn_hearth", "fixtureId": "tarak_hearth", "radius": 205, "roomId": "sala_hogar" },
+    { "id": "tarak_win_light", "preset": "skylight_cool", "fixtureId": "tarak_win_study", "radius": 155, "roomId": "estudio_tarak" },
+    { "id": "tarak_bed_sconce", "preset": "lantern_warm_subtle", "fixtureId": "tarak_sconce_bed", "radius": 150, "roomId": "alcoba_tarak" }
+  ]
+}

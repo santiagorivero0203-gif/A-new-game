@@ -883,6 +883,7 @@ function _refreshCachedLevelWaypoints(levelData) {
 
 /** Fuente luminosa dinámica adherida al portador de la Reliquia */
 const playerLight = {
+  id: 'player_aura',
   x: 0,
   y: 0,
   radius: 175,
@@ -890,6 +891,32 @@ const playerLight = {
   intensity: 0.72,
   flickerSpeed: 1.8
 };
+
+/** Referencia viva a la entrada clonada dentro de `lightManager.lights` */
+let _activePlayerLightRef = null;
+
+/**
+ * Sincroniza la entrada viva de `playerLight` dentro de `lightManager` sin crear
+ * copias huérfanas (evita luces congeladas al cambiar de cuarto o encender la antorcha).
+ */
+function _syncPlayerLightRef() {
+  if (!_activePlayerLightRef) return;
+  const changed =
+    _activePlayerLightRef.disabled !== Boolean(playerLight.disabled) ||
+    _activePlayerLightRef.color !== playerLight.color ||
+    _activePlayerLightRef.radius !== playerLight.radius ||
+    _activePlayerLightRef.intensity !== playerLight.intensity;
+  _activePlayerLightRef.x = playerLight.x;
+  _activePlayerLightRef.y = playerLight.y;
+  _activePlayerLightRef.radius = playerLight.radius;
+  _activePlayerLightRef.color = playerLight.color;
+  _activePlayerLightRef.intensity = playerLight.intensity;
+  _activePlayerLightRef.flickerSpeed = playerLight.flickerSpeed;
+  _activePlayerLightRef.disabled = Boolean(playerLight.disabled);
+  if (changed && lightManager) {
+    lightManager._dirty = true;
+  }
+}
 
 const POWER_LIGHT_COLORS = {
   Fuego: '#fb923c',
@@ -917,10 +944,18 @@ function syncWorldLights(levelData, biomeKey) {
   lightManager.setInterior(isInt);
   lightManager.setBiomeAtmosphere(levelData.biome || biomeKey, levelData.ambientColor || null);
   lightManager.applyAtmosphereProfile(profileId, levelData.ambientColor || null);
+  if (typeof lightManager.setRooms === 'function') {
+    lightManager.setRooms(levelData.rooms || [], levelData.tileSize || 32);
+    if (player && player.pos && typeof lightManager.setActiveRoomAt === 'function') {
+      lightManager.setActiveRoomAt(player.pos.x + player.width * 0.5, player.pos.y + player.height * 0.5);
+    }
+  }
   if (Array.isArray(levelData.windowShafts) && levelData.windowShafts.length > 0) {
     lightManager.setWindowShafts(levelData.windowShafts);
   }
-  lightManager.addLight(playerLight);
+  // En interiores bien iluminados sin antorcha no se apila playerLight (evita manchas quemadas)
+  playerLight.disabled = Boolean(isInt && !levelData.requiresTorch && !player.torchLit);
+  _activePlayerLightRef = lightManager.addLight(playerLight) || null;
 
   if (Array.isArray(levelData.lights) && levelData.lights.length > 0) {
     for (let i = 0; i < levelData.lights.length; i++) {
@@ -1283,8 +1318,8 @@ async function loadWorld(worldKey, options = {}) {
     const isCaveSession = isInteriorSession && (worldKey.startsWith('cave_') || String(worldMeta.biome || '').startsWith('cave_'));
     _isCurrentWorldInterior = isInteriorSession;
     CelSpriteAtlas.isDarkCave = isCaveSession;
-    // En cuevas subterráneas Santi enciende automáticamente su Antorcha de Explorador (alternable con [T])
-    player.torchLit = isCaveSession;
+    // En cuevas subterráneas o sótanos oscuros (`requiresTorch`) Santi enciende su antorcha automáticamente
+    player.torchLit = Boolean(isCaveSession || nextLevelData.requiresTorch);
     caveAtmosphereSystem.configure(isCaveSession, worldMeta.biome, nextLevelData, tilemap);
     envAtmosphereSystem.configure(nextLevelData.atmosphereProfileId || worldMeta.biome, nextLevelData, tilemap, lightManager);
     const isFirstWorldVisit = !isPlaytestSession && !isInteriorSession && !progressionManager.hasSeenWorldReveal(worldKey);
@@ -1322,6 +1357,7 @@ async function loadWorld(worldKey, options = {}) {
     _playerCenterCache.y = Math.round(player.pos.y) + player.height * 0.5;
     playerLight.x = _playerCenterCache.x;
     playerLight.y = _playerCenterCache.y;
+    _syncPlayerLightRef();
 
     _configureActiveWorldSystems(currentLevelData, worldMeta);
     audioManager.setBiomeAmbience(worldMeta.biome);
@@ -1353,6 +1389,7 @@ async function loadWorld(worldKey, options = {}) {
       _playerCenterCache.y = Math.round(player.pos.y) + player.height * 0.5;
       playerLight.x = _playerCenterCache.x;
       playerLight.y = _playerCenterCache.y;
+      _syncPlayerLightRef();
       camera.snapTo(_playerCenterCache);
     }
 
@@ -1561,7 +1598,7 @@ function _clearInteriorFadeVeil() {
  * @param {string} interiorId
  * @param {{x: number, y: number}|null} [returnPos=null]
  */
-async function enterInterior(interiorId, returnPos = null) {
+async function enterInterior(interiorId, returnPos = null, spawnId = null) {
   if (!interiorId || _isTransitioningWorld || _isInteriorFading || !INTERIORS_CATALOG[interiorId]) return;
   _isInteriorFading = true;
   let pushedReturn = false;
@@ -1580,7 +1617,7 @@ async function enterInterior(interiorId, returnPos = null) {
   if (audioManager && typeof audioManager.playPageTurn === 'function') audioManager.playPageTurn();
   try {
     await new Promise((r) => setTimeout(r, 200));
-    await loadWorld(interiorId, { skipIntro: true });
+    await loadWorld(interiorId, { skipIntro: true, spawnId: spawnId || undefined });
     if (currentWorldKey !== interiorId && pushedReturn) {
       exteriorReturnStack.pop();
     } else if (uiManager && typeof uiManager.showSubRegionBanner === 'function') {
@@ -1727,7 +1764,7 @@ const _gameContext = {
   openObjectMenu: (cfg) => openObjectMenuOverlay(cfg),
   startCaveMinigame: (caveId, cb) => startCaveMinigameOverlay(caveId, cb),
   triggerBossClimax: (boss, accent, cb) => triggerBossClimaxSequence(boss, accent, cb),
-  enterInterior: (interiorId, returnPos) => void enterInterior(interiorId, returnPos),
+  enterInterior: (interiorId, returnPos, spawnId) => void enterInterior(interiorId, returnPos, spawnId),
   exitInterior: () => void exitInterior(),
   triggerGuidingTrail: () => triggerGuidingTrail(),
   engine: null,
@@ -2008,6 +2045,13 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
 
   _playerCenterCache.x = Math.round(player.pos.x) + player.width * 0.5;
   _playerCenterCache.y = Math.round(player.pos.y) + player.height * 0.5;
+  if (_isCurrentWorldInterior && lightManager && typeof lightManager.setActiveRoomAt === 'function') {
+    const enteredRoom = lightManager.setActiveRoomAt(_playerCenterCache.x, _playerCenterCache.y);
+    if (enteredRoom && uiManager && typeof uiManager.showSubRegionBanner === 'function') {
+      uiManager.showSubRegionBanner(enteredRoom.name, currentWorldMeta?.name || 'INTERIOR');
+    }
+    playerLight.disabled = Boolean(!currentLevelData?.requiresTorch && !player.torchLit);
+  }
   minimapRenderer.revealIfMovedTile(_playerCenterCache.x, _playerCenterCache.y, 7);
   playerLight.x = _playerCenterCache.x;
   playerLight.y = _playerCenterCache.y;
@@ -2028,6 +2072,7 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
     playerLight.intensity = 0.75;
     playerLight.flickerSpeed = 2.0;
   }
+  _syncPlayerLightRef();
 
   // Pasada única sobre cubeta O(1) de enemigos: recicla `ent._lastPlayerDistSq` de `Enemy.update()`
   // para Cámara (combatFocus) y Sigilo (threat_level) sin recalcular distancias.

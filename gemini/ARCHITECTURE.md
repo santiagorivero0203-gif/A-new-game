@@ -368,3 +368,30 @@ sequenceDiagram
 - **`PropAnimator` + `InteractableStageRegistry`:** arquitectura de 3 niveles para los 58 `propType`, con 5 poses de micro-animación en `Player.js`.
 - **`RestSystem` (`src/systems/RestSystem.js`):** descanso breve (`campfire_clock` con avivado de brasas y respawn controlado de patrullas menores) y descanso profundo (`cozy_bed` / posadas con coste reactivo al Karma y bonos culinarios regionales).
 - **`karmaPropRules`:** evaluación dinámica en `main.js` al cargar nivel o tras descansar para mostrar/ocultar props/NPCs y atenuar luces según `karmaLevel`.
+
+
+## Actualización v3.1 — Aislamiento por Cuartos, Sprites Multi-Frame y Planos 2.5D
+
+- **Aislamiento Lumínico por Cuarto (`src/render/LightManager.js`):** `setRooms()`, `setActiveRoomAt()`, recorte por cuarto (`_clipToRoom`), atenuación *Room Focus* (`rgba(9, 13, 21, 0.36)`) en estancias no ocupadas y tope anti-sobreexposición en interiores. `playerLight` se desactiva en interiores bien iluminados cuando `!requiresTorch && !player.torchLit`.
+- **Elevación Visual 2.5D y Ventanas Reales (`Tilemap.js`, `Player.js`):** `Tilemap._renderInteriorWallWindows()` dibuja ventanas arquitectónicas reales alineadas con `windowShafts`; escaleras interiores con alfombra/latón y balaustradas en terrazas; `Player.visualElevation` interpola `elevLiftY` suavemente al subir o bajar desniveles.
+- **Atlas Multi-Frame de Interiores (`src/render/InteriorSpriteAtlas.js`):** tiras pixel-art cel-shaded de 4 fotogramas (`getModernPropStrip`) para 20 props de interior/cueva, 5 poses animadas de Santi (`getSantiInteractionSprite`: `kneel_tend`, `interact_reach`, `pull_heavy`, `inspect_weapon`, `sketch_journal`) y 4 retratos animados de artesanos (`getArtisanPortraitSprite`: `blacksmith`, `alchemist`, `innkeeper`, `archivist`).
+- **Transición Multi-Planta (`src/main.js`, `src/entities/InteractableProp.js`):** `enterInterior(interiorId, returnPos, spawnId)` soporta aparición exacta en `spawnPoints` con nombre (`from_f2`, `from_b1`, `default`) al usar `stairs_portal`, además de banners de cuarto al cruzar entre estancias.
+
+
+## Actualización v3.2 — Auditoría Visual Real, Iluminación Física y Texturas de Interiores
+
+- **Correcciones críticas de iluminación (`LightManager.js`, `src/main.js`):**
+  - `LightManager._getRoomBoundsTiles()` unifica la lectura de `boundsTiles`, `bounds` y `{x1,y1,x2,y2}` para evitar fallos en tiempo de ejecución al cambiar de cuarto o recortar luces.
+  - `setWindowShafts()` preserva `roomId` y recorta haces `freeform_poly` en ambas pasadas (`destination-out` y `lighter`).
+  - *Room Focus* se suavizó a `rgba(9, 13, 21, 0.22)` y respeta `dimUnoccupied: false` en vestíbulos abiertos, galerías en U y terrazas ceremoniales.
+  - En `src/main.js`, `_activePlayerLightRef` y `_syncPlayerLightRef()` actualizan la entrada viva dentro de `lightManager.lights` en lugar de mutar el objeto plantilla clonado (antes dejaba la luz de Santi inmóvil o ignorando `disabled`).
+- **Texturas y arquitectura interior por bioma (`Tilemap.js`, `CelSpriteAtlas.js`, `InteriorSpriteAtlas.js`):**
+  - Suelos dedicados para los 7 biomas interiores (`interior_wood`, `interior_forge`, `interior_apothecary`, `interior_inn`, `interior_study`, `interior_shrine`, `interior_library`) y pisos rocosos de cuevas (`isCaveBiome`): cero hierba, flores o musgo en interiores/cavernas.
+  - `_getInteriorArchStyle()` y `_renderInteriorArchitecture()` eliminan las antiguas ventanas amarillas falsas fijas (`x === 5 || x === cols - 6`), añaden viga/cornisa superior en fila 0, zócalo/pilastras en fila 1, oclusión ambiental (AO) perimetral, tabiques con moldura y marcos de puerta solo en aperturas reales.
+  - `_renderInteriorWallWindows()` alinea ventanales arqueados con `windowShafts`; `_renderElevationTerraces()` añade barandillas laterales (E/O) acordes al material del bioma; `_drawBiomePlaza()` atenúa acentos dorados en interiores; `interior_inn.plazaBase` pasa a pizarra oscura real (`#2A323D`) para cocina y mirador.
+  - `CelSpriteAtlas.getInteriorFurnitureSprite()` colorea alfombras `woven_rug` para los 7 biomas interiores.
+  - `InteriorSpriteAtlas.js` mejora `floor_skylight` (4 paneles de luz emplomada), `interior_arch` (arco con ménsulas y clave por bioma) y `wall_sconce` (halo cálido sobre muro); `EnvironmentAtmosphereSystem.js` soporta `floor_skylight` en `DUST_SHAFT` y emisores `inn_hearth_pot`, `wall_sconce` y `astrolabe_stand`.
+- **Luminarias encendidas y redistribución en los 12 blueprints (`InteractableProp.js`, `blueprints/interiors/*.blueprint.json`):**
+  - `InteractableProp` respeta `config.isActivated` / `config.startLit` en `this.isActivated` y `this._lanternLit`, encendiendo de forma visible braseros (`elemental_brazier`, `cave_brazier`) y faroles de piedra (`stone_lantern`) asociados a luces estáticas.
+  - Llama pixel-art de 3 tonos en `hearth_fireplace` sin rectángulos planos ni amarillos neón.
+  - Todos los `wall_sconce` quedaron montados sobre muros reales (norte o tabique horizontal), los focos exentos usan `stone_lantern`/`brazier`, se retiraron arcos laterales y barandillas duplicadas en la Gran Biblioteca, se despejaron las ventanas norte de la Botica, se anclaron murales en muros norte y se equilibró el mobiliario en las 12 plantas (incluidas `_f2` y `_b1`).

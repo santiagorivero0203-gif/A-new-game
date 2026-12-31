@@ -153,17 +153,56 @@ function auditSchemaAndRegistries(levels, errors) {
 }
 
 /**
- * Auditoría 2: Accesibilidad Topológica (BFS / Flood-Fill) sobre interiores y cuevas con grilla conocida.
+ * Reconstruye la grilla de elevación 2.5D (`0=foso, 1=base, 2=terraza, 3=cumbre`)
+ * siguiendo exactamente la lógica de `Tilemap.js::_buildElevationGrid`.
+ */
+function buildElevationGrid(grid, cols, rows, tileSize, elevationZones) {
+  const elev = new Uint8Array(cols * rows);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const t = grid[r]?.[c] ?? 0;
+      elev[r * cols + c] = t === 3 ? 0 : (t === 2 ? 3 : 1);
+    }
+  }
+  if (Array.isArray(elevationZones) && elevationZones.length > 0) {
+    for (const z of elevationZones) {
+      if (!z) continue;
+      const lvl = Math.max(1, Math.min(3, Math.round(z.level ?? 2)));
+      const zx1 = z.x1 ?? z.x ?? 0;
+      const zy1 = z.y1 ?? z.y ?? 0;
+      const zx2 = z.x2 ?? (zx1 + (z.width || 0));
+      const zy2 = z.y2 ?? (zy1 + (z.height || 0));
+      const c0 = Math.max(0, Math.floor(zx1 / tileSize));
+      const c1 = Math.min(cols - 1, Math.floor((zx2 - 1) / tileSize));
+      const r0 = Math.max(0, Math.floor(zy1 / tileSize));
+      const r1 = Math.min(rows - 1, Math.floor((zy2 - 1) / tileSize));
+      for (let r = r0; r <= r1; r++) {
+        for (let c = c0; c <= c1; c++) {
+          const t = grid[r]?.[c];
+          if (t !== 3 && t !== 2) elev[r * cols + c] = lvl;
+        }
+      }
+    }
+  }
+  return elev;
+}
+
+/**
+ * Auditoría 2: Accesibilidad Topológica 2.5D (BFS con elevación y escaleras/puentes)
+ * sobre interiores, plantas y cuevas con grilla conocida.
  */
 function auditBfsAccessibility(levels, errors) {
   const IMPORTANT_PROPS = new Set([
     'door_portal',
+    'stairs_portal',
     'treasure_chest',
     'forge_anvil_station',
     'alchemy_alembic',
     'inn_counter',
     'relic_pedestal',
-    'dungeon_seal_altar'
+    'dungeon_seal_altar',
+    'reading_lectern',
+    'astrolabe_stand'
   ]);
 
   for (const { rel, data } of levels) {
@@ -175,10 +214,19 @@ function auditBfsAccessibility(levels, errors) {
     const ts = data.tileSize || 32;
     const cols = data.cols;
     const rows = data.rows;
+    const elev = buildElevationGrid(grid, cols, rows, ts, data.elevationZones);
     const walkable = (c, r) => {
       if (r < 0 || c < 0 || r >= rows || c >= cols) return false;
       const t = tilesReg.tiles[String(grid[r]?.[c])];
       return Boolean(t && t.walkable);
+    };
+    const canStep = (fc, fr, tc, tr) => {
+      if (!walkable(tc, tr)) return false;
+      const ft = grid[fr]?.[fc];
+      const tt = grid[tr]?.[tc];
+      // Escaleras (6) y puentes (4) habilitan transición entre niveles distintos
+      if (ft === 6 || tt === 6 || ft === 4 || tt === 4) return true;
+      return elev[fr * cols + fc] === elev[tr * cols + tc];
     };
 
     const spawnC = Math.floor((data.playerSpawn?.x ?? ts) / ts);
@@ -202,7 +250,7 @@ function auditBfsAccessibility(levels, errors) {
         const nr = r + dr;
         if (nc >= 0 && nr >= 0 && nc < cols && nr < rows) {
           const nIdx = nr * cols + nc;
-          if (!visited[nIdx] && walkable(nc, nr)) {
+          if (!visited[nIdx] && canStep(c, r, nc, nr)) {
             visited[nIdx] = 1;
             queue.push(nIdx);
           }
@@ -241,12 +289,53 @@ function auditBfsAccessibility(levels, errors) {
         errors.push(`[A2 BFS] ${rel}: NPC inaccesible "${e.name || e.id}" en (${e.x},${e.y}).`);
       }
     }
-  }
 
+    for (const sp of (data.spawnPoints || [])) {
+      const sc = Math.floor((sp.x ?? 0) / ts);
+      const sr = Math.floor((sp.y ?? 0) / ts);
+      if (!walkable(sc, sr)) {
+        errors.push(`[A2 BFS] ${rel}: spawnPoint "${sp.id}" (${sp.x},${sp.y}) cae en celda no transitable.`);
+      } else if (!visited[sr * cols + sc]) {
+        errors.push(`[A2 BFS] ${rel}: spawnPoint "${sp.id}" (${sp.x},${sp.y}) es inalcanzable desde playerSpawn.`);
+      }
+    }
+
+    // Verificar que cada cuarto declarado tenga al menos 1 celda caminable alcanzable
+    for (const room of (data.rooms || [])) {
+      const rx1 = Math.max(0, Math.floor((room.x1 ?? 0) / ts));
+      const ry1 = Math.max(0, Math.floor((room.y1 ?? 0) / ts));
+      const rx2 = Math.min(cols - 1, Math.floor(((room.x2 ?? ts) - 1) / ts));
+      const ry2 = Math.min(rows - 1, Math.floor(((room.y2 ?? ts) - 1) / ts));
+      let reachable = false;
+      for (let r = ry1; r <= ry2 && !reachable; r++) {
+        for (let c = rx1; c <= rx2 && !reachable; c++) {
+          if (visited[r * cols + c]) reachable = true;
+        }
+      }
+      if (!reachable) {
+        errors.push(`[A2 BFS] ${rel}: cuarto "${room.id}" (${room.name}) inalcanzable desde playerSpawn.`);
+      }
+    }
+
+    // Detectar props sólidos exactamente encimados en interiores
+    if (data.spaceType === 'interior') {
+      const seenSolidPos = new Map();
+      for (const p of (data.props || [])) {
+        const reg = propsReg.props[p.propType];
+        if (!reg || !reg.solid) continue;
+        const key = `${Math.round(p.x)}_${Math.round(p.y)}`;
+        if (seenSolidPos.has(key)) {
+          errors.push(`[A2 Solapamiento] ${rel}: props sólidos encimados en (${p.x},${p.y}): "${seenSolidPos.get(key)}" y "${p.id || p.propType}".`);
+        } else {
+          seenSolidPos.set(key, p.id || p.propType);
+        }
+      }
+    }
+  }
 }
 
 /**
- * Auditoría 3: Integridad Bidireccional de Portales.
+ * Auditoría 3: Integridad Bidireccional de Portales (`door_portal` y `stairs_portal`).
  */
 function auditPortals(levels, registeredWorlds, errors) {
   for (const { rel, data } of levels) {
@@ -254,12 +343,15 @@ function auditPortals(levels, registeredWorlds, errors) {
     let hasExit = false;
 
     for (const p of (data.props || [])) {
-      if (p.propType !== 'door_portal') continue;
+      if (p.propType !== 'door_portal' && p.propType !== 'stairs_portal') continue;
       if (p.returnToExterior) hasExit = true;
       const destId = p.targetInterior || p.targetWorld;
       if (destId) {
+        if (data.parentInteriorId && destId === data.parentInteriorId) {
+          hasExit = true;
+        }
         if (!registeredWorlds.has(destId)) {
-          errors.push(`[A3 Portales] ${rel}: puerta "${p.id}" apunta a destino no registrado en worlds.js: "${destId}".`);
+          errors.push(`[A3 Portales] ${rel}: portal "${p.id}" apunta a destino no registrado en worlds.js: "${destId}".`);
         } else {
           const destPath = registeredWorlds.get(destId);
           if (!fs.existsSync(destPath)) {
@@ -270,7 +362,7 @@ function auditPortals(levels, registeredWorlds, errors) {
     }
 
     if (isInteriorOrCave && !hasExit) {
-      errors.push(`[A3 Portales] ${rel}: interior/cueva carece de un door_portal con returnToExterior: true.`);
+      errors.push(`[A3 Portales] ${rel}: interior/cueva carece de salida (door_portal returnToExterior o stairs_portal a parentInteriorId).`);
     }
   }
 }
@@ -311,6 +403,60 @@ function auditLightingAndPalette(levels, errors) {
       if (count > maxActivePerViewport) {
         errors.push(`[A4 Luz] ${rel}: exceso de luces simultáneas (${count} > ${maxActivePerViewport}) cerca de (${anchor.x},${anchor.y}).`);
         break;
+      }
+    }
+
+    // Validación física de luces en interiores: sin encimado ni luces flotantes sin emisor
+    if (data.spaceType === 'interior') {
+      const radialSpots = lights.filter((l) => (l.type || 'radial_spot') === 'radial_spot');
+      for (let i = 0; i < radialSpots.length; i++) {
+        const a = radialSpots[i];
+        for (let j = i + 1; j < radialSpots.length; j++) {
+          const b = radialSpots[j];
+          // No comparar luz exclusivamente nocturna contra una diurna si no coexisten por turno opuesto
+          if (Boolean(a.onlyAtNight) !== Boolean(b.onlyAtNight)) continue;
+          const dist = Math.hypot((a.x || 0) - (b.x || 0), (a.y || 0) - (b.y || 0));
+          if (dist < 36) {
+            errors.push(`[A4 Luz] ${rel}: luces encimadas (<36px, ${Math.round(dist)}px) entre (${a.x},${a.y}) y (${b.x},${b.y}).`);
+          }
+        }
+
+        // Anclaje físico: debe tener fixtureId válido o estar a <=64px de un prop, ventana o tragaluz
+        const anchors = [];
+        for (const p of (data.props || [])) {
+          const reg = propsReg.props[p.propType];
+          anchors.push({
+            id: p.id,
+            x: p.x + (reg ? reg.width * 0.5 : 16),
+            y: p.y + (reg ? reg.height * 0.5 : 16)
+          });
+        }
+        for (const ws of (data.windowShafts || [])) {
+          if (Array.isArray(ws.points) && ws.points.length >= 2) {
+            anchors.push({
+              id: ws.id,
+              x: (ws.points[0][0] + ws.points[1][0]) * 0.5,
+              y: ws.points[0][1]
+            });
+          }
+        }
+        for (const ww of (data.wallWindows || [])) {
+          const ts = data.tileSize || 32;
+          anchors.push({
+            id: ww.id,
+            x: (ww.col + (ww.widthTiles || 2) * 0.5) * ts,
+            y: ((ww.row || 0) + 1.5) * ts
+          });
+        }
+        for (const n of (data.entities || [])) {
+          anchors.push({ id: n.id, x: n.x + 16, y: n.y + 16 });
+        }
+
+        const matchedById = a.fixtureId && anchors.some((anc) => anc.id === a.fixtureId);
+        const matchedByDist = anchors.some((anc) => Math.hypot((a.x || 0) - anc.x, (a.y || 0) - anc.y) <= 64);
+        if (!matchedById && !matchedByDist) {
+          errors.push(`[A4 Luz] ${rel}: luz flotante sin emisor físico (prop/ventana/tragaluz <=64px) en (${a.x},${a.y})${a.id ? ` [${a.id}]` : ''}.`);
+        }
       }
     }
   }

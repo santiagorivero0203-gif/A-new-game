@@ -1,0 +1,82 @@
+{
+  "blueprintVersion": 2,
+  "id": "interior_forge_workshop",
+  "name": "Taller del Herrero",
+  "worldTitle": "Interior · Forja del Alba",
+  "spaceType": "interior",
+  "biome": "interior_forge",
+  "atmosphereProfileId": "interior_forge",
+  "acousticsPreset": "forge_stone",
+  "floorIndex": 0,
+  "parentInteriorId": null,
+  "requiresTorch": false,
+  "weather": "embers",
+  "baseFloorTile": "stone_forge",
+  "wallTile": "wall_stone",
+  "pathTile": "stone_slate",
+  "ambientColor": "rgba(22, 16, 16, 0.36)",
+  "initialObjective": "Refuerza tu equipo en el yunque o baja al sótano de crisoles",
+  "sizeTiles": { "cols": 24, "rows": 16 },
+  "northWallRows": 2,
+  "entrance": { "side": "south", "col": 12, "returnToExterior": true, "label": "Salida", "pathToRow": 10 },
+  "spawnPoints": [
+    { "id": "default", "label": "Entrada", "anchorTile": [11.5, 13] },
+    { "id": "from_b1", "label": "Escalera del Sótano", "anchorTile": [19, 12] }
+  ],
+  "karmaPropRules": [
+    { "propId": "forge_armory_light", "maxKarma": -5, "action": "dim_light", "intensityMult": 0.45 }
+  ],
+  "zones": [
+    { "id": "forge_hall_floor", "bounds": [1, 2, 22, 6], "floorTile": "stone_slate" },
+    { "id": "armory_floor", "bounds": [14, 9, 9, 6], "floorTile": "wood_cedar" }
+  ],
+  "interiorWalls": [
+    { "col": 1, "row": 8, "cols": 22, "rows": 1, "archGap": { "offset": 9, "length": 3 }, "gapTile": "stone_slate" }
+  ],
+  "elevationZones": [
+    { "id": "forge_platform", "boundsTiles": [1, 2, 22, 6], "level": 2 }
+  ],
+  "stairs": [
+    { "col": 10, "row": 8, "cols": 3, "rows": 1 }
+  ],
+  "rooms": [
+    { "id": "sala_fragua", "name": "Plataforma de la Fragua", "subtitle": "Nivel Elevado", "boundsTiles": [1, 2, 22, 6], "elevation": 2, "dimUnoccupied": false },
+    { "id": "recepcion_armeria", "name": "Recepción y Armería", "subtitle": "Planta Baja", "boundsTiles": [1, 9, 22, 6], "elevation": 1, "dimUnoccupied": false }
+  ],
+  "windowShafts": [
+    { "id": "forge_win_north", "northWallCol": 11, "widthTiles": 2, "lengthPx": 104, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.14, "roomId": "sala_fragua" }
+  ],
+  "props": [
+    { "id": "forge_hearth", "propType": "hearth_fireplace", "anchorTile": [3.5, 2.5], "label": "Fragua del Taller", "roomId": "sala_fragua" },
+    { "id": "forge_anvil", "propType": "forge_anvil_station", "anchorTile": [3.8, 5.2], "label": "Yunque de Temple", "roomId": "sala_fragua" },
+    { "id": "forge_quench", "propType": "quench_trough", "anchorTile": [6.6, 5.4], "label": "Pila de Temple", "roomId": "sala_fragua" },
+    { "id": "forge_mural", "propType": "ancient_mural", "anchorTile": [16.5, 1.85], "label": "Diseño de la Corona", "sketchKind": "forge_crown", "loreText": "Boceto de aleaciones de basalto y latón antiguo empleadas en la Caldera de Ceniza.", "essenceReward": 0, "runeColor": "#C96A42", "roomId": "sala_fragua" },
+    { "id": "forge_rack_north", "propType": "weapon_rack", "anchorTile": [19.4, 2.7], "label": "Escudos de Muestra", "roomId": "sala_fragua" },
+    { "id": "forge_armory_rug", "propType": "woven_rug", "anchorTile": [16.2, 11.4], "roomId": "recepcion_armeria" },
+    { "id": "forge_rack", "propType": "weapon_rack", "anchorTile": [18.5, 10.0], "label": "Armero de Borin", "roomId": "recepcion_armeria" },
+    { "id": "forge_table", "propType": "wooden_table", "anchorTile": [3.5, 11.0], "label": "Banco de Encargos", "roomId": "recepcion_armeria" },
+    { "id": "forge_chest", "propType": "treasure_chest", "anchorTile": [3.2, 13.2], "label": "Arcón de Temple", "essenceReward": 24, "roomId": "recepcion_armeria" },
+    { "id": "forge_sconce_armory", "propType": "wall_sconce", "anchorTile": [15.8, 8.05], "label": "Aplique de Armería", "roomId": "recepcion_armeria" },
+    { "id": "forge_sconce_west", "propType": "wall_sconce", "anchorTile": [6.4, 8.05], "label": "Aplique del Banco", "roomId": "recepcion_armeria" },
+    { "id": "forge_stairs_b1", "propType": "stairs_portal", "anchorTile": [20.5, 12.6], "targetInterior": "interior_forge_workshop_b1", "targetSpawnId": "default", "stairDirection": "down", "label": "Sótano de Crisoles", "roomId": "recepcion_armeria" }
+  ],
+  "npcs": [
+    {
+      "id": "forge_interior_smith",
+      "type": "npc",
+      "role": "blacksmith",
+      "variant": "blacksmith",
+      "name": "Maestro Borin",
+      "anchorTile": [11, 4],
+      "roomId": "sala_fragua",
+      "shopTitle": "FORJA INTERIOR · TEMPLE",
+      "shopSubtitle": "Pule tu acero y fortalece tu guardia lejos del viento exterior."
+    }
+  ],
+  "lights": [
+    { "id": "forge_hearth_light", "preset": "forge_hearth", "fixtureId": "forge_hearth", "radius": 240, "roomId": "sala_fragua" },
+    { "id": "forge_armory_light", "preset": "lantern_warm_subtle", "fixtureId": "forge_sconce_armory", "radius": 160, "roomId": "recepcion_armeria" },
+    { "id": "forge_west_light", "preset": "lantern_warm_subtle", "fixtureId": "forge_sconce_west", "radius": 150, "roomId": "recepcion_armeria" },
+    { "id": "forge_ember_exempt", "preset": "emissive_ember", "fixtureId": "forge_hearth", "roomId": "sala_fragua" }
+  ]
+}

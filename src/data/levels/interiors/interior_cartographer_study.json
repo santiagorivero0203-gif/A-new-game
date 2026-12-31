@@ -4,37 +4,46 @@
   "worldId": "interior_cartographer_study",
   "zoneId": "interior_cartographer_study",
   "name": "Estudio del Cartógrafo",
-  "worldTitle": "Interior · Estudio Cartográfico",
+  "worldTitle": "Interior · Mesa Topográfica",
   "spaceType": "interior",
   "biome": "interior_study",
   "layoutPreset": "interior_room",
-  "cameraClampMode": "center_void",
+  "cameraClampMode": "clamped_scroll",
   "atmosphereProfileId": "interior_study",
   "acousticsPreset": "study_quiet",
+  "floorIndex": 0,
+  "parentInteriorId": null,
+  "requiresTorch": false,
   "weather": "none",
-  "cols": 16,
-  "rows": 12,
+  "cols": 20,
+  "rows": 14,
   "tileSize": 32,
   "startDormant": false,
   "enableStealth": false,
   "isInterior": true,
-  "ambientColor": "rgba(15, 22, 32, 0.32)",
-  "initialObjective": "Explora Interior · Estudio Cartográfico",
+  "ambientColor": "rgba(12, 18, 28, 0.34)",
+  "initialObjective": "Consulta la mesa topográfica o sube a la torre del astrolabio",
   "playerSpawn": {
-    "x": 240,
-    "y": 288
+    "x": 304,
+    "y": 352
   },
   "spawnPoints": [
     {
       "id": "default",
       "label": "Entrada",
-      "x": 240,
-      "y": 288
+      "x": 304,
+      "y": 352
+    },
+    {
+      "id": "from_f2",
+      "label": "Escalera de la Torre",
+      "x": 512,
+      "y": 144
     }
   ],
   "arenaCenter": {
-    "x": 256,
-    "y": 192
+    "x": 320,
+    "y": 224
   },
   "perimeterConfig": {
     "enabled": false
@@ -42,33 +51,88 @@
   "corridorZones": [],
   "solidColliders": [],
   "stealthZones": [],
-  "elevationZones": [],
+  "rooms": [
+    {
+      "id": "estrada_mapas",
+      "name": "Estrado Topográfico",
+      "boundsTiles": [
+        6,
+        4,
+        8,
+        5
+      ],
+      "x1": 192,
+      "y1": 128,
+      "x2": 448,
+      "y2": 288,
+      "elevation": 2,
+      "dimUnoccupied": false,
+      "subtitle": "Centro Elevado"
+    },
+    {
+      "id": "sala_archivos",
+      "name": "Sala de Mapas",
+      "boundsTiles": [
+        1,
+        2,
+        18,
+        11
+      ],
+      "x1": 32,
+      "y1": 64,
+      "x2": 608,
+      "y2": 416,
+      "elevation": 1,
+      "dimUnoccupied": false,
+      "subtitle": "Planta Baja"
+    }
+  ],
+  "elevationZones": [
+    {
+      "id": "study_central_dais",
+      "x1": 192,
+      "y1": 128,
+      "x2": 448,
+      "y2": 288,
+      "level": 2
+    }
+  ],
   "cameraVolumes": [],
   "karmaPropRules": [],
+  "wallWindows": [
+    {
+      "id": "study_win_n",
+      "col": 9,
+      "row": 0,
+      "widthTiles": 2,
+      "style": "north_arched"
+    }
+  ],
   "windowShafts": [
     {
-      "id": "win_north_1",
+      "id": "study_win_n",
       "points": [
-        [
-          224,
-          64
-        ],
         [
           288,
           64
         ],
         [
-          314,
-          180
+          352,
+          64
         ],
         [
-          210,
-          180
+          378,
+          162
+        ],
+        [
+          274,
+          162
         ]
       ],
       "syncWorldClock": true,
       "color": "#CBD5E1",
-      "alpha": 0.16
+      "alpha": 0.16,
+      "roomId": "sala_archivos"
     }
   ],
   "airlockConfig": {
@@ -93,20 +157,6 @@
       2,
       2,
       2,
-      2
-    ],
-    [
-      2,
-      2,
-      2,
-      2,
-      2,
-      2,
-      2,
-      2,
-      2,
-      2,
-      2,
       2,
       2,
       2,
@@ -115,24 +165,32 @@
     ],
     [
       2,
-      5,
-      5,
-      5,
-      5,
-      5,
-      5,
-      5,
-      5,
-      5,
-      5,
-      5,
-      5,
-      5,
-      5,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
       2
     ],
     [
       2,
+      0,
+      0,
+      0,
+      0,
       5,
       5,
       5,
@@ -151,6 +209,10 @@
     ],
     [
       2,
+      0,
+      0,
+      0,
+      0,
       5,
       5,
       5,
@@ -169,16 +231,174 @@
     ],
     [
       2,
+      0,
+      0,
+      0,
+      0,
+      5,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      0,
+      0,
+      0,
+      0,
+      5,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      0,
+      0,
+      0,
+      0,
+      6,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      6,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      0,
+      0,
+      0,
+      0,
+      6,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      6,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      0,
+      0,
+      0,
+      0,
+      5,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      0,
+      0,
+      0,
+      0,
       5,
       5,
       5,
       5,
       1,
       1,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      0,
+      0,
+      0,
+      0,
+      5,
+      5,
+      5,
+      5,
       1,
       1,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      0,
+      0,
+      0,
+      0,
+      5,
+      5,
+      5,
+      5,
       1,
       1,
+      5,
+      5,
+      5,
+      5,
       5,
       5,
       5,
@@ -191,40 +411,6 @@
       5,
       5,
       5,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      5,
-      5,
-      5,
-      5,
-      2
-    ],
-    [
-      2,
-      5,
-      5,
-      5,
-      5,
-      1,
-      1,
-      1,
-      1,
-      1,
-      1,
-      5,
-      5,
-      5,
-      5,
-      2
-    ],
-    [
-      2,
-      5,
-      5,
       5,
       5,
       5,
@@ -233,40 +419,6 @@
       1,
       5,
       5,
-      5,
-      5,
-      5,
-      5,
-      2
-    ],
-    [
-      2,
-      5,
-      5,
-      5,
-      5,
-      5,
-      5,
-      1,
-      1,
-      5,
-      5,
-      5,
-      5,
-      5,
-      5,
-      2
-    ],
-    [
-      2,
-      5,
-      5,
-      5,
-      5,
-      5,
-      5,
-      1,
-      1,
       5,
       5,
       5,
@@ -283,8 +435,12 @@
       2,
       2,
       2,
+      2,
+      2,
       1,
       1,
+      2,
+      2,
       2,
       2,
       2,
@@ -296,15 +452,60 @@
   ],
   "lights": [
     {
+      "id": "study_l_sky",
       "type": "radial_spot",
-      "radius": 190,
+      "radius": 185,
       "color": "#CBD5E1",
       "intensity": 0.68,
       "flickerSpeed": 0.8,
       "flickerAmp": 0.02,
       "bandCount": 4,
-      "x": 272,
-      "y": 208
+      "x": 320,
+      "y": 190,
+      "fixtureId": "study_skylight",
+      "roomId": "estrada_mapas"
+    },
+    {
+      "id": "study_l_win",
+      "type": "radial_spot",
+      "radius": 140,
+      "color": "#CBD5E1",
+      "intensity": 0.68,
+      "flickerSpeed": 0.6,
+      "flickerAmp": 0.02,
+      "bandCount": 4,
+      "x": 320,
+      "y": 76,
+      "fixtureId": "study_win_n",
+      "roomId": "sala_archivos"
+    },
+    {
+      "id": "study_l_sconce",
+      "type": "radial_spot",
+      "radius": 150,
+      "color": "#D4A349",
+      "intensity": 0.62,
+      "flickerSpeed": 1.5,
+      "flickerAmp": 0.04,
+      "bandCount": 4,
+      "x": 112,
+      "y": 48,
+      "fixtureId": "study_sconce_w",
+      "roomId": "sala_archivos"
+    },
+    {
+      "id": "study_l_sconce_e",
+      "type": "radial_spot",
+      "radius": 145,
+      "color": "#D4A349",
+      "intensity": 0.62,
+      "flickerSpeed": 1.5,
+      "flickerAmp": 0.04,
+      "bandCount": 4,
+      "x": 484,
+      "y": 48,
+      "fixtureId": "study_sconce_e",
+      "roomId": "sala_archivos"
     }
   ],
   "props": [
@@ -312,56 +513,97 @@
       "id": "interior_cartographer_study_exit",
       "propType": "door_portal",
       "doorStyle": "exit_mat",
-      "x": 234,
-      "y": 320,
+      "x": 298,
+      "y": 384,
       "returnToExterior": true,
       "label": "Salida"
     },
     {
-      "id": "interior_cartographer_study_cartography_table_1",
+      "id": "study_dais_rug",
+      "propType": "woven_rug",
+      "x": 272,
+      "y": 173,
+      "roomId": "estrada_mapas"
+    },
+    {
+      "id": "study_skylight",
+      "propType": "floor_skylight",
+      "x": 288,
+      "y": 166,
+      "label": "Tragaluz Cenital",
+      "roomId": "estrada_mapas"
+    },
+    {
+      "id": "study_map_table",
       "propType": "cartography_table",
-      "x": 160,
-      "y": 160
+      "x": 291,
+      "y": 186,
+      "label": "Mesa Topográfica",
+      "roomId": "estrada_mapas"
     },
     {
-      "id": "interior_cartographer_study_monument_rubbing_desk_2",
+      "id": "study_rubbing_desk",
       "propType": "monument_rubbing_desk",
-      "x": 264,
-      "y": 192
+      "x": 58,
+      "y": 141,
+      "label": "Mesa de Calcos",
+      "roomId": "sala_archivos"
     },
     {
-      "id": "interior_cartographer_study_astrolabe_stand_3",
-      "propType": "astrolabe_stand",
-      "x": 64,
-      "y": 64
+      "id": "study_books",
+      "propType": "tall_bookshelf",
+      "x": 58,
+      "y": 243,
+      "label": "Atlas de las Cuatro Eras",
+      "loreText": "Cartografía de los relieves y escalinatas ocultas en los cuatro continentes.",
+      "roomId": "sala_archivos"
     },
     {
-      "id": "interior_cartographer_study_bookshelf_4",
-      "propType": "bookshelf",
-      "x": 120,
-      "y": 64
+      "id": "study_east_table",
+      "propType": "wooden_table",
+      "x": 506,
+      "y": 307,
+      "label": "Mesa de Bitácoras",
+      "roomId": "sala_archivos"
     },
     {
-      "id": "interior_cartographer_study_ancient_mural_5",
-      "propType": "ancient_mural",
-      "x": 220,
-      "y": 64
+      "id": "study_west_lectern",
+      "propType": "reading_lectern",
+      "x": 102,
+      "y": 339,
+      "label": "Diario del Cartógrafo",
+      "loreText": "Todas las grutas subterráneas comparten un sello en su terraza más alta.",
+      "roomId": "sala_archivos"
+    },
+    {
+      "id": "study_sconce_w",
+      "propType": "wall_sconce",
+      "x": 102,
+      "y": 34,
+      "label": "Aplique del Archivo",
+      "roomId": "sala_archivos"
+    },
+    {
+      "id": "study_sconce_e",
+      "propType": "wall_sconce",
+      "x": 474,
+      "y": 34,
+      "label": "Aplique de la Torre",
+      "roomId": "sala_archivos"
+    },
+    {
+      "id": "study_stairs_f2",
+      "propType": "stairs_portal",
+      "x": 525,
+      "y": 80,
+      "targetInterior": "interior_cartographer_study_f2",
+      "targetSpawnId": "default",
+      "stairDirection": "up",
+      "label": "Torre del Astrolabio",
+      "roomId": "sala_archivos"
     }
   ],
-  "entities": [
-    {
-      "id": "study_cartographer",
-      "type": "npc",
-      "role": "cartographer",
-      "variant": "tarak",
-      "name": "Cartógrafo Orfeo",
-      "x": 256,
-      "y": 128,
-      "dialogues": {
-        "default": "Calca los obeliscos y triangula las bóvedas selladas de cada región."
-      }
-    }
-  ],
+  "entities": [],
   "clearingTrees": [],
   "foliage": []
 }

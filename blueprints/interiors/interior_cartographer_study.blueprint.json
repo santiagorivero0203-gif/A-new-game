@@ -1,30 +1,62 @@
 {
-  "blueprintVersion": 1,
+  "blueprintVersion": 2,
   "id": "interior_cartographer_study",
   "name": "Estudio del Cartógrafo",
-  "worldTitle": "Interior · Estudio Cartográfico",
+  "worldTitle": "Interior · Mesa Topográfica",
   "spaceType": "interior",
   "biome": "interior_study",
   "atmosphereProfileId": "interior_study",
   "acousticsPreset": "study_quiet",
+  "floorIndex": 0,
+  "parentInteriorId": null,
+  "requiresTorch": false,
   "baseFloorTile": "stone_slate",
   "wallTile": "wall_stone",
   "pathTile": "wood_cedar",
-  "ambientColor": "rgba(15, 22, 32, 0.32)",
-  "sizeTiles": { "cols": 16, "rows": 12 },
+  "ambientColor": "rgba(12, 18, 28, 0.34)",
+  "initialObjective": "Consulta la mesa topográfica o sube a la torre del astrolabio",
+  "sizeTiles": { "cols": 20, "rows": 14 },
   "northWallRows": 2,
-  "entrance": { "side": "south", "col": 8, "returnToExterior": true, "label": "Salida" },
-  "windowShafts": [
-    { "northWallCol": 7, "widthTiles": 2, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16 }
+  "entrance": { "side": "south", "col": 10, "returnToExterior": true, "label": "Salida", "pathToRow": 9 },
+  "spawnPoints": [
+    { "id": "default", "label": "Entrada", "anchorTile": [9.5, 11] },
+    { "id": "from_f2", "label": "Escalera de la Torre", "anchorTile": [16, 4.5] }
   ],
   "zones": [
-    { "id": "topo_desk", "bounds": [5, 5, 6, 3], "floorTile": "wood_cedar", "props": ["cartography_table", "monument_rubbing_desk"] },
-    { "id": "archive_north", "bounds": [2, 2, 12, 2], "floorTile": "stone_slate", "props": ["astrolabe_stand", "bookshelf", "ancient_mural"] }
+    { "id": "dais_center", "bounds": [6, 4, 8, 5], "floorTile": "wood_cedar" },
+    { "id": "archive_west", "bounds": [1, 2, 4, 10], "floorTile": "wood_oak" }
   ],
-  "npcs": [
-    { "id": "study_cartographer", "role": "cartographer", "variant": "tarak", "name": "Cartógrafo Orfeo", "anchorTile": [8, 4], "dialogues": { "default": "Calca los obeliscos y triangula las bóvedas selladas de cada región." } }
+  "elevationZones": [
+    { "id": "study_central_dais", "boundsTiles": [6, 4, 8, 5], "level": 2 }
   ],
+  "stairs": [
+    { "col": 5, "row": 6, "cols": 1, "rows": 2 },
+    { "col": 14, "row": 6, "cols": 1, "rows": 2 }
+  ],
+  "rooms": [
+    { "id": "estrada_mapas", "name": "Estrado Topográfico", "subtitle": "Centro Elevado", "boundsTiles": [6, 4, 8, 5], "elevation": 2, "dimUnoccupied": false },
+    { "id": "sala_archivos", "name": "Sala de Mapas", "subtitle": "Planta Baja", "boundsTiles": [1, 2, 18, 11], "elevation": 1, "dimUnoccupied": false }
+  ],
+  "windowShafts": [
+    { "id": "study_win_n", "northWallCol": 9, "widthTiles": 2, "lengthPx": 98, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16, "roomId": "sala_archivos" }
+  ],
+  "props": [
+    { "id": "study_dais_rug", "propType": "woven_rug", "anchorTile": [8.5, 5.4], "roomId": "estrada_mapas" },
+    { "id": "study_skylight", "propType": "floor_skylight", "anchorTile": [9.0, 5.2], "label": "Tragaluz Cenital", "roomId": "estrada_mapas" },
+    { "id": "study_map_table", "propType": "cartography_table", "anchorTile": [9.1, 5.8], "label": "Mesa Topográfica", "roomId": "estrada_mapas" },
+    { "id": "study_rubbing_desk", "propType": "monument_rubbing_desk", "anchorTile": [1.8, 4.4], "label": "Mesa de Calcos", "roomId": "sala_archivos" },
+    { "id": "study_books", "propType": "tall_bookshelf", "anchorTile": [1.8, 7.6], "label": "Atlas de las Cuatro Eras", "loreText": "Cartografía de los relieves y escalinatas ocultas en los cuatro continentes.", "roomId": "sala_archivos" },
+    { "id": "study_east_table", "propType": "wooden_table", "anchorTile": [15.8, 9.6], "label": "Mesa de Bitácoras", "roomId": "sala_archivos" },
+    { "id": "study_west_lectern", "propType": "reading_lectern", "anchorTile": [3.2, 10.6], "label": "Diario del Cartógrafo", "loreText": "Todas las grutas subterráneas comparten un sello en su terraza más alta.", "roomId": "sala_archivos" },
+    { "id": "study_sconce_w", "propType": "wall_sconce", "anchorTile": [3.2, 1.05], "label": "Aplique del Archivo", "roomId": "sala_archivos" },
+    { "id": "study_sconce_e", "propType": "wall_sconce", "anchorTile": [14.8, 1.05], "label": "Aplique de la Torre", "roomId": "sala_archivos" },
+    { "id": "study_stairs_f2", "propType": "stairs_portal", "anchorTile": [16.4, 2.5], "targetInterior": "interior_cartographer_study_f2", "targetSpawnId": "default", "stairDirection": "up", "label": "Torre del Astrolabio", "roomId": "sala_archivos" }
+  ],
+  "npcs": [],
   "lights": [
-    { "preset": "study_zenith", "anchorTile": [8, 6] }
+    { "id": "study_l_sky", "preset": "study_zenith", "fixtureId": "study_skylight", "radius": 185, "roomId": "estrada_mapas" },
+    { "id": "study_l_win", "preset": "skylight_cool", "fixtureId": "study_win_n", "radius": 140, "roomId": "sala_archivos" },
+    { "id": "study_l_sconce", "preset": "lantern_warm_subtle", "fixtureId": "study_sconce_w", "radius": 150, "roomId": "sala_archivos" },
+    { "id": "study_l_sconce_e", "preset": "lantern_warm_subtle", "fixtureId": "study_sconce_e", "radius": 145, "roomId": "sala_archivos" }
   ]
 }

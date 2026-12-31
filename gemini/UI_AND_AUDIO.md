@@ -114,3 +114,9 @@ El juego sintetiza sonido en tiempo real mediante **Web Audio API** sin pistas p
 - **`QTEEngine` v2 (`src/systems/QTEEngine.js`):** 5 gramáticas físicas (`tap_rhythm`, `hold_charge_release`, `dynamic_balance`, `directional_trace`, `feint_cadence`), FSM determinista, `assistEnabled` (`1.4×` ventanas, `-25%` velocidad), `prefers-reduced-motion` y cero fallos punitivos fatales.
 - **Dioramas Tier 2 (`ObjectActionModal` v3 + `src/ui/stages/*.stage.js`):** `SignpostStage`, `VowSteleStage`, `CampfireStage`, `BedRestStage`, `ArchiveStage`, `CartographyStage`, `MuralCleanStage`, `LockTumblerStage`, `RackInspectStage`, `ExtractionStage`.
 - **Escenas de Primer Plano Tier 3 (`#showcase-overlay` + `ShowcaseOverlayController`):** `ForgeShowcaseStage`, `ApothecaryShowcaseStage`, `InnShowcaseStage` y `ShrineShowcaseStage` sobre `PixelStageCanvas 384×216`, `HoldConfirmButton` (`0.45 s`), paleta `art-direction.md` y breakpoint `16:9` <-> `9:16` conforme a `responsive-game-hud`.
+
+
+## Actualización v3.1 — Dirección Cinematográfica por Cortes de Plano en Showcases
+
+- **`src/ui/stages/CinematicCameraRig.js`:** rig de cámara con cortes reales de plano (`WIDE_ESTABLISHING`, `MEDIUM_DUO`, `CLOSEUP_CRAFT`, `DETAIL_MACRO`, `REVEAL_HERO`), paralaje sutil y bandas cinematográficas suaves.
+- **4 Showcases Tier 3 actualizados:** `ForgeShowcaseStage`, `ApothecaryShowcaseStage`, `InnShowcaseStage` y `ShrineShowcaseStage` integran `CinematicCameraRig`, `getArtisanPortraitSprite()` y `getModernPropStrip()` para cortes reales entre plano medio, macro del oficio/alambique/runa y revelación final.

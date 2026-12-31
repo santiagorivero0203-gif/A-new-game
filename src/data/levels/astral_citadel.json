@@ -574,6 +574,15 @@
       "label": "Observatorio Cartográfico"
     },
     {
+      "id": "ov4_library_door",
+      "propType": "door_portal",
+      "doorStyle": "house_threshold",
+      "x": 910,
+      "y": 976,
+      "targetInterior": "interior_grand_library",
+      "label": "Gran Biblioteca del Alba"
+    },
+    {
       "id": "ov4_vein_1",
       "propType": "mineral_vein",
       "materialId": "eclipse_quartz",
@@ -836,10 +845,10 @@
       "id": "m4_outpost_alchemist",
       "type": "house",
       "biome": "astral_citadel",
-      "buildingType": "alchemist",
+      "buildingType": "civic",
       "x": 892,
       "y": 860,
-      "label": "Astrolabio de la Nave Sur"
+      "label": "Gran Biblioteca del Alba"
     },
     {
       "id": "m4_outpost_civic",

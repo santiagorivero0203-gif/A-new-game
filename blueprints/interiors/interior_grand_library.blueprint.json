@@ -1,0 +1,105 @@
+{
+  "blueprintVersion": 2,
+  "id": "interior_grand_library",
+  "name": "Gran Biblioteca del Alba",
+  "worldTitle": "Interior · Gran Biblioteca",
+  "spaceType": "interior",
+  "biome": "interior_library",
+  "atmosphereProfileId": "interior_library",
+  "acousticsPreset": "study_quiet",
+  "floorIndex": 0,
+  "parentInteriorId": null,
+  "requiresTorch": false,
+  "baseFloorTile": "wood_oak",
+  "wallTile": "wall_stone",
+  "pathTile": "wood_cedar",
+  "ambientColor": "rgba(12, 16, 26, 0.30)",
+  "initialObjective": "Recorre las dos escaleras monumentales o consulta el atril central",
+  "sizeTiles": { "cols": 26, "rows": 18 },
+  "northWallRows": 2,
+  "entrance": { "side": "south", "col": 13, "returnToExterior": true, "label": "Salida", "pathToRow": 11 },
+  "spawnPoints": [
+    { "id": "default", "label": "Entrada Principal", "anchorTile": [12.5, 15] },
+    { "id": "from_f2", "label": "Galería Superior", "anchorTile": [12.5, 4.5] }
+  ],
+  "zones": [
+    { "id": "lobby_rug", "bounds": [10, 10, 6, 6], "floorTile": "stone_slate" },
+    { "id": "west_reading_floor", "bounds": [1, 10, 7, 7], "floorTile": "wood_oak" },
+    { "id": "east_archive_floor", "bounds": [18, 10, 7, 7], "floorTile": "wood_oak" },
+    { "id": "mezzanine_west", "bounds": [1, 2, 7, 6], "floorTile": "stone_slate" },
+    { "id": "mezzanine_east", "bounds": [18, 2, 7, 6], "floorTile": "stone_slate" },
+    { "id": "mezzanine_north", "bounds": [8, 2, 10, 4], "floorTile": "stone_slate" }
+  ],
+  "interiorWalls": [
+    { "col": 7, "row": 10, "cols": 1, "rows": 7, "archGap": { "offset": 3, "length": 2 }, "gapTile": "wood_cedar" },
+    { "col": 18, "row": 10, "cols": 1, "rows": 7, "archGap": { "offset": 3, "length": 2 }, "gapTile": "wood_cedar" }
+  ],
+  "elevationZones": [
+    { "id": "lib_mezz_west", "boundsTiles": [1, 2, 7, 7], "level": 2 },
+    { "id": "lib_mezz_east", "boundsTiles": [18, 2, 7, 7], "level": 2 },
+    { "id": "lib_mezz_north", "boundsTiles": [8, 2, 10, 4], "level": 2 }
+  ],
+  "stairs": [
+    { "col": 3, "row": 8, "cols": 3, "rows": 2 },
+    { "col": 20, "row": 8, "cols": 3, "rows": 2 }
+  ],
+  "bridges": [
+    { "col": 11, "row": 6, "cols": 4, "rows": 1 }
+  ],
+  "floorPatches": [
+    { "col": 12, "row": 6, "cols": 2, "rows": 5, "tile": "wood_cedar" }
+  ],
+  "rooms": [
+    { "id": "vestibulo", "name": "Vestíbulo Monumental", "subtitle": "Planta Baja", "boundsTiles": [8, 8, 10, 9], "elevation": 1, "dimUnoccupied": false },
+    { "id": "sala_lectura", "name": "Sala de Lectura Oeste", "subtitle": "Ala Poniente", "boundsTiles": [1, 10, 6, 7], "elevation": 1 },
+    { "id": "archivo_este", "name": "Archivo Este", "subtitle": "Ala Naciente", "boundsTiles": [19, 10, 6, 7], "elevation": 1 },
+    { "id": "galeria_alta", "name": "Galería en U", "subtitle": "Entresuelo", "boundsTiles": [1, 2, 24, 6], "elevation": 2, "dimUnoccupied": false }
+  ],
+  "windowShafts": [
+    { "id": "lib_win_west", "northWallCol": 3, "widthTiles": 2, "lengthPx": 112, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16, "roomId": "galeria_alta" },
+    { "id": "lib_win_east", "northWallCol": 21, "widthTiles": 2, "lengthPx": 112, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16, "roomId": "galeria_alta" }
+  ],
+  "props": [
+    { "id": "lib_stairs_f2", "propType": "stairs_portal", "anchorTile": [12.2, 2.2], "targetInterior": "interior_grand_library_f2", "targetSpawnId": "default", "stairDirection": "up", "label": "Planta Alta · Códices", "roomId": "galeria_alta" },
+    { "id": "lib_lobby_rug", "propType": "woven_rug", "anchorTile": [11.5, 11.4], "roomId": "vestibulo" },
+    { "id": "lib_lectern_center", "propType": "reading_lectern", "anchorTile": [12.4, 11.6], "label": "Índice de la Gran Biblioteca", "loreText": "Dos escalinatas gemelas enmarcan el archivo vivo de las cuatro regiones.", "roomId": "vestibulo" },
+    { "id": "lib_shelf_nw", "propType": "tall_bookshelf", "anchorTile": [1.3, 2.3], "label": "Crónicas del Alba", "loreText": "Tratados de arquitectura y mapas anteriores a la fractura de las reliquias.", "roomId": "galeria_alta" },
+    { "id": "lib_shelf_n_mid_w", "propType": "tall_bookshelf", "anchorTile": [8.4, 2.2], "label": "Tratados Antiguos", "loreText": "Manuscritos que detallan el uso de las escalinatas ceremoniales.", "roomId": "galeria_alta" },
+    { "id": "lib_shelf_n_mid_e", "propType": "tall_bookshelf", "anchorTile": [15.8, 2.2], "label": "Atlas Regional", "loreText": "Compendios topográficos de los cuatro biomas.", "roomId": "galeria_alta" },
+    { "id": "lib_shelf_ne", "propType": "tall_bookshelf", "anchorTile": [23.2, 2.3], "label": "Bestiario de las Grutas", "loreText": "Anotaciones sobre los cuatro santuarios subterráneos y sus sellos elementales.", "roomId": "galeria_alta" },
+    { "id": "lib_desk_west", "propType": "wooden_table", "anchorTile": [2.2, 12.2], "label": "Mesa de Lectura", "roomId": "sala_lectura" },
+    { "id": "lib_rug_west", "propType": "woven_rug", "anchorTile": [2.0, 11.9], "roomId": "sala_lectura" },
+    { "id": "lib_shelf_west", "propType": "bookshelf", "anchorTile": [1.5, 14.8], "label": "Estantería Oeste", "loreText": "Volúmenes encuadernados en cuero azul sobre el antiguo camino de los peregrinos.", "roomId": "sala_lectura" },
+    { "id": "lib_shelf_west_b", "propType": "tall_bookshelf", "anchorTile": [4.2, 14.8], "label": "Enciclopedia del Claro", "loreText": "Historias recogidas por generaciones en la Aldea del Alba.", "roomId": "sala_lectura" },
+    { "id": "lib_desk_east", "propType": "monument_rubbing_desk", "anchorTile": [20.5, 12.2], "label": "Mesa de Calco", "roomId": "archivo_este" },
+    { "id": "lib_rug_east", "propType": "woven_rug", "anchorTile": [20.0, 11.9], "roomId": "archivo_este" },
+    { "id": "lib_shelf_east", "propType": "bookshelf", "anchorTile": [20.0, 14.8], "label": "Códices de Campo", "loreText": "Inventarios sellados por los archivistas del bastión.", "roomId": "archivo_este" },
+    { "id": "lib_shelf_east_b", "propType": "tall_bookshelf", "anchorTile": [22.6, 14.8], "label": "Registros del Eclipse", "loreText": "Observaciones sobre las fases nocturnas de la Ciudadela Astral.", "roomId": "archivo_este" },
+    { "id": "lib_lantern_sw", "propType": "stone_lantern", "anchorTile": [9.4, 9.2], "startLit": true, "label": "Farol del Vestíbulo Oeste", "roomId": "vestibulo" },
+    { "id": "lib_lantern_se", "propType": "stone_lantern", "anchorTile": [15.5, 9.2], "startLit": true, "label": "Farol del Vestíbulo Este", "roomId": "vestibulo" },
+    { "id": "lib_lantern_rw", "propType": "stone_lantern", "anchorTile": [4.4, 10.6], "startLit": true, "label": "Farol de Lectura", "roomId": "sala_lectura" },
+    { "id": "lib_lantern_re", "propType": "stone_lantern", "anchorTile": [21.0, 10.6], "startLit": true, "label": "Farol de Archivo", "roomId": "archivo_este" },
+    { "id": "lib_chest_gallery", "propType": "treasure_chest", "anchorTile": [5.8, 3.0], "label": "Cofre del Archivista", "essenceReward": 28, "roomId": "galeria_alta" }
+  ],
+  "npcs": [
+    {
+      "id": "lib_archivist_elias",
+      "role": "archivist",
+      "variant": "tarak",
+      "name": "Archivista Elías",
+      "anchorTile": [10.4, 4.0],
+      "roomId": "galeria_alta",
+      "dialogues": {
+        "default": "Sube por cualquiera de las dos escalinatas para alcanzar la galería superior. En la planta alta reposan los tomos prohibidos."
+      }
+    }
+  ],
+  "lights": [
+    { "id": "lib_l_sw", "preset": "library_sconce", "fixtureId": "lib_lantern_sw", "radius": 165, "roomId": "vestibulo" },
+    { "id": "lib_l_se", "preset": "library_sconce", "fixtureId": "lib_lantern_se", "radius": 165, "roomId": "vestibulo" },
+    { "id": "lib_l_rw", "preset": "library_sconce", "fixtureId": "lib_lantern_rw", "radius": 160, "roomId": "sala_lectura" },
+    { "id": "lib_l_re", "preset": "library_sconce", "fixtureId": "lib_lantern_re", "radius": 160, "roomId": "archivo_este" },
+    { "id": "lib_l_win_w", "preset": "skylight_cool", "fixtureId": "lib_win_west", "radius": 175, "roomId": "galeria_alta" },
+    { "id": "lib_l_win_e", "preset": "skylight_cool", "fixtureId": "lib_win_east", "radius": 175, "roomId": "galeria_alta" }
+  ]
+}

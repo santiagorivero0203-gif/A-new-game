@@ -1,12 +1,14 @@
 /**
  * @module ApothecaryShowcaseStage
- * @description Escena Tier 3 (`384×216`) de la Botica Alquímica (*#16221F + #4E9F85 + #D4A349*).
- * Incluye catálogo `ALCHEMIST_BREWS`, `HoldConfirmButton` y micro-ritual opcional
- * `dynamic_balance` (2.6 s) que otorga `+45 s` extra en poción o `+20` energía en `gold`.
+ * @description Escena Tier 3 (`384×216`) de la Botica Alquímica (*#16221F + #4E9F85 + #D4A349*)
+ * con cambios reales de plano (`MEDIUM_DUO` → `DETAIL_MACRO` → `REVEAL_HERO`) y retrato animado
+ * de Maestra Selene (`InteriorSpriteAtlas`).
  */
+import { getArtisanPortraitSprite, getModernPropStrip } from '../../render/InteriorSpriteAtlas.js';
 import { SoAParticlePool, POOL_STATE } from '../../render/SoAParticlePool.js';
 import { drawPixelText } from '../../render/PixelStageCanvas.js';
 import { HoldConfirmButton } from '../components/HoldConfirmButton.js';
+import { CinematicCameraRig, SHOT_TYPES } from './CinematicCameraRig.js';
 
 export class ApothecaryShowcaseStage {
   constructor(controller, overlay, deps = {}) {
@@ -22,6 +24,7 @@ export class ApothecaryShowcaseStage {
     this.items = this.artisan?.getCatalogForRole?.('alchemist') || [];
     this.selectedId = this.items[0]?.id || 'potion_fury_draught';
     this.particles = new SoAParticlePool(40);
+    this.rig = new CinematicCameraRig(SHOT_TYPES.MEDIUM_DUO);
     this.clock = 0;
     this.ritualActive = false;
     this.ritualElapsed = 0;
@@ -59,8 +62,7 @@ export class ApothecaryShowcaseStage {
     const costEl = this.overlay.querySelector('#showcase-btn-cost');
     const holdEl = this.overlay.querySelector('#showcase-hold-btn');
 
-    const ess = this.skills?.getEssence?.() || 0;
-    if (essEl) essEl.textContent = String(ess);
+    if (essEl) essEl.textContent = String(this.skills?.getEssence?.() || 0);
     if (lvlEl) lvlEl.textContent = '∞';
     if (tierEl) tierEl.textContent = 'ALQUIMIA BOTÁNICA';
     if (matEl) matEl.textContent = 'Esencia pura';
@@ -75,13 +77,9 @@ export class ApothecaryShowcaseStage {
       listEl.innerHTML = this.items.map((item) => {
         const rank = this.artisan?.getRank?.(item.id) || 0;
         const maxR = item.maxRank || 1;
-        return `
-          <button type="button" class="showcase-row showcase-temper-btn ${item.id === this.selectedId ? 'is-next' : ''}" data-brew="${item.id}">
-            <strong>${item.consumable ? 'POC' : `${rank}/${maxR}`}</strong>
-            <span>${item.name}</span>
-            <em>${this.artisan?.getItemCost?.(item.id) || 0} ✦</em>
-          </button>
-        `;
+        return `<button type="button" class="showcase-row showcase-temper-btn ${item.id === this.selectedId ? 'is-next' : ''}" data-brew="${item.id}">
+          <strong>${item.consumable ? 'POC' : `${rank}/${maxR}`}</strong><span>${item.name}</span><em>${this.artisan?.getItemCost?.(item.id) || 0} ✦</em>
+        </button>`;
       }).join('');
       listEl.querySelectorAll('[data-brew]').forEach((el) => {
         el.addEventListener('click', () => {
@@ -91,14 +89,8 @@ export class ApothecaryShowcaseStage {
         });
       });
     }
-    if (deltaEl && cur) {
-      deltaEl.innerHTML = `<div class="delta-row"><span>EFECTO</span><em>${cur.badge}</em></div><p class="delta-note">${cur.bonusPerRank}</p>`;
-    }
-    if (ribbonEl) {
-      ribbonEl.textContent = canBuy
-        ? 'Mantén para destilar · Estabiliza el calor para +45 s / +20 energía'
-        : 'Esencia insuficiente o elixir al máximo';
-    }
+    if (deltaEl && cur) deltaEl.innerHTML = `<div class="delta-row"><span>EFECTO</span><em>${cur.badge}</em></div><p class="delta-note">${cur.bonusPerRank}</p>`;
+    if (ribbonEl) ribbonEl.textContent = canBuy ? 'Mantén para destilar · Estabiliza el calor para +45 s / +20 energía' : 'Esencia insuficiente o elixir al máximo';
   }
 
   _startDistill() {
@@ -107,6 +99,7 @@ export class ApothecaryShowcaseStage {
     this.needle = 0.5;
     this.needleVel = 0;
     this.inBandTime = 0;
+    this.rig.setShot(SHOT_TYPES.DETAIL_MACRO, true);
     this.overlay.classList.add('is-ritual');
   }
 
@@ -117,8 +110,9 @@ export class ApothecaryShowcaseStage {
 
   update(dt) {
     this.clock += dt;
-    if (this.particles.count < 24 && Math.random() < dt * 8) {
-      this.particles.spawn(170 + Math.random() * 64, 128, 0, (Math.random() - 0.5) * 10, -(16 + Math.random() * 14), 0, 1.5, 0, Math.random() < 0.5 ? 0 : 1, 0, 2, POOL_STATE.RESTING);
+    this.rig.update(dt);
+    if (this.particles.count < 26 && Math.random() < dt * 9) {
+      this.particles.spawn(180 + Math.random() * 58, 128, 0, (Math.random() - 0.5) * 10, -(16 + Math.random() * 14), 0, 1.5, 0, Math.random() < 0.5 ? 0 : 1, 0, 2, POOL_STATE.RESTING);
     }
     for (let i = this.particles.count - 1; i >= 0; i--) {
       this.particles.age[i] += dt;
@@ -142,6 +136,7 @@ export class ApothecaryShowcaseStage {
       const grade = this.qte ? this.qte.evaluateBalanceRatio(this.inBandTime / 2.6) : 'silver';
       this.ritualActive = false;
       this.holding = false;
+      this.rig.setShot(SHOT_TYPES.MEDIUM_DUO);
       this.overlay.classList.remove('is-ritual');
       const res = this.artisan?.purchase?.(this.selectedId, this.skills, this.player, this.stateManager, this.audio);
       if (res?.ok && grade === 'gold') {
@@ -155,6 +150,9 @@ export class ApothecaryShowcaseStage {
   }
 
   render(ctx, w, h) {
+    const bgX = this.rig.parallaxX(0.25);
+    const midX = this.rig.parallaxX(0.55);
+
     ctx.fillStyle = '#16221F';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#1F312D';
@@ -162,22 +160,19 @@ export class ApothecaryShowcaseStage {
     ctx.fillStyle = '#314E47';
     ctx.fillRect(0, 144, w, 2);
 
-    // Alambique central
-    ctx.fillStyle = '#0D131C';
-    ctx.fillRect(184, 72, 48, 72);
-    ctx.fillStyle = '#4E9F85';
-    ctx.fillRect(190, 96, 36, 42);
-    ctx.fillStyle = '#6EE7B7';
-    ctx.fillRect(196, 102 + Math.round(Math.sin(this.clock * 4) * 2), 10, 8);
-    ctx.fillStyle = '#D4A349';
-    ctx.fillRect(182, 92, 52, 4);
-
-    for (let i = 0; i < this.particles.count; i++) {
-      ctx.fillStyle = this.particles.kind[i] === 0 ? '#4E9F85' : '#6EE7B7';
-      ctx.fillRect(Math.round(this.particles.x[i]), Math.round(this.particles.y[i]), 2, 2);
+    // Estantería botánica en profundidad
+    const shelf = getModernPropStrip('elixir_shelf', 'interior_apothecary');
+    if (shelf) {
+      ctx.drawImage(shelf.canvas, (Math.floor(this.clock * 2) & 3) * shelf.frameW, 0, shelf.frameW, shelf.frameH, 224 + bgX, 64, 96, 76);
     }
 
-    if (this.ritualActive) {
+    if (this.rig.shot === SHOT_TYPES.DETAIL_MACRO) {
+      // Plano macro del matraz de vidrio burbujeante + manómetro
+      const al = getModernPropStrip('alchemy_alembic', 'interior_apothecary');
+      if (al) {
+        const f = Math.floor(this.clock * 6) & 3;
+        ctx.drawImage(al.canvas, f * al.frameW, 0, al.frameW, al.frameH, 136, 36, 112, 112);
+      }
       const halfBand = this.qte?.assistEnabled ? 0.22 : 0.16;
       const bx = 92;
       const bw = 200;
@@ -188,7 +183,21 @@ export class ApothecaryShowcaseStage {
       ctx.fillStyle = '#D4A349';
       ctx.fillRect(Math.round(bx + this.needle * bw) - 3, 160, 6, 18);
       drawPixelText(ctx, 'MANTEN [ESPACIO] EN ZONA VERDE', 192, 148, '#E6ECF2', 1, '#0D131C', 'center');
+    } else {
+      const selene = getArtisanPortraitSprite('alchemist', Math.floor(this.clock * 3) & 3);
+      if (selene) ctx.drawImage(selene, 184 + midX, 68);
+      const al = getModernPropStrip('alchemy_alembic', 'interior_apothecary');
+      if (al) {
+        const f = Math.floor(this.clock * 4) & 3;
+        ctx.drawImage(al.canvas, f * al.frameW, 0, al.frameW, al.frameH, 256 + midX, 92, 64, 64);
+      }
     }
+
+    for (let i = 0; i < this.particles.count; i++) {
+      ctx.fillStyle = this.particles.kind[i] === 0 ? '#4E9F85' : '#6EE7B7';
+      ctx.fillRect(Math.round(this.particles.x[i]), Math.round(this.particles.y[i]), 2, 2);
+    }
+    this.rig.renderLetterbox(ctx, w, h);
   }
 
   destroy() {

@@ -200,12 +200,12 @@ export const BIOME_PALETTES = {
   interior_inn: {
     name: 'Posada Regional',
     grassBase: '#4E3524',
-    grassMid: '#3A2619',
-    grassLight: '#6B4C35',
-    grassShadow: '#241911',
-    dirtBase: '#6B4C35',
-    dirtDark: '#4E3524',
-    dirtLight: '#9A6B41',
+    grassMid: '#432D1E',
+    grassLight: '#5C3F2B',
+    grassShadow: '#301F14',
+    dirtBase: '#6E2F2C',
+    dirtDark: '#4F201E',
+    dirtLight: '#873E3A',
     cliffTop: '#192330',
     cliffFace: '#121A24',
     cliffShadow: '#0D131C',
@@ -216,8 +216,8 @@ export const BIOME_PALETTES = {
     bridgeBase: '#6B4C35',
     bridgeGrain: '#4E3524',
     bridgeRim: '#D4A349',
-    plazaBase: '#592B25',
-    plazaTrim: '#3B2820',
+    plazaBase: '#2A323D',
+    plazaTrim: '#1C222B',
     plazaGold: '#D4A349',
     flowerA: '#E09F6B',
     flowerB: '#D4A349'
@@ -271,6 +271,31 @@ export const BIOME_PALETTES = {
     plazaGold: '#D4A349',
     flowerA: '#38BDF8',
     flowerB: '#D4A349'
+  },
+  interior_library: {
+    name: 'Gran Biblioteca',
+    grassBase: '#4B3322',
+    grassMid: '#3C2719',
+    grassLight: '#5C3F2B',
+    grassShadow: '#261810',
+    dirtBase: '#5C2A2E',
+    dirtDark: '#3E1C1F',
+    dirtLight: '#7A3E36',
+    cliffTop: '#192330',
+    cliffFace: '#121A24',
+    cliffShadow: '#0D131C',
+    cliffRim: '#4A3A35',
+    waterBase: '#2F4054',
+    waterDeep: '#192330',
+    waterFoam: '#CBD5E1',
+    bridgeBase: '#5C381E',
+    bridgeGrain: '#3C2719',
+    bridgeRim: '#D4A349',
+    plazaBase: '#1C2532',
+    plazaTrim: '#2F4054',
+    plazaGold: '#D4A349',
+    flowerA: '#D4A349',
+    flowerB: '#94A3B8'
   },
   cave_grotto: {
     name: 'Gruta Subterránea',
@@ -434,6 +459,9 @@ export class Tilemap {
     this.biomeKey = BIOME_PALETTES[levelData.biome || this.layoutPreset]
       ? (levelData.biome || this.layoutPreset)
       : 'cave_exit_intro';
+    this.isInteriorBiome = this.biomeKey.startsWith('interior_');
+    this.isCaveBiome = this.biomeKey.startsWith('cave_') && this.biomeKey !== 'cave_exit_intro';
+    this.wallWindows = Array.isArray(levelData.wallWindows) ? levelData.wallWindows : [];
     this.width = this.cols * this.tileSize;
     this.height = this.rows * this.tileSize;
     this.chunkPx = this.chunkTiles * this.tileSize;
@@ -1500,6 +1528,11 @@ export class Tilemap {
       );
     }
 
+    // Pasada 5: Ventanas arquitectónicas reales en muros norte de interiores alineadas con windowShafts
+    if (this.isInteriorBiome && Array.isArray(this.wallWindows) && this.wallWindows.length > 0) {
+      this._renderInteriorWallWindows(ctx, startCol, endCol, startRow, endRow, originX, originY);
+    }
+
     this._chunkCache.set(key, canvas);
     while (this._chunkCache.size > this.maxCachedChunks) {
       const oldestKey = this._chunkCache.keys().next().value;
@@ -1857,9 +1890,42 @@ export class Tilemap {
   }
 
   /**
-   * Dibuja paredes interiores reales de casa/taller (`layoutPreset === 'interior_room'`):
-   * muro norte enyesado con zócalo de madera, pilastras, ventanas con haz de luz en el piso
-   * y marco de puerta de madera en la salida sur.
+   * Resuelve el estilo arquitectónico interior según `biomeKey` para que cada
+   * edificio (Biblioteca, Santuario, Botica, Posada, Estudio, Forja, Cabaña o Sótano)
+   * posea muros, zócalos, molduras, barandillas y alféizares coherentes con `art-direction.md`.
+   * @private
+   */
+  _getInteriorArchStyle() {
+    switch (this.biomeKey) {
+      case 'interior_forge':
+        return { plaster: '#342E2D', plasterHi: '#453D3B', shade: '#221E1D', wainscot: '#4B3A32', timber: '#261D19', cap: '#C96A42', rail: '#475569', railTop: '#C96A42', railPost: '#334155', floorAO: 'rgba(9,12,18,0.34)' };
+      case 'interior_library':
+        return { plaster: '#253140', plasterHi: '#2F4054', shade: '#192330', wainscot: '#4B3322', timber: '#261810', cap: '#D4A349', rail: '#5C381E', railTop: '#D4A349', railPost: '#3C2719', floorAO: 'rgba(9,13,21,0.30)' };
+      case 'interior_apothecary':
+        return { plaster: '#1F312D', plasterHi: '#2A423C', shade: '#13201D', wainscot: '#3C2B22', timber: '#201611', cap: '#4E9F85', rail: '#4B3322', railTop: '#4E9F85', railPost: '#2C2018', floorAO: 'rgba(7,14,14,0.32)' };
+      case 'interior_inn':
+        return { plaster: '#4A3B31', plasterHi: '#5C4A3E', shade: '#332820', wainscot: '#5C3B22', timber: '#2E1C10', cap: '#D4A349', rail: '#6B4223', railTop: '#D4A349', railPost: '#3C2719', floorAO: 'rgba(12,10,8,0.28)' };
+      case 'interior_study':
+        return { plaster: '#1F2C3B', plasterHi: '#2B3C4F', shade: '#141D26', wainscot: '#334155', timber: '#192330', cap: '#94A3B8', rail: '#334155', railTop: '#CBD5E1', railPost: '#1E293B', floorAO: 'rgba(8,12,20,0.32)' };
+      case 'interior_shrine':
+        return { plaster: '#192330', plasterHi: '#243347', shade: '#0F1620', wainscot: '#223041', timber: '#0D131C', cap: '#38BDF8', rail: '#2F4054', railTop: '#D4A349', railPost: '#192330', floorAO: 'rgba(5,8,17,0.38)' };
+      case 'cave_grotto':
+      case 'cave_mycelium':
+      case 'cave_basalt':
+      case 'cave_astral':
+        return { plaster: '#252C36', plasterHi: '#343D4B', shade: '#161B22', wainscot: '#1E252E', timber: '#0D131C', cap: '#475569', rail: '#334155', railTop: '#64748B', railPost: '#1E293B', floorAO: 'rgba(6,8,14,0.40)' };
+      default: // interior_wood
+        return { plaster: '#6E5A46', plasterHi: '#856E56', shade: '#4D3E30', wainscot: '#5C3B22', timber: '#332013', cap: '#D4A349', rail: '#6B4223', railTop: '#D4A349', railPost: '#3C2719', floorAO: 'rgba(11,10,8,0.28)' };
+    }
+  }
+
+  /**
+   * Dibuja paredes interiores arquitectónicas reales (`layoutPreset === 'interior_room'`):
+   * - Muro norte de 2 filas (viga/cornisa superior en fila 0 + paramento/zócalo en fila 1).
+   * - Tabiques interiores con remate biselado de madera/piedra y moldura de latón.
+   * - Sombras de oclusión ambiental (AO) proyectadas sobre el suelo junto a muros.
+   * - Marco de puerta real únicamente en aperturas verificadas de la fila sur.
+   * - Sin ventanas amarillas falsas hardcodeadas: las ventanas vienen de `wallWindows`.
    * @private
    */
   _renderInteriorArchitecture(
@@ -1873,73 +1939,150 @@ export class Tilemap {
     originY = 0
   ) {
     const ts = this.tileSize;
-    const isForge = this.biomeKey === 'interior_forge';
-    const wallPlaster = isForge ? '#3B3432' : '#C9B596';
-    const wallShade = isForge ? '#2A2422' : '#A68E6D';
-    const wainscot = isForge ? '#4E392E' : '#6B4423';
-    const timber = isForge ? '#2D211B' : '#4A2F1C';
-    const winGlass = isForge ? '#FB923C' : '#FDE68A';
+    const st = this._getInteriorArchStyle();
     const maxY = Math.min(this.rows - 1, endRow);
-    const midCol = Math.floor(this.cols / 2);
 
     for (let y = startRow; y < maxY; y++) {
       for (let x = startCol; x < endCol; x++) {
-        // Muro norte interior (fila 2 donde fila 3 es suelo transitable)
-        if (this.grid[y][x] === 2 && this.grid[y + 1][x] !== 2) {
+        const tile = this.grid[y]?.[x];
+        if (tile !== 2) {
+          // Oclusión ambiental sutil en el borde del suelo pegado a muros oeste/este/norte
           const px = x * ts - originX;
           const py = y * ts - originY;
-          // Yeso superior + moldura
-          ctx.fillStyle = wallPlaster;
-          ctx.fillRect(px, py - 14, ts, 24);
-          ctx.fillStyle = wallShade;
-          ctx.fillRect(px, py - 14, ts, 4);
-          // Zócalo / arrimadero inferior de madera
-          ctx.fillStyle = wainscot;
-          ctx.fillRect(px, py + 10, ts, 18);
-          ctx.fillStyle = timber;
-          ctx.fillRect(px, py + 9, ts, 2);
-          ctx.fillRect(px, py + 26, ts, 2);
-          // Tablones verticales del arrimadero
-          ctx.fillRect(px + 8, py + 11, 1, 15);
-          ctx.fillRect(px + 24, py + 11, 1, 15);
-          // Pilastra estructural cada 4 losetas
-          if (x % 4 === 2) {
-            ctx.fillStyle = timber;
-            ctx.fillRect(px + 1, py - 14, 5, 42);
-            ctx.fillStyle = wainscot;
-            ctx.fillRect(px + 2, py - 12, 3, 38);
+          if (y > 0 && this.grid[y - 1]?.[x] === 2) {
+            ctx.fillStyle = st.floorAO;
+            ctx.fillRect(px, py, ts, 7);
+            ctx.fillStyle = 'rgba(9,12,18,0.14)';
+            ctx.fillRect(px, py + 7, ts, 4);
           }
-          // Ventanas cálidas en el muro norte (columnas fijas simétricas)
-          if (x === 5 || x === this.cols - 6) {
-            ctx.fillStyle = timber;
-            ctx.fillRect(px + 4, py - 10, 24, 18);
-            ctx.fillStyle = winGlass;
-            ctx.fillRect(px + 6, py - 8, 20, 14);
-            ctx.fillStyle = timber;
-            ctx.fillRect(px + 15, py - 8, 2, 14);
-            ctx.fillRect(px + 6, py - 2, 20, 2);
-            // Haz de luz proyectado suavemente sobre el suelo de madera
-            ctx.fillStyle = isForge ? 'rgba(251, 146, 60, 0.10)' : 'rgba(253, 230, 138, 0.14)';
-            ctx.fillRect(px + 4, py + 28, 24, 24);
+          if (x > 0 && this.grid[y]?.[x - 1] === 2 && this.grid[y]?.[x] !== 6) {
+            ctx.fillStyle = st.timber;
+            ctx.fillRect(px, py, 2, ts);
+            ctx.fillStyle = 'rgba(9,12,18,0.22)';
+            ctx.fillRect(px + 2, py, 5, ts);
           }
+          if (x < this.cols - 1 && this.grid[y]?.[x + 1] === 2 && this.grid[y]?.[x] !== 6) {
+            ctx.fillStyle = 'rgba(9,12,18,0.18)';
+            ctx.fillRect(px + ts - 6, py, 4, ts);
+            ctx.fillStyle = st.timber;
+            ctx.fillRect(px + ts - 2, py, 2, ts);
+          }
+          if (y === this.rows - 2 && this.grid[this.rows - 1]?.[x] === 2) {
+            ctx.fillStyle = 'rgba(9,12,18,0.22)';
+            ctx.fillRect(px, py + ts - 4, ts, 2);
+            ctx.fillStyle = st.timber;
+            ctx.fillRect(px, py + ts - 2, ts, 2);
+          }
+          // Marco de puerta real en la apertura de salida sur (solo si fila final es transitable)
+          if (y === this.rows - 2 && this.grid[this.rows - 1]?.[x] !== 2) {
+            ctx.fillStyle = st.timber;
+            ctx.fillRect(px, py + ts - 4, ts, 4);
+            ctx.fillStyle = st.cap;
+            ctx.fillRect(px, py + ts - 5, ts, 1);
+            if (x > 0 && this.grid[y]?.[x - 1] === 2) {
+              ctx.fillStyle = st.timber;
+              ctx.fillRect(px, py, 5, ts);
+              ctx.fillStyle = st.wainscot;
+              ctx.fillRect(px + 1, py + 2, 3, ts - 4);
+            }
+            if (x < this.cols - 1 && this.grid[y]?.[x + 1] === 2) {
+              ctx.fillStyle = st.timber;
+              ctx.fillRect(px + ts - 5, py, 5, ts);
+              ctx.fillStyle = st.wainscot;
+              ctx.fillRect(px + ts - 4, py + 2, 3, ts - 4);
+            }
+          }
+          continue;
         }
-        // Marco de madera lateral y umbral en el vano de salida sur
-        if (y === this.rows - 2 && x >= midCol - 2 && x <= midCol + 2 && this.grid[y][x] === 1) {
-          const px = x * ts - originX;
-          const py = y * ts - originY;
-          ctx.fillStyle = timber;
-          ctx.fillRect(px, py + ts - 4, ts, 4);
-          if (this.grid[y][x - 1] === 2) {
-            ctx.fillStyle = timber;
-            ctx.fillRect(px, py, 5, ts);
-            ctx.fillStyle = wainscot;
-            ctx.fillRect(px + 1, py + 2, 3, ts - 4);
+
+        const belowTile = this.grid[y + 1]?.[x];
+        if (belowTile === 2) {
+          // Fila 0 del muro norte: viga/entablamento oscuro de techo para dar profundidad
+          if (y === 0) {
+            const px = x * ts - originX;
+            const py = y * ts - originY;
+            ctx.fillStyle = st.shade;
+            ctx.fillRect(px, py, ts, ts);
+            ctx.fillStyle = st.timber;
+            ctx.fillRect(px, py, ts, 5);
+            ctx.fillRect(px, py + ts - 4, ts, 4);
+            ctx.fillStyle = st.cap;
+            ctx.fillRect(px, py + ts - 5, ts, 1);
+            if (x % 4 === 2) {
+              ctx.fillStyle = st.timber;
+              ctx.fillRect(px + 1, py, 5, ts);
+            }
           }
-          if (this.grid[y][x + 1] === 2) {
-            ctx.fillStyle = timber;
-            ctx.fillRect(px + ts - 5, py, 5, ts);
-            ctx.fillStyle = wainscot;
-            ctx.fillRect(px + ts - 4, py + 2, 3, ts - 4);
+          continue;
+        }
+
+        const px = x * ts - originX;
+        const py = y * ts - originY;
+        const isNorthPerimeter = y === 1;
+
+        if (isNorthPerimeter) {
+          // Paramento arquitectónico completo en fila 1 (bajo la cornisa de fila 0)
+          ctx.fillStyle = st.plaster;
+          ctx.fillRect(px, py - 4, ts, 22);
+          ctx.fillStyle = st.plasterHi;
+          ctx.fillRect(px, py - 3, ts, 4);
+          // Veta de sillería/panelado sutil según bioma
+          if (this.biomeKey === 'interior_forge' || this.biomeKey === 'interior_shrine' || this.biomeKey === 'interior_study' || this.biomeKey.startsWith('cave_')) {
+            ctx.fillStyle = st.shade;
+            ctx.fillRect(px, py + 6, ts, 1);
+            ctx.fillRect(px + ((x & 1) ? 16 : 8), py - 2, 1, 8);
+            ctx.fillRect(px + ((x & 1) ? 8 : 22), py + 7, 1, 10);
+          } else {
+            ctx.fillStyle = st.shade;
+            ctx.fillRect(px + 6, py - 2, 1, 18);
+            ctx.fillRect(px + 25, py - 2, 1, 18);
+          }
+          // Zócalo / arrimadero inferior biselado
+          ctx.fillStyle = st.timber;
+          ctx.fillRect(px, py + 17, ts, 2);
+          ctx.fillStyle = st.cap;
+          ctx.fillRect(px, py + 17, ts, 1);
+          ctx.fillStyle = st.wainscot;
+          ctx.fillRect(px, py + 19, ts, 11);
+          ctx.fillStyle = st.timber;
+          ctx.fillRect(px, py + 29, ts, 3);
+          ctx.fillRect(px + 8, py + 19, 1, 10);
+          ctx.fillRect(px + 24, py + 19, 1, 10);
+          // Pilastra estructural cada 4 losetas (rematada en la cornisa)
+          if (x % 4 === 2) {
+            ctx.fillStyle = st.timber;
+            ctx.fillRect(px + 1, py - 4, 5, 36);
+            ctx.fillStyle = st.wainscot;
+            ctx.fillRect(px + 2, py - 3, 3, 32);
+            ctx.fillStyle = st.cap;
+            ctx.fillRect(px + 1, py + 16, 5, 2);
+          }
+        } else {
+          // Tabique interior divisor (altura media-alta limpia, con tapa biselada y zócalo)
+          ctx.fillStyle = st.shade;
+          ctx.fillRect(px, py, ts, 6);
+          ctx.fillStyle = st.cap;
+          ctx.fillRect(px, py + 5, ts, 1);
+          ctx.fillStyle = st.plaster;
+          ctx.fillRect(px, py + 6, ts, 13);
+          ctx.fillStyle = st.timber;
+          ctx.fillRect(px, py + 18, ts, 2);
+          ctx.fillStyle = st.wainscot;
+          ctx.fillRect(px, py + 20, ts, 9);
+          ctx.fillStyle = st.timber;
+          ctx.fillRect(px, py + 29, ts, 3);
+          // Aristas verticales si es extremo de un tabique junto a un arco
+          if (x > 0 && this.grid[y]?.[x - 1] !== 2) {
+            ctx.fillStyle = st.timber;
+            ctx.fillRect(px, py, 2, ts);
+            ctx.fillStyle = st.cap;
+            ctx.fillRect(px + 1, py + 5, 2, 2);
+          }
+          if (x < this.cols - 1 && this.grid[y]?.[x + 1] !== 2) {
+            ctx.fillStyle = st.timber;
+            ctx.fillRect(px + ts - 2, py, 2, ts);
+            ctx.fillStyle = st.cap;
+            ctx.fillRect(px + ts - 3, py + 5, 2, 2);
           }
         }
       }
@@ -2088,28 +2231,75 @@ export class Tilemap {
     const ts = this.tileSize;
     const h = this._hash2D(x, y, 1);
 
-    if (this.biomeKey === 'interior_wood' || this.biomeKey === 'interior_forge') {
-      // Suelo interior doméstico: duelas de madera cálida o losas pulidas de forja (cero hierba ni flores)
+    if (this.isInteriorBiome) {
+      // Suelos interiores dedicados para los 7 biomas (cero hierba, briznas ni flores silvestres)
       ctx.fillStyle = pal.grassBase;
       ctx.fillRect(px, py, ts, ts);
-      if (this.biomeKey === 'interior_wood') {
+      const isWoodFloor = (
+        this.biomeKey === 'interior_wood' ||
+        this.biomeKey === 'interior_inn' ||
+        this.biomeKey === 'interior_library'
+      );
+      if (isWoodFloor) {
+        // Duelas / parquet escalonado suave con vetas discretas y clavos sutiles
         for (let pyRow = 0; pyRow < ts; pyRow += 8) {
-          ctx.fillStyle = ((pyRow / 8 + (h & 1)) & 1) === 0 ? pal.grassLight : pal.grassMid;
+          const idx = pyRow / 8;
+          ctx.fillStyle = ((idx + (h & 1)) & 1) === 0 ? pal.grassLight : pal.grassMid;
           ctx.fillRect(px, py + pyRow + 1, ts, 6);
-          ctx.fillStyle = pal.grassShadow;
+          ctx.fillStyle = 'rgba(14, 10, 8, 0.34)';
           ctx.fillRect(px, py + pyRow, ts, 1);
-          const seamX = ((h >>> (pyRow / 2)) % 20) + 5;
+          const seamX = ((h >>> (idx * 3)) % 20) + 5;
           ctx.fillRect(px + seamX, py + pyRow, 1, 8);
+          // Clavijas discretas en extremos de tabla
+          ctx.fillStyle = 'rgba(14, 10, 8, 0.28)';
+          ctx.fillRect(px + seamX - 2, py + pyRow + 2, 1, 1);
+          ctx.fillRect(px + seamX + 2, py + pyRow + 5, 1, 1);
+          if ((h & 3) === 0 && idx === 1) {
+            ctx.fillStyle = pal.grassBase;
+            ctx.fillRect(px + 6 + (h % 14), py + pyRow + 3, 5, 2);
+          }
         }
       } else {
+        // Suelos de losa/pizarra/basalto trabada (forja, botica, estudio, santuario)
         ctx.fillStyle = pal.grassShadow;
         ctx.fillRect(px, py, ts, 1);
         ctx.fillRect(px, py + 16, ts, 1);
         ctx.fillRect(px + 15, py, 1, 16);
         ctx.fillRect(px + 31, py + 16, 1, 16);
         ctx.fillStyle = pal.grassLight;
-        ctx.fillRect(px + 3, py + 3, 9, 2);
-        ctx.fillRect(px + 18, py + 19, 10, 2);
+        ctx.fillRect(px + 2, py + 2, 11, 2);
+        ctx.fillRect(px + 18, py + 18, 11, 2);
+        ctx.fillStyle = pal.grassMid;
+        ctx.fillRect(px + 3, py + 11, 10, 4);
+        ctx.fillRect(px + 18, py + 27, 10, 4);
+        // Sutil acento geométrico de latón/cuarzo en intersecciones alternas
+        if (this.biomeKey === 'interior_shrine' && ((x + y) & 1) === 0) {
+          ctx.fillStyle = 'rgba(212, 163, 73, 0.28)';
+          ctx.fillRect(px + 14, py + 15, 3, 3);
+        } else if (this.biomeKey === 'interior_apothecary' && ((x ^ y) & 1) === 0) {
+          ctx.fillStyle = 'rgba(78, 159, 133, 0.14)';
+          ctx.fillRect(px + 2, py + 2, 12, 13);
+        }
+      }
+      return;
+    }
+
+    if (this.isCaveBiome) {
+      // Suelo rocoso de caverna subterránea (cero hierba ni flores silvestres)
+      ctx.fillStyle = pal.grassBase;
+      ctx.fillRect(px, py, ts, ts);
+      const ox = 3 + (h % 18);
+      const oy = 3 + ((h >>> 4) % 18);
+      ctx.fillStyle = pal.grassMid;
+      ctx.fillRect(px + ox, py + oy, 7, 4);
+      ctx.fillRect(px + ox + 2, py + oy + 4, 5, 2);
+      ctx.fillStyle = pal.grassLight;
+      ctx.fillRect(px + ((h >>> 8) % 18) + 4, py + ((h >>> 12) % 18) + 4, 5, 2);
+      ctx.fillStyle = pal.grassShadow;
+      ctx.fillRect(px + ((h >>> 16) % 20) + 2, py + ((h >>> 20) % 20) + 2, 4, 2);
+      if ((h & 15) === 3) {
+        ctx.fillStyle = pal.flowerA;
+        ctx.fillRect(px + 10 + (h & 7), py + 12 + ((h >>> 3) & 7), 2, 2);
       }
       return;
     }
@@ -2177,16 +2367,34 @@ export class Tilemap {
     const ts = this.tileSize;
     const h = this._hash2D(x, y, 2);
 
-    if (this.biomeKey === 'interior_wood' || this.biomeKey === 'interior_forge') {
-      // Pasillo central entablado o enlajado limpio dentro de casa
+    if (this.isInteriorBiome) {
+      // Pasillo entablado o corredor de alfombra con cenefa sobria en interiores (cero tierra/guijarros)
       ctx.fillStyle = pal.dirtBase;
       ctx.fillRect(px, py, ts, ts);
-      ctx.fillStyle = pal.dirtDark;
-      ctx.fillRect(px, py, ts, 1);
-      ctx.fillRect(px, py + 16, ts, 1);
-      ctx.fillStyle = pal.dirtLight;
-      ctx.fillRect(px + 2, py + 3, ts - 4, 2);
-      ctx.fillRect(px + 2, py + 19, ts - 4, 2);
+      const isCarpet = this.biomeKey === 'interior_library' || this.biomeKey === 'interior_inn';
+      if (isCarpet) {
+        ctx.fillStyle = pal.dirtDark;
+        ctx.fillRect(px, py, ts, 2);
+        ctx.fillRect(px, py + ts - 2, ts, 2);
+        ctx.fillStyle = pal.dirtLight;
+        ctx.fillRect(px + 2, py + 4, ts - 4, 2);
+        ctx.fillRect(px + 2, py + ts - 6, ts - 4, 2);
+        // Trama tejida sutil con hilo dorado apagado
+        if (((x + y) & 1) === 0) {
+          ctx.fillStyle = 'rgba(212, 163, 73, 0.22)';
+          ctx.fillRect(px + 14, py + 14, 4, 4);
+        }
+      } else {
+        ctx.fillStyle = pal.dirtDark;
+        ctx.fillRect(px, py, ts, 1);
+        ctx.fillRect(px, py + 16, ts, 1);
+        const seam = 6 + (h % 18);
+        ctx.fillRect(px + seam, py, 1, 16);
+        ctx.fillRect(px + ((seam + 12) % 26) + 2, py + 16, 1, 16);
+        ctx.fillStyle = pal.dirtLight;
+        ctx.fillRect(px + 2, py + 3, ts - 4, 2);
+        ctx.fillRect(px + 2, py + 19, ts - 4, 2);
+      }
       return;
     }
 
@@ -2438,22 +2646,34 @@ export class Tilemap {
         ctx.fillStyle = '#0b101d';
         ctx.fillRect(px + 3, sy + 7, ts - 6, 1);
       }
-      // Muretes laterales de piedra (balaustradas 2.5D)
+      // Muretes laterales de piedra o pasamanos nobles con remate de latón en interiores
       const leftStair = x > 0 && this.grid[y][x - 1] === 6;
       const rightStair = x < this.cols - 1 && this.grid[y][x + 1] === 6;
+      if (this.isInteriorBiome) {
+        // Alfombra central sobria en escalinatas interiores
+        ctx.fillStyle = pal.dirtBase || '#5C2A2E';
+        ctx.fillRect(px + 9, py, ts - 18, ts);
+        ctx.fillStyle = '#D4A349';
+        ctx.fillRect(px + 8, py, 1, ts);
+        ctx.fillRect(px + ts - 9, py, 1, ts);
+      }
       if (!leftStair) {
         ctx.fillStyle = '#0b101d';
         ctx.fillRect(px, py, 4, ts);
-        ctx.fillStyle = pal.cliffTop;
+        ctx.fillStyle = this.isInteriorBiome ? '#5C381E' : pal.cliffTop;
         ctx.fillRect(px + 1, py, 2, ts);
-        ctx.fillStyle = pal.cliffRim;
-        ctx.fillRect(px + 1, py, 1, ts);
+        ctx.fillStyle = this.isInteriorBiome ? '#D4A349' : pal.cliffRim;
+        ctx.fillRect(px + 1, py, 2, this.isInteriorBiome ? 3 : ts);
       }
       if (!rightStair) {
         ctx.fillStyle = '#0b101d';
         ctx.fillRect(px + ts - 4, py, 4, ts);
-        ctx.fillStyle = pal.cliffShadow;
+        ctx.fillStyle = this.isInteriorBiome ? '#5C381E' : pal.cliffShadow;
         ctx.fillRect(px + ts - 3, py, 2, ts);
+        if (this.isInteriorBiome) {
+          ctx.fillStyle = '#D4A349';
+          ctx.fillRect(px + ts - 3, py, 2, 3);
+        }
       }
     } else {
       // Escalinata Este <-> Oeste (4 peldaños verticales con sombreado direccional)
@@ -2471,16 +2691,23 @@ export class Tilemap {
       }
       const topStair = y > 0 && this.grid[y - 1][x] === 6;
       const botStair = y < this.rows - 1 && this.grid[y + 1][x] === 6;
+      if (this.isInteriorBiome) {
+        ctx.fillStyle = pal.dirtBase || '#5C2A2E';
+        ctx.fillRect(px, py + 9, ts, ts - 18);
+        ctx.fillStyle = '#D4A349';
+        ctx.fillRect(px, py + 8, ts, 1);
+        ctx.fillRect(px, py + ts - 9, ts, 1);
+      }
       if (!topStair) {
         ctx.fillStyle = '#0b101d';
         ctx.fillRect(px, py, ts, 4);
-        ctx.fillStyle = pal.cliffRim;
-        ctx.fillRect(px, py + 1, ts, 2);
+        ctx.fillStyle = this.isInteriorBiome ? '#D4A349' : pal.cliffRim;
+        ctx.fillRect(px, py + 1, ts, this.isInteriorBiome ? 2 : 2);
       }
       if (!botStair) {
         ctx.fillStyle = '#0b101d';
         ctx.fillRect(px, py + ts - 4, ts, 4);
-        ctx.fillStyle = pal.cliffShadow;
+        ctx.fillStyle = this.isInteriorBiome ? '#5C381E' : pal.cliffShadow;
         ctx.fillRect(px, py + ts - 3, ts, 2);
       }
     }
@@ -2525,15 +2752,24 @@ export class Tilemap {
         if (wElev < elev && wTile !== 6 && wTile !== 4) {
           ctx.fillStyle = '#0b101d';
           ctx.fillRect(px, py, 1, ts);
-          ctx.fillStyle = pal.cliffRim;
+          ctx.fillStyle = this.isInteriorBiome ? this._getInteriorArchStyle().railTop : pal.cliffRim;
           ctx.fillRect(px + 1, py, 2, ts);
+          if (this.isInteriorBiome && wTile !== 2) {
+            const st = this._getInteriorArchStyle();
+            ctx.fillStyle = st.rail;
+            ctx.fillRect(px + 3, py, 2, ts);
+            ctx.fillStyle = 'rgba(11, 16, 29, 0.22)';
+            ctx.fillRect(px - 4, py + 2, 4, ts);
+          }
         }
 
-        // 2. Borde Este sombreado + sombra proyectada hacia el Este sobre nivel inferior
+        // 2. Borde Este sombreado + barandilla/sombra proyectada hacia el Este sobre nivel inferior
         if (eElev < elev && eTile !== 6 && eTile !== 4) {
           const drop = elev - eElev;
-          ctx.fillStyle = pal.cliffFace;
+          ctx.fillStyle = this.isInteriorBiome ? this._getInteriorArchStyle().rail : pal.cliffFace;
           ctx.fillRect(px + ts - 3, py, 2, ts);
+          ctx.fillStyle = this.isInteriorBiome ? this._getInteriorArchStyle().railTop : '#0b101d';
+          ctx.fillRect(px + ts - 2, py, 1, ts);
           ctx.fillStyle = '#0b101d';
           ctx.fillRect(px + ts - 1, py, 1, ts);
           // Sombra proyectada sobre la loseta este inferior
@@ -2575,8 +2811,80 @@ export class Tilemap {
           ctx.fillStyle = '#0b101d';
           ctx.fillRect(px + splitX, faceY + 2, 1, wallH - 2);
           ctx.fillRect(px, faceY + wallH - 1, ts, 2);
+
+          // Barandilla interior 2.5D acorde al material del bioma (latón/madera, hierro/piedra o pizarra/oro)
+          if (this.isInteriorBiome) {
+            const st = this._getInteriorArchStyle();
+            ctx.fillStyle = '#0b101d';
+            ctx.fillRect(px, faceY - 9, ts, 3);
+            ctx.fillStyle = st.rail;
+            ctx.fillRect(px, faceY - 8, ts, 2);
+            ctx.fillStyle = st.railTop;
+            ctx.fillRect(px, faceY - 9, ts, 1);
+            for (let bx = 4; bx < ts; bx += 8) {
+              ctx.fillStyle = st.railPost;
+              ctx.fillRect(px + bx, faceY - 6, 2, 6);
+            }
+          }
         }
       }
+    }
+  }
+
+  /**
+   * Dibuja ventanales arquitectónicos reales sobre muros norte interiores alineados
+   * píxel a píxel con `windowShafts` (marco biselado, parteluz, cristal frío y alféizar).
+   * @private
+   */
+  _renderInteriorWallWindows(ctx, startCol, endCol, startRow, endRow, originX, originY) {
+    const ts = this.tileSize;
+    const st = this._getInteriorArchStyle();
+    for (let i = 0; i < this.wallWindows.length; i++) {
+      const win = this.wallWindows[i];
+      if (!win) continue;
+      const wc = win.col;
+      const wr = typeof win.row === 'number' ? win.row : 0;
+      const wt = Math.max(1, win.widthTiles || 2);
+      if (wc + wt <= startCol || wc >= endCol || wr + 2 <= startRow || wr >= endRow) continue;
+
+      const wx = wc * ts - originX + 4;
+      const wy = wr * ts - originY + 14;
+      const ww = wt * ts - 8;
+      const wh = ts + 10;
+
+      // Dintel arqueado superior de piedra/madera encajado en la fila 0–1
+      ctx.fillStyle = '#0D131C';
+      ctx.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
+      ctx.fillRect(wx + 2, wy - 7, ww - 4, 4);
+      ctx.fillStyle = st.wainscot;
+      ctx.fillRect(wx - 2, wy - 2, ww + 4, wh + 4);
+      ctx.fillRect(wx + 4, wy - 5, ww - 8, 4);
+      // Cristal luminoso en 3 bandas frías (coherente con art-direction.md y windowShafts)
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(wx + 3, wy + 2, ww - 6, wh - 4);
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillRect(wx + 4, wy + 3, ww - 8, Math.floor((wh - 6) * 0.72));
+      ctx.fillStyle = '#CBD5E1';
+      ctx.fillRect(wx + 5, wy + 4, Math.max(8, ww - 14), Math.floor((wh - 8) * 0.45));
+      ctx.fillStyle = '#E6ECF2';
+      ctx.fillRect(wx + 6, wy + 5, 8, 3);
+      ctx.fillRect(wx + 6, wy + 9, 4, 6);
+      // Parteluz cruciforme de hierro/madera
+      const midX = wx + Math.floor(ww * 0.5);
+      const midY = wy + Math.floor(wh * 0.5);
+      ctx.fillStyle = '#0D131C';
+      ctx.fillRect(midX - 1, wy + 1, 3, wh - 2);
+      ctx.fillRect(wx + 2, midY - 1, ww - 4, 3);
+      ctx.fillStyle = st.timber;
+      ctx.fillRect(midX, wy + 2, 1, wh - 4);
+      ctx.fillRect(wx + 3, midY, ww - 6, 1);
+      // Alféizar biselado inferior + pequeño reflejo de luz en la cornisa
+      ctx.fillStyle = st.timber;
+      ctx.fillRect(wx - 4, wy + wh + 1, ww + 8, 5);
+      ctx.fillStyle = st.cap;
+      ctx.fillRect(wx - 4, wy + wh, ww + 8, 2);
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.22)';
+      ctx.fillRect(wx - 2, wy + wh + 6, ww + 4, 6);
     }
   }
 
@@ -2607,13 +2915,20 @@ export class Tilemap {
     ctx.fillRect(px, py + 1, 1, half - 1);
     ctx.fillRect(px + half, py + half + 1, 1, half - 1);
 
-    // Variante alterna con sutil acento dorado rúnico o musgo en junta
-    if ((x + y) % 4 === 0) {
+    // Variante alterna sobria: en interiores solo finos acentos en cruces amplios (sin puntos repetidos)
+    if (this.isInteriorBiome) {
+      if ((x & 3) === 2 && (y & 3) === 2) {
+        ctx.fillStyle = pal.plazaGold;
+        ctx.globalAlpha = 0.28;
+        ctx.fillRect(px + half - 1, py + half - 1, 2, 2);
+        ctx.globalAlpha = 1;
+      }
+    } else if ((x + y) % 4 === 0) {
       ctx.fillStyle = pal.plazaGold;
       ctx.fillRect(px + half - 1, py + half - 1, 3, 3);
       ctx.fillStyle = pal.plazaTrim;
       ctx.fillRect(px + half, py + half, 1, 1);
-    } else if (x !== 0) {
+    } else if (!this.isCaveBiome && x !== 0) {
       ctx.fillStyle = pal.grassShadow;
       ctx.fillRect(px + half - 2, py + half, 4, 2);
       ctx.fillStyle = pal.grassMid;

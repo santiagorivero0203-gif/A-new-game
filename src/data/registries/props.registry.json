@@ -58,6 +58,14 @@
     "cartography_table":     { "width": 56, "height": 36, "solid": true,  "tier": 2, "verb": "CARTOGRAFIAR","category": "lore" },
     "monument_rubbing_desk": { "width": 44, "height": 32, "solid": true,  "tier": 2, "verb": "CALCAR",      "category": "lore" },
     "astrolabe_stand":       { "width": 36, "height": 44, "solid": true,  "tier": 2, "verb": "ALINEAR",     "category": "lore" },
-    "mineral_vein":          { "width": 36, "height": 34, "solid": true,  "tier": 2, "verb": "MINAR",       "category": "loot" }
+    "mineral_vein":          { "width": 36, "height": 34, "solid": true,  "tier": 2, "verb": "MINAR",       "category": "loot" },
+    "wall_sconce":           { "width": 20, "height": 28, "solid": false, "tier": 1, "verb": "ENCENDER",    "category": "light" },
+    "wall_window":           { "width": 64, "height": 36, "solid": false, "tier": 1, "verb": "EXAMINAR",    "category": "architecture" },
+    "floor_skylight":        { "width": 64, "height": 48, "solid": false, "tier": 1, "verb": "EXAMINAR",    "category": "light" },
+    "stairs_portal":         { "width": 48, "height": 44, "solid": false, "tier": 1, "verb": "SUBIR",       "category": "portal" },
+    "reading_lectern":       { "width": 36, "height": 36, "solid": true,  "tier": 2, "verb": "LEER",        "category": "lore" },
+    "tall_bookshelf":        { "width": 48, "height": 54, "solid": true,  "tier": 2, "verb": "LEER",        "category": "lore" },
+    "interior_balustrade":   { "width": 32, "height": 20, "solid": true,  "tier": 1, "verb": "EXAMINAR",    "category": "architecture" },
+    "interior_arch":         { "width": 64, "height": 40, "solid": false, "tier": 1, "verb": "EXAMINAR",    "category": "architecture" }
   }
 }

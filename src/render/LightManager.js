@@ -51,6 +51,11 @@ export class LightManager {
 
     /** @type {Array<Object>} Lista de luces activas en el nivel */
     this.lights = [];
+    /** @type {Array<Object>} Cuartos definidos para aislamiento lumínico y foco */
+    this.rooms = [];
+    /** @type {string|null} ID del cuarto ocupado actualmente por Santi */
+    this.activeRoomId = null;
+    this._tileSize = 32;
     this._glowMult = 1.0;
     this._isCanvasCleared = false;
     this._renderCooldown = 0;
@@ -232,7 +237,26 @@ export class LightManager {
   }
 
   /**
+   * Obtiene los límites `[col, row, wCols, hRows]` de un cuarto soportando
+   * `boundsTiles`, `bounds` o rectángulos en píxeles (`x1,y1,x2,y2`).
+   * @param {Object} rm
+   * @returns {Array<number>|null}
+   * @private
+   */
+  _getRoomBoundsTiles(rm) {
+    if (!rm) return null;
+    if (Array.isArray(rm.boundsTiles) && rm.boundsTiles.length === 4) return rm.boundsTiles;
+    if (Array.isArray(rm.bounds) && rm.bounds.length === 4) return rm.bounds;
+    if (typeof rm.x1 === 'number' && typeof rm.y1 === 'number' && typeof rm.x2 === 'number' && typeof rm.y2 === 'number') {
+      const ts = this._tileSize || 32;
+      return [rm.x1 / ts, rm.y1 / ts, (rm.x2 - rm.x1) / ts, (rm.y2 - rm.y1) / ts];
+    }
+    return null;
+  }
+
+  /**
    * Registra los haces de ventana definidos en `level.windowShafts` como polígonos `freeform_poly`.
+   * Conserva `roomId` para respetar el aislamiento lumínico entre habitaciones.
    * @param {Array<Object>} windowShafts
    */
   setWindowShafts(windowShafts) {
@@ -243,6 +267,7 @@ export class LightManager {
       if (!ws || !Array.isArray(ws.points) || ws.points.length < 4) continue;
       this.addLight({
         id: ws.id,
+        roomId: ws.roomId || null,
         type: 'freeform_poly',
         points: ws.points,
         color: ws.color || '#CBD5E1',
@@ -253,7 +278,69 @@ export class LightManager {
   }
 
   /**
-   * Registra una fuente de luz dinámica o estática.
+   * Configura los cuartos del interior para aislar luces por habitación y atenuar
+   * suavemente los cuartos no ocupados (*Room Focus*).
+   * @param {Array<Object>} rooms
+   * @param {number} [tileSize=32]
+   */
+  setRooms(rooms, tileSize = 32) {
+    this.rooms = Array.isArray(rooms) ? rooms : [];
+    this._tileSize = tileSize || 32;
+    this.activeRoomId = this.rooms.length > 0 ? this.rooms[0].id : null;
+    this._dirty = true;
+  }
+
+  /**
+   * Actualiza en Zero-GC qué cuarto ocupa el jugador y retorna el objeto del cuarto
+   * únicamente cuando ocurre un cambio de habitación.
+   * @param {number} worldX
+   * @param {number} worldY
+   * @returns {Object|null}
+   */
+  setActiveRoomAt(worldX, worldY) {
+    if (this.rooms.length === 0) return null;
+    const col = worldX / (this._tileSize || 32);
+    const row = worldY / (this._tileSize || 32);
+    let found = null;
+    for (let i = 0; i < this.rooms.length; i++) {
+      const rm = this.rooms[i];
+      const b = this._getRoomBoundsTiles(rm);
+      if (!b) continue;
+      if (col >= b[0] && col < b[0] + b[2] && row >= b[1] && row < b[1] + b[3]) {
+        found = rm;
+        break;
+      }
+    }
+    if (found && found.id !== this.activeRoomId) {
+      this.activeRoomId = found.id;
+      this._dirty = true;
+      return found;
+    }
+    return null;
+  }
+
+  /**
+   * Resuelve el cuarto que contiene una coordenada en píxeles de mundo.
+   * @private
+   */
+  _findRoomIdForPos(wx, wy) {
+    if (this.rooms.length === 0) return null;
+    const col = wx / (this._tileSize || 32);
+    const row = wy / (this._tileSize || 32);
+    for (let i = 0; i < this.rooms.length; i++) {
+      const rm = this.rooms[i];
+      const b = this._getRoomBoundsTiles(rm);
+      if (!b) continue;
+      if (col >= b[0] && col < b[0] + b[2] && row >= b[1] && row < b[1] + b[3]) {
+        return rm.id;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Registra una fuente de luz dinámica o estática, ligándola automáticamente a su cuarto
+   * y conservando `fixtureId` para auditoría física.
    * @param {Object} light
    * @returns {Object|undefined}
    */
@@ -262,6 +349,8 @@ export class LightManager {
     const type = light.type || 'radial_spot';
     const entry = {
       id: light.id || null,
+      fixtureId: light.fixtureId || null,
+      roomId: light.roomId || null,
       type,
       x: light.x || 0,
       y: light.y || 0,
@@ -297,6 +386,9 @@ export class LightManager {
       entry.radius = Math.max(maxX - minX, maxY - minY) * 0.65;
       this._shaftBoundsCache.push({ minX, minY, maxX, maxY });
     }
+    if (!entry.roomId && this.rooms.length > 0) {
+      entry.roomId = this._findRoomIdForPos(entry.x, entry.y);
+    }
     this.lights.push(entry);
     this._dirty = true;
     return entry;
@@ -324,12 +416,43 @@ export class LightManager {
   }
 
   /**
-   * Limpia todas las luces registradas.
+   * Limpia todas las luces y cuartos registrados.
    */
   clearLights() {
     this.lights.length = 0;
     this._shaftBoundsCache.length = 0;
+    this.rooms = [];
+    this.activeRoomId = null;
     this._dirty = true;
+  }
+
+  /**
+   * Aplica recorte espacial al cuarto indicado para impedir que una luz atraviese tabiques.
+   * @private
+   */
+  _clipToRoom(ctx, roomId, camera, scaleX, scaleY) {
+    if (!this.isInterior || !roomId || this.rooms.length === 0) return false;
+    let rm = null;
+    for (let i = 0; i < this.rooms.length; i++) {
+      if (this.rooms[i].id === roomId) {
+        rm = this.rooms[i];
+        break;
+      }
+    }
+    if (!rm || rm.lightIsolation === false || rm.dimUnoccupied === false) return false;
+    const b = this._getRoomBoundsTiles(rm);
+    if (!b) return false;
+    const ts = this._tileSize || 32;
+    const tl = camera ? camera.worldToScreen({ x: b[0] * ts, y: b[1] * ts }) : { x: b[0] * ts, y: b[1] * ts };
+    const rx = Math.round(tl.x * scaleX);
+    const ry = Math.round(tl.y * scaleY);
+    const rw = Math.round(b[2] * ts * (camera ? (camera.zoom || 1) : 1) * scaleX);
+    const rh = Math.round(b[3] * ts * (camera ? (camera.zoom || 1) : 1) * scaleY);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(rx, ry, rw, rh);
+    ctx.clip();
+    return true;
   }
 
   /**
@@ -480,7 +603,9 @@ export class LightManager {
         if (l.onlyAtNight && !this._isNightNow) continue;
 
         if (l.type === 'freeform_poly') {
+          const clippedPoly = this._clipToRoom(ctx, l.roomId, camera, scaleX, scaleY);
           this._drawPolyLight(ctx, l, camera, scaleX, scaleY, '#FFFFFF', l.syncWorldClock ? this._shaftAlpha * 2.2 : l.intensity * 1.8);
+          if (clippedPoly) ctx.restore();
           drawnCount++;
           continue;
         }
@@ -495,17 +620,21 @@ export class LightManager {
         }
 
         ctx.globalAlpha = Math.max(0, Math.min(1, l.intensity));
+        const clipped = this._clipToRoom(ctx, l.roomId, camera, scaleX, scaleY);
         if (l.type === 'directional_bounce') {
           ctx.drawImage(this._cutoutMask, sx - screenR, sy - Math.round(screenR * 0.5), screenR * 2, screenR);
         } else {
           ctx.drawImage(this._cutoutMask, sx - screenR, sy - screenR, screenR * 2, screenR * 2);
         }
+        if (clipped) ctx.restore();
         drawnCount++;
       }
 
-      // 3. Halo cromático cuantizado (`lighter`) respetando el mismo presupuesto de 8
+      // 3. Halo cromático cuantizado (`lighter`) con tope anti-sobreexposición en interiores
       ctx.globalCompositeOperation = 'lighter';
-      const baseGlow = Math.min(0.42, (this.isInterior ? 0.22 : 0.17) * (this._glowMult || 1.0));
+      const baseGlow = this.isInterior
+        ? Math.min(0.24, 0.14 * (this._glowMult || 1.0))
+        : Math.min(0.36, 0.17 * (this._glowMult || 1.0));
       drawnCount = 0;
       for (let i = 0; i < this.lights.length && drawnCount < MAX_ACTIVE_LIGHTS_PER_VIEWPORT; i++) {
         const l = this.lights[i];
@@ -515,7 +644,9 @@ export class LightManager {
         if (l.type === 'freeform_poly') {
           const col = l.syncWorldClock ? this._shaftColor : l.color;
           const alp = l.syncWorldClock ? this._shaftAlpha : l.intensity;
+          const clippedPoly = this._clipToRoom(ctx, l.roomId, camera, scaleX, scaleY);
           this._drawPolyLight(ctx, l, camera, scaleX, scaleY, col, alp);
+          if (clippedPoly) ctx.restore();
           drawnCount++;
           continue;
         }
@@ -531,16 +662,38 @@ export class LightManager {
 
         const colorMask = this._getColorMask(l.color);
         if (colorMask) {
+          const clipped = this._clipToRoom(ctx, l.roomId, camera, scaleX, scaleY);
           ctx.globalAlpha = baseGlow;
           if (l.type === 'directional_bounce') {
             ctx.drawImage(colorMask, sx - screenR, sy - Math.round(screenR * 0.5), screenR * 2, screenR);
           } else {
             ctx.drawImage(colorMask, sx - screenR, sy - screenR, screenR * 2, screenR * 2);
           }
+          if (clipped) ctx.restore();
         }
         drawnCount++;
       }
       ctx.globalAlpha = 1;
+    }
+
+    // 4. Foco de cuarto (*Room Focus*): atenuación sutil sobre habitaciones cerradas no ocupadas
+    //    (respeta `dimUnoccupied: false` en vestíbulos abiertos, galerías en U y terrazas de santuario)
+    if (this.isInterior && this.rooms.length > 1 && this.activeRoomId) {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = 'rgba(9, 13, 21, 0.22)';
+      const ts = this._tileSize || 32;
+      for (let i = 0; i < this.rooms.length; i++) {
+        const rm = this.rooms[i];
+        if (rm.id === this.activeRoomId || rm.dimUnoccupied === false) continue;
+        const b = this._getRoomBoundsTiles(rm);
+        if (!b) continue;
+        const tl = camera ? camera.worldToScreen({ x: b[0] * ts, y: b[1] * ts }) : { x: b[0] * ts, y: b[1] * ts };
+        const rx = Math.round(tl.x * scaleX);
+        const ry = Math.round(tl.y * scaleY);
+        const rw = Math.round(b[2] * ts * zoom * scaleX);
+        const rh = Math.round(b[3] * ts * zoom * scaleY);
+        ctx.fillRect(rx, ry, rw, rh);
+      }
     }
 
     ctx.globalCompositeOperation = 'source-over';

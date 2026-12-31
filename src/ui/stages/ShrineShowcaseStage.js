@@ -1,10 +1,11 @@
 /**
  * @module ShrineShowcaseStage
- * @description Escena Tier 3 (`384×216`) del Santuario de Resonancia (`#0D131C` + acento elemental).
- * Trazo rúnico `directional_trace` (deslizar o teclas direccionales) que enciende los 4 braseros.
+ * @description Escena Tier 3 (`384×216`) del Santuario de Resonancia (`#0D131C` + acento elemental)
+ * con cambios reales de plano (`WIDE_ESTABLISHING` → `CLOSEUP_CRAFT` en el trazo rúnico → `WIDE_ESTABLISHING`).
  */
 import { drawPixelText } from '../../render/PixelStageCanvas.js';
 import { HoldConfirmButton } from '../components/HoldConfirmButton.js';
+import { CinematicCameraRig, SHOT_TYPES } from './CinematicCameraRig.js';
 
 export class ShrineShowcaseStage {
   constructor(controller, overlay, deps = {}) {
@@ -14,6 +15,7 @@ export class ShrineShowcaseStage {
     this.audio = deps.audioManager;
     this.qte = deps.qteEngine;
     this.skills = deps.skillTreeManager;
+    this.rig = new CinematicCameraRig(SHOT_TYPES.WIDE_ESTABLISHING);
     this.clock = 0;
     this.traceProgress = 0;
     this.tracing = false;
@@ -67,6 +69,7 @@ export class ShrineShowcaseStage {
     if (this.harmonized) return;
     this.harmonized = true;
     this.traceProgress = 1;
+    this.rig.setShot(SHOT_TYPES.WIDE_ESTABLISHING, true);
     if (this.deps.player) {
       this.deps.player.health = this.deps.player.max_health;
       this.deps.player.energy = this.deps.player.max_energy || 100;
@@ -75,7 +78,12 @@ export class ShrineShowcaseStage {
     this._renderDOM();
   }
 
-  onPointerDown(x, y) { this.tracing = true; this.lastX = x; this.lastY = y; }
+  onPointerDown(x, y) {
+    this.tracing = true;
+    this.lastX = x;
+    this.lastY = y;
+    if (!this.harmonized) this.rig.setShot(SHOT_TYPES.CLOSEUP_CRAFT);
+  }
   onPointerMove(x, y) {
     if (!this.tracing || this.harmonized) return;
     const d = Math.hypot(x - this.lastX, y - this.lastY);
@@ -85,42 +93,64 @@ export class ShrineShowcaseStage {
     this.traceProgress = Math.min(1, this.traceProgress + d * gain);
     if (this.traceProgress >= 1) this._completeHarmonize();
   }
-  onPointerUp() { this.tracing = false; }
+  onPointerUp() {
+    this.tracing = false;
+    if (!this.harmonized) this.rig.setShot(SHOT_TYPES.WIDE_ESTABLISHING);
+  }
   onKeyDown(code) {
     if (this.harmonized) return;
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space'].includes(code)) {
       this.traceProgress = Math.min(1, this.traceProgress + 0.25);
+      this.rig.setShot(SHOT_TYPES.CLOSEUP_CRAFT);
       this.audio?.playLockClick?.();
       if (this.traceProgress >= 1) this._completeHarmonize();
       else this._renderDOM();
     }
   }
 
-  update(dt) { this.clock += dt; }
+  update(dt) {
+    this.clock += dt;
+    this.rig.update(dt);
+  }
 
   render(ctx, w, h) {
     ctx.fillStyle = '#0D131C';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#192330';
     ctx.fillRect(0, 150, w, h - 150);
-    // 4 braseros ceremoniales encendiéndose progresivamente
-    const lit = this.harmonized ? 4 : Math.floor(this.traceProgress * 4);
-    const xs = [166, 206, 306, 346];
-    for (let i = 0; i < 4; i++) {
-      ctx.fillStyle = '#2F4054';
-      ctx.fillRect(xs[i], 112, 16, 38);
-      if (i < lit) {
-        ctx.fillStyle = '#D4A349';
-        ctx.fillRect(xs[i] + 3, 98, 10, 14);
+
+    if (this.rig.shot === SHOT_TYPES.CLOSEUP_CRAFT) {
+      // Primer plano de la runa + brazo/guantelete de Santi
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(192, 98, 48, -Math.PI * 0.5, -Math.PI * 0.5 + this.traceProgress * Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#D4A349';
+      ctx.fillRect(184, 90, 16, 16);
+      drawPixelText(ctx, `TRAZO ${Math.round(this.traceProgress * 100)}%`, 192, 166, '#E6ECF2', 1, '#0D131C', 'center');
+    } else {
+      // Plano general ceremonial con 4 braseros y columnas en perspectiva
+      const lit = this.harmonized ? 4 : Math.floor(this.traceProgress * 4);
+      const xs = [136, 186, 294, 344];
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(xs[i] - 4, 36, 24, 114);
+        ctx.fillStyle = '#2F4054';
+        ctx.fillRect(xs[i], 112, 16, 38);
+        if (i < lit) {
+          ctx.fillStyle = '#D4A349';
+          ctx.fillRect(xs[i] + 3, 96 - (Math.floor(this.clock * 4 + i) & 1) * 2, 10, 16);
+        }
       }
+      ctx.strokeStyle = this.harmonized ? '#D4A349' : '#38BDF8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(248, 98, 34, 0, Math.PI * 2);
+      ctx.stroke();
+      drawPixelText(ctx, this.harmonized ? 'RESONANCIA ACTIVA' : 'TRAZA LA RUNA', 248, 168, '#E6ECF2', 1, '#0D131C', 'center');
     }
-    // Runa central
-    ctx.strokeStyle = this.harmonized ? '#D4A349' : '#38BDF8';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(264, 98, 34, 0, Math.PI * 2);
-    ctx.stroke();
-    drawPixelText(ctx, this.harmonized ? 'RESONANCIA ACTIVA' : 'TRAZA LA RUNA', 264, 168, '#E6ECF2', 1, '#0D131C', 'center');
+    this.rig.renderLetterbox(ctx, w, h);
   }
 
   destroy() {

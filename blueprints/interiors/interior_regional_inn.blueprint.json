@@ -1,5 +1,5 @@
 {
-  "blueprintVersion": 1,
+  "blueprintVersion": 2,
   "id": "interior_regional_inn",
   "name": "Posada del Alba",
   "worldTitle": "Interior · Posada del Alba",
@@ -7,33 +7,71 @@
   "biome": "interior_inn",
   "atmosphereProfileId": "interior_inn",
   "acousticsPreset": "inn_warm",
+  "floorIndex": 0,
+  "parentInteriorId": null,
+  "requiresTorch": false,
   "baseFloorTile": "wood_oak",
   "wallTile": "wall_wood",
   "pathTile": "carpet_warm",
-  "ambientColor": "rgba(20, 24, 34, 0.34)",
-  "sizeTiles": { "cols": 22, "rows": 14 },
+  "ambientColor": "rgba(18, 22, 32, 0.30)",
+  "initialObjective": "Descansa en la posada, escucha rumores o sube a las habitaciones",
+  "sizeTiles": { "cols": 24, "rows": 16 },
   "northWallRows": 2,
-  "entrance": { "side": "south", "col": 11, "returnToExterior": true, "label": "Salida" },
-  "windowShafts": [
-    { "northWallCol": 6, "widthTiles": 2, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16 },
-    { "northWallCol": 14, "widthTiles": 2, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16 }
+  "entrance": { "side": "south", "col": 12, "returnToExterior": true, "label": "Salida", "pathToRow": 9 },
+  "spawnPoints": [
+    { "id": "default", "label": "Entrada", "anchorTile": [11.5, 13] },
+    { "id": "from_f2", "label": "Escalera de Habitaciones", "anchorTile": [19, 10] }
   ],
   "karmaPropRules": [
     { "propId": "inn_patron_merchant", "minKarma": 5, "action": "show" },
-    { "propId": "inn_hearth_lamp", "maxKarma": -5, "action": "dim_light", "intensityMult": 0.55 }
+    { "propId": "inn_l_hearth", "maxKarma": -5, "action": "dim_light", "intensityMult": 0.55 }
   ],
   "zones": [
-    { "id": "hearth_zone", "bounds": [2, 2, 6, 3], "floorTile": "stone_slate", "props": ["inn_hearth_pot", "rumor_board"] },
-    { "id": "bar_zone", "bounds": [9, 3, 6, 3], "floorTile": "wood_cedar", "props": ["inn_counter"] },
-    { "id": "alcove_east", "bounds": [16, 3, 4, 4], "floorTile": "carpet_warm", "props": ["cozy_bed"] },
-    { "id": "dining_hall", "bounds": [3, 7, 6, 3], "floorTile": "wood_oak", "props": ["wooden_table"] }
+    { "id": "kitchen_zone", "bounds": [1, 2, 7, 7], "floorTile": "stone_slate" },
+    { "id": "bar_zone", "bounds": [9, 2, 8, 7], "floorTile": "wood_cedar" },
+    { "id": "dining_hall", "bounds": [1, 9, 16, 6], "floorTile": "wood_oak" },
+    { "id": "stairs_landing", "bounds": [18, 2, 5, 13], "floorTile": "wood_cedar" }
+  ],
+  "interiorWalls": [
+    { "col": 8, "row": 2, "cols": 1, "rows": 7, "archGap": { "offset": 4, "length": 2 }, "gapTile": "wood_cedar" }
+  ],
+  "elevationZones": [
+    { "id": "inn_east_landing", "boundsTiles": [18, 2, 5, 6], "level": 2 }
+  ],
+  "stairs": [
+    { "col": 19, "row": 8, "cols": 3, "rows": 2 }
+  ],
+  "rooms": [
+    { "id": "cocina_posada", "name": "Cocina del Caldero", "subtitle": "Ala Noroeste", "boundsTiles": [1, 2, 7, 7], "elevation": 1 },
+    { "id": "salon_posada", "name": "Salón y Barra", "subtitle": "Planta Baja", "boundsTiles": [1, 9, 17, 6], "elevation": 1, "dimUnoccupied": false },
+    { "id": "rellano_este", "name": "Rellano de Huéspedes", "subtitle": "Subida Planta Alta", "boundsTiles": [18, 2, 5, 6], "elevation": 2, "dimUnoccupied": false }
+  ],
+  "windowShafts": [
+    { "id": "inn_win_bar", "northWallCol": 12, "widthTiles": 2, "lengthPx": 108, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16, "roomId": "salon_posada" }
+  ],
+  "props": [
+    { "id": "inn_hearth", "propType": "inn_hearth_pot", "anchorTile": [2.2, 2.5], "label": "Olla del Hogar", "roomId": "cocina_posada" },
+    { "id": "inn_kitchen_rack", "propType": "herb_drying_rack", "anchorTile": [5.6, 2.5], "label": "Ristra de Especias", "roomId": "cocina_posada" },
+    { "id": "inn_kitchen_table", "propType": "wooden_table", "anchorTile": [2.0, 5.6], "label": "Mesa de Preparación", "roomId": "cocina_posada" },
+    { "id": "inn_kitchen_shelf", "propType": "elixir_shelf", "anchorTile": [5.6, 5.8], "label": "Despensa de Caldos", "roomId": "cocina_posada" },
+    { "id": "inn_counter", "propType": "inn_counter", "anchorTile": [10.4, 5.2], "label": "Barra de la Posada", "roomId": "salon_posada" },
+    { "id": "inn_hall_rug", "propType": "woven_rug", "anchorTile": [10.0, 10.6], "roomId": "salon_posada" },
+    { "id": "inn_rumors", "propType": "rumor_board", "anchorTile": [2.0, 10.2], "label": "Tablón de Rumores", "roomId": "salon_posada" },
+    { "id": "inn_table_w", "propType": "wooden_table", "anchorTile": [6.4, 11.4], "label": "Mesa del Comedor", "roomId": "salon_posada" },
+    { "id": "inn_table_e", "propType": "wooden_table", "anchorTile": [14.2, 11.4], "label": "Mesa de Viajeros", "roomId": "salon_posada" },
+    { "id": "inn_sconce_bar", "propType": "wall_sconce", "anchorTile": [15.4, 1.05], "label": "Aplique de la Barra", "roomId": "salon_posada" },
+    { "id": "inn_lantern_dining", "propType": "stone_lantern", "anchorTile": [4.2, 9.6], "startLit": true, "label": "Farol del Comedor", "roomId": "salon_posada" },
+    { "id": "inn_sconce_stairs", "propType": "wall_sconce", "anchorTile": [19.2, 1.05], "label": "Aplique del Rellano", "roomId": "rellano_este" },
+    { "id": "inn_stairs_f2", "propType": "stairs_portal", "anchorTile": [20.2, 3.6], "targetInterior": "interior_regional_inn_f2", "targetSpawnId": "default", "stairDirection": "up", "label": "Habitaciones (Planta Alta)", "roomId": "rellano_este" }
   ],
   "npcs": [
-    { "id": "inn_keeper", "role": "innkeeper", "variant": "villager", "name": "Posadero Román", "anchorTile": [11, 5], "dialogues": { "default": "Siéntate junto al hogar: un plato caliente y un buen sueño renuevan cualquier espada." } },
-    { "id": "inn_patron_merchant", "role": "villager", "variant": "valerio", "name": "Mercader Agradecida", "anchorTile": [6, 8], "dialogues": { "default": "Tu ayuda por los caminos no se olvida. El posadero ofrece refugio sin coste." } }
+    { "id": "inn_keeper", "role": "innkeeper", "variant": "villager", "name": "Posadero Román", "anchorTile": [11, 3.6], "roomId": "salon_posada", "dialogues": { "default": "Siéntate junto al hogar: un plato caliente y un buen sueño renuevan cualquier espada." } },
+    { "id": "inn_patron_merchant", "role": "villager", "variant": "valerio", "name": "Mercader Agradecida", "anchorTile": [5, 11.6], "roomId": "salon_posada", "dialogues": { "default": "Tu ayuda por los caminos no se olvida. El posadero ofrece refugio sin coste." } }
   ],
   "lights": [
-    { "preset": "inn_hearth", "anchorTile": [4, 4] },
-    { "preset": "lantern_warm_subtle", "anchorTile": [16, 4], "onlyAtNight": true }
+    { "id": "inn_l_hearth", "preset": "inn_hearth", "fixtureId": "inn_hearth", "radius": 200, "roomId": "cocina_posada" },
+    { "id": "inn_l_bar", "preset": "lantern_warm_subtle", "fixtureId": "inn_sconce_bar", "radius": 165, "roomId": "salon_posada" },
+    { "id": "inn_l_dining", "preset": "lantern_warm_subtle", "fixtureId": "inn_lantern_dining", "radius": 150, "roomId": "salon_posada" },
+    { "id": "inn_l_stairs", "preset": "lantern_warm_subtle", "fixtureId": "inn_sconce_stairs", "radius": 150, "roomId": "rellano_este" }
   ]
 }

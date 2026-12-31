@@ -7,6 +7,7 @@ import { EtherAbility } from '../combat/EtherAbility.js';
 import { PLAYER_STATS } from '../data/PlayerStats.js';
 import { KEYBINDINGS } from '../core/InputManager.js';
 import { CelSpriteAtlas } from '../render/CelSpriteAtlas.js';
+import { getSantiInteractionSprite } from '../render/InteriorSpriteAtlas.js';
 
 /**
  * @module Player
@@ -159,6 +160,8 @@ export class Player extends Entity {
     this.itemGetConfig = null;
     /** @type {string} Tinte cromático del encantamiento activo en la Espada del Alba */
     this.activeSwordTint = '#38bdf8';
+    /** @type {number} Elevación visual interpolada para subidas/bajadas 2.5D en escaleras */
+    this.visualElevation = 1.0;
     /** @type {string|null} Pose temporal de micro-interacción ('interact_reach'|'kneel_tend'|'pull_heavy'|'inspect_weapon'|'sketch_journal') */
     this.interactionPose = null;
     this.interactionPoseTimer = 0;
@@ -1167,6 +1170,12 @@ export class Player extends Entity {
     }
     if (this._emberCounterTimer > 0) this._emberCounterTimer = Math.max(0, this._emberCounterTimer - deltaTime);
     if (this._counterWindowBonus > 0) this._counterWindowBonus = Math.max(0, this._counterWindowBonus - deltaTime);
+    // Elevación visual 2.5D suave al subir/bajar escaleras y entrepisos
+    if (physics?.tilemap?.getElevationAtWorld) {
+      const targetElev = physics.tilemap.getElevationAtWorld(this.pos.x + this.width * 0.5, this.pos.y + this.height - 4);
+      const blend = 1 - Math.exp(-12 * Math.max(0.001, deltaTime));
+      this.visualElevation += (targetElev - this.visualElevation) * blend;
+    }
     // Bonos de RestSystem (Té Astral +1.5/s regen, Brasas Avivadas +10%)
     const restSys = isContext ? contextOrDt.restSystem : null;
     if (restSys) {
@@ -1998,25 +2007,21 @@ export class Player extends Entity {
       return;
     }
 
+    const elevLiftY = -Math.round((Math.max(1, this.visualElevation || 1) - 1) * 10);
+
     if (this.interactionPose) {
-      const pY = (this.interactionPose === 'kneel_tend' || this.interactionPose === 'pull_heavy') ? 3 : 0;
-      const pX = this.interactionPose === 'interact_reach'
-        ? (this.facing === 'right' ? 2 : this.facing === 'left' ? -2 : 0)
-        : (this.interactionPose === 'pull_heavy' ? Math.round(Math.sin(this.animClock * 18) * 1) : 0);
-      ctx.save();
-      ctx.translate(pX, pY);
-      this._drawCharacterBody(ctx);
-      // Glifo sutil sobre el brazo según la pose activa
-      if (this.interactionPose === 'sketch_journal') {
-        ctx.fillStyle = '#EAE2D3';
-        ctx.fillRect(Math.round(this.pos.x + 18), Math.round(this.pos.y + 12), 6, 7);
-        ctx.fillStyle = '#2B241D';
-        ctx.fillRect(Math.round(this.pos.x + 19), Math.round(this.pos.y + 14), 4, 1);
-      } else if (this.interactionPose === 'inspect_weapon') {
-        ctx.fillStyle = '#D4A349';
-        ctx.fillRect(Math.round(this.pos.x + 15), Math.round(this.pos.y - 4), 2, 6);
-        ctx.fillRect(Math.round(this.pos.x + 13), Math.round(this.pos.y - 2), 6, 2);
+      const fIdx = Math.floor(this.animClock * 6) & 3;
+      const poseSpr = getSantiInteractionSprite(this.interactionPose, fIdx, this.facing, this.activeSwordTint || '#38BDF8');
+      if (poseSpr) {
+        ctx.drawImage(poseSpr, Math.round(this.pos.x), Math.round(this.pos.y - 4 + elevLiftY));
+        return;
       }
+    }
+
+    if (elevLiftY !== 0) {
+      ctx.save();
+      ctx.translate(0, elevLiftY);
+      this._drawCharacterBody(ctx);
       ctx.restore();
       return;
     }

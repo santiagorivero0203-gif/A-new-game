@@ -232,3 +232,23 @@ Para evitar migraciones rotas o balances inflados de versiones antiguas, el moto
 - **Blueprints y pipeline:** Los nuevos interiores residen en `blueprints/interiors/*.blueprint.json` y se compilan con `npm run level:compile` -> `src/data/levels/interiors/*.json`.
 - **Gatekeeper:** `npm run validate` (`scripts/validate-game-data.mjs`) ejecuta 8 auditorías bloqueantes (esquema/catálogos, BFS, portales, presupuesto lumínico ≤8 y paleta, monotonicidad de curva Nv. 1–9 / 1–8, CSS responsivo, Zero-GC en hot-loops y accesibilidad QTE). `npm run check` ejecuta `validate` + `vite build`.
 - **Escalada unificada:** `WEAPON_UPGRADE_CURVE` (Nv. 1–9) y `SHIELD_UPGRADE_CURVE` (Nv. 1–8) + 4 `ELEMENTAL_TEMPERS` intercambiables (`temper_ember`, `temper_sap`, `temper_wind`, `temper_obsidian`).
+
+
+## Actualización v3.1 — Cuartos, Plantas, Elevación 2.5D y Luces Ancladas
+
+- **Nuevos campos en `LevelSchema` v3:** `rooms` (`{ id, name, subtitle?, boundsTiles?, x1, y1, x2, y2, elevation? }`), `floorIndex` (`-1`, `0`, `1`), `parentInteriorId`, `requiresTorch`, `wallWindows` (`{ id, col, row, widthTiles, style }`).
+- **8 nuevos `propType` en `props.registry.json` (total: 66):** `wall_sconce`, `wall_window`, `floor_skylight`, `stairs_portal`, `reading_lectern`, `tall_bookshelf`, `interior_balustrade`, `interior_arch`.
+- **Compilador `scripts/compile-level.mjs` v2:** soporta `interiorWalls` (con `archGap` / `archGaps`), `elevationZones`, `stairs` (`tile = 6`), `bridges` (`tile = 4`), `voidRects`, `floorPatches`, múltiples `spawnPoints`, auto-generación de `wallWindows` alineados con `windowShafts`, y anclaje físico obligatorio de luces por `fixtureId`.
+- **Validador `scripts/validate-game-data.mjs` (21 niveles):**
+  - **A2 BFS 2.5D:** reconstruye `elevationGrid` y exige `tile = 6` o `tile = 4` para cruzar desniveles; valida alcance de todos los `rooms`, `spawnPoints`, NPCs, `door_portal`, `stairs_portal`, cofres y estaciones; detecta props sólidos encimados en interiores.
+  - **A3 Portales:** soporta `stairs_portal` bidireccionales y salidas hacia `parentInteriorId`.
+  - **A4 Luz Física:** en interiores bloquea luces `radial_spot` encimadas (`< 36 px` en el mismo turno) y luces flotantes sin emisor físico (`fixtureId` o `<= 64 px`).
+- **Catálogo de 12 interiores y 4 cuevas 2.5D (`src/data/worlds.js`):**
+  - *Gran Biblioteca del Alba* (`interior_grand_library`, `26×18` con dos escalinatas gemelas a galería en U `elev 2`) + planta alta `interior_grand_library_f2` (entradas en `cave_exit_intro` y `astral_citadel`).
+  - *Taller del Herrero* (`24×16`, plataforma elevada `elev 2`) + sótano `interior_forge_workshop_b1` (`requiresTorch: true`).
+  - *Cabaña de Tarak* (`24×16`, 3 cuartos divididos) + desván `interior_tarak_cabin_f2`.
+  - *Botica de la Bruma* (`22×14`, tienda + lab + entresuelo secadero `elev 2`).
+  - *Posada del Alba* (`24×16`, cocina + salón + rellano) + planta alta `interior_regional_inn_f2` (3 cuartos + karma).
+  - *Estudio del Cartógrafo* (`20×14`, estrado elevado `elev 2` con tragaluz) + torre `interior_cartographer_study_f2`.
+  - *Santuario de la Reliquia* (`22×18`, 3 terrazas ascendentes `elev 1 → 2 → 3`, props desacoplados).
+  - 4 cuevas `44×40` con `terrainGrid` explícito 2.5D, `requiresTorch: true` y luces ancladas: `cave_ember_grotto`, `cave_mycelium_hollow`, `cave_basalt_vault`, `cave_astral_sanctum`.

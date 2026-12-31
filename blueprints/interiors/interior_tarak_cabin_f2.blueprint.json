@@ -1,0 +1,41 @@
+{
+  "blueprintVersion": 2,
+  "id": "interior_tarak_cabin_f2",
+  "name": "Desván de Tarak",
+  "worldTitle": "Interior · Desván de la Cabaña",
+  "spaceType": "interior",
+  "biome": "interior_wood",
+  "atmosphereProfileId": "interior_wood_cabin",
+  "acousticsPreset": "wood_cabin",
+  "floorIndex": 1,
+  "parentInteriorId": "interior_tarak_cabin",
+  "requiresTorch": false,
+  "baseFloorTile": "wood_oak",
+  "wallTile": "wall_wood",
+  "pathTile": "wood_cedar",
+  "ambientColor": "rgba(15, 19, 28, 0.36)",
+  "initialObjective": "Revisa los recuerdos bajo el tragaluz o baja a la sala",
+  "sizeTiles": { "cols": 16, "rows": 12 },
+  "northWallRows": 2,
+  "entrance": null,
+  "spawnPoints": [
+    { "id": "default", "label": "Escalera de la Sala", "anchorTile": [7.5, 8.5] }
+  ],
+  "rooms": [
+    { "id": "desvan_tarak", "name": "Desván de Recuerdos", "subtitle": "Planta Alta", "boundsTiles": [1, 2, 14, 9], "elevation": 1 }
+  ],
+  "props": [
+    { "id": "tarakf2_stairs_down", "propType": "stairs_portal", "anchorTile": [7.2, 9.2], "targetInterior": "interior_tarak_cabin", "targetSpawnId": "from_f2", "stairDirection": "down", "label": "Bajar a la Cabaña", "roomId": "desvan_tarak" },
+    { "id": "tarakf2_rug", "propType": "woven_rug", "anchorTile": [6.5, 4.9], "roomId": "desvan_tarak" },
+    { "id": "tarakf2_skylight", "propType": "floor_skylight", "anchorTile": [7.0, 5.2], "label": "Tragaluz del Tejado", "roomId": "desvan_tarak" },
+    { "id": "tarakf2_bookshelf", "propType": "bookshelf", "anchorTile": [2.2, 2.5], "label": "Diarios Antiguos", "loreText": "Memorias del joven Tarak antes de retirarse a la Aldea del Alba.", "roomId": "desvan_tarak" },
+    { "id": "tarakf2_table", "propType": "wooden_table", "anchorTile": [2.2, 6.2], "label": "Mesa de Recuerdos", "roomId": "desvan_tarak" },
+    { "id": "tarakf2_lectern", "propType": "reading_lectern", "anchorTile": [11.6, 5.6], "label": "Carta Antiguamente Sellada", "loreText": "Un mapa doblado muestra los atajos ocultos bajo la Caldera de Ceniza.", "roomId": "desvan_tarak" },
+    { "id": "tarakf2_mural", "propType": "ancient_mural", "anchorTile": [11.2, 1.85], "label": "Relieve de la Reliquia", "sketchKind": "relic_arch", "loreText": "Un boceto a carboncillo de las tres terrazas del Santuario.", "runeColor": "#D4A349", "roomId": "desvan_tarak" },
+    { "id": "tarakf2_chest", "propType": "treasure_chest", "anchorTile": [12.0, 7.8], "label": "Baúl Familiar", "essenceReward": 26, "roomId": "desvan_tarak" }
+  ],
+  "npcs": [],
+  "lights": [
+    { "id": "tarakf2_l_sky", "preset": "skylight_cool", "fixtureId": "tarakf2_skylight", "radius": 185, "roomId": "desvan_tarak" }
+  ]
+}

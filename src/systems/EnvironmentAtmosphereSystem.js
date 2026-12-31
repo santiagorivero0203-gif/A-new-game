@@ -57,14 +57,16 @@ export class EnvironmentAtmosphereSystem {
       for (let i = 0; i < levelData.props.length; i++) {
         const p = levelData.props[i];
         if (!p) continue;
-        if (this.behavior === 'EMBER_RISE' && (p.propType === 'hearth_fireplace' || p.propType === 'forge_anvil_station' || p.propType === 'cave_brazier')) {
-          this.emitters.push({ x: p.x + 24, y: p.y + 18 });
+        if (this.behavior === 'EMBER_RISE' && (p.propType === 'hearth_fireplace' || p.propType === 'forge_anvil_station' || p.propType === 'cave_brazier' || p.propType === 'inn_hearth_pot' || p.propType === 'wall_sconce')) {
+          this.emitters.push({ x: p.x + 20, y: p.y + 14 });
         } else if (this.behavior === 'VAPOR_BUBBLE' && (p.propType === 'alchemy_alembic' || p.propType === 'mortar_station' || p.propType === 'herb_drying_rack')) {
           this.emitters.push({ x: p.x + 20, y: p.y + 14 });
         } else if (this.behavior === 'DRIP_BALLISTIC' && p.propType === 'cave_stalactite') {
           this.emitters.push({ x: p.x + 16, y: p.y + 42 });
-        } else if (this.behavior === 'STATIC_SPARK' && (p.propType === 'relic_pedestal' || p.propType === 'sanctuary_altar' || p.propType === 'solar_seal' || p.propType === 'elemental_brazier')) {
+        } else if (this.behavior === 'STATIC_SPARK' && (p.propType === 'relic_pedestal' || p.propType === 'sanctuary_altar' || p.propType === 'solar_seal' || p.propType === 'elemental_brazier' || p.propType === 'astrolabe_stand')) {
           this.emitters.push({ x: p.x + 20, y: p.y + 18 });
+        } else if (this.behavior === 'DUST_SHAFT' && p.propType === 'floor_skylight') {
+          this.emitters.push({ x: p.x + 32, y: p.y + 24 });
         }
       }
     }
@@ -130,6 +132,10 @@ export class EnvironmentAtmosphereSystem {
             const b = shafts[(Math.random() * shafts.length) | 0];
             sx = b.minX + Math.random() * Math.max(12, b.maxX - b.minX);
             sy = b.minY + Math.random() * Math.max(12, b.maxY - b.minY);
+          } else if (this.emitters.length > 0) {
+            const em = this.emitters[(Math.random() * this.emitters.length) | 0];
+            sx = em.x + (Math.random() - 0.5) * 44;
+            sy = em.y + (Math.random() - 0.5) * 32;
           }
           p.spawn(sx, sy, 0, (Math.random() - 0.5) * 7, -3 + Math.random() * 6, 0, 4.0 + Math.random() * 3.0, 0, Math.random() < 0.5 ? 0 : 1, 0, 2, POOL_STATE.RESTING);
         } else {
@@ -191,6 +197,15 @@ export class EnvironmentAtmosphereSystem {
           if (wx >= b.minX && wx <= b.maxX && wy >= b.minY && wy <= b.maxY) {
             inside = true;
             break;
+          }
+        }
+        if (!inside && this.emitters.length > 0) {
+          for (let e = 0; e < this.emitters.length; e++) {
+            const em = this.emitters[e];
+            if (Math.abs(wx - em.x) <= 32 && Math.abs(wy - em.y) <= 24) {
+              inside = true;
+              break;
+            }
           }
         }
         if (!inside) continue;

@@ -1,0 +1,69 @@
+{
+  "blueprintVersion": 2,
+  "id": "interior_regional_inn_f2",
+  "name": "Habitaciones de la Posada",
+  "worldTitle": "Interior · Posada Planta Alta",
+  "spaceType": "interior",
+  "biome": "interior_inn",
+  "atmosphereProfileId": "interior_inn",
+  "acousticsPreset": "inn_warm",
+  "floorIndex": 1,
+  "parentInteriorId": "interior_regional_inn",
+  "requiresTorch": false,
+  "baseFloorTile": "wood_oak",
+  "wallTile": "wall_wood",
+  "pathTile": "carpet_warm",
+  "ambientColor": "rgba(16, 20, 30, 0.34)",
+  "initialObjective": "Descansa en tu alcoba o visita la habitación de viajeros",
+  "sizeTiles": { "cols": 22, "rows": 14 },
+  "northWallRows": 2,
+  "entrance": null,
+  "spawnPoints": [
+    { "id": "default", "label": "Escalera del Salón", "anchorTile": [18.5, 9.5] }
+  ],
+  "karmaPropRules": [
+    { "propId": "innf2_guest_chest", "minKarma": 5, "action": "show" }
+  ],
+  "zones": [
+    { "id": "corridor_south", "bounds": [1, 8, 20, 5], "floorTile": "carpet_warm" },
+    { "id": "room_santi", "bounds": [1, 2, 6, 5], "floorTile": "wood_cedar" },
+    { "id": "room_travelers", "bounds": [8, 2, 6, 5], "floorTile": "wood_cedar" },
+    { "id": "room_balcony", "bounds": [15, 2, 6, 5], "floorTile": "stone_slate" }
+  ],
+  "interiorWalls": [
+    { "col": 7, "row": 2, "cols": 1, "rows": 6, "gapTile": "wood_oak" },
+    { "col": 14, "row": 2, "cols": 1, "rows": 6, "gapTile": "wood_oak" },
+    { "col": 1, "row": 7, "cols": 20, "rows": 1, "archGaps": [ { "offset": 3, "length": 2 }, { "offset": 10, "length": 2 }, { "offset": 17, "length": 2 } ], "gapTile": "carpet_warm" }
+  ],
+  "rooms": [
+    { "id": "pasillo_posada", "name": "Corredor de Alcobas", "subtitle": "Planta Alta", "boundsTiles": [1, 8, 20, 5], "elevation": 1, "dimUnoccupied": false },
+    { "id": "cuarto_santi", "name": "Alcoba de Santi", "subtitle": "Cuarto Oeste", "boundsTiles": [1, 2, 6, 5], "elevation": 1 },
+    { "id": "cuarto_viajeros", "name": "Cuarto de Viajeros", "subtitle": "Cuarto Central", "boundsTiles": [8, 2, 6, 5], "elevation": 1 },
+    { "id": "balcon_interior", "name": "Mirador Interior", "subtitle": "Ala Este", "boundsTiles": [15, 2, 6, 5], "elevation": 1 }
+  ],
+  "windowShafts": [
+    { "id": "innf2_win_santi", "northWallCol": 3, "widthTiles": 2, "lengthPx": 108, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16, "roomId": "cuarto_santi" }
+  ],
+  "props": [
+    { "id": "innf2_stairs_down", "propType": "stairs_portal", "anchorTile": [18.2, 10.6], "targetInterior": "interior_regional_inn", "targetSpawnId": "from_f2", "stairDirection": "down", "label": "Bajar al Salón", "roomId": "pasillo_posada" },
+    { "id": "innf2_santi_rug", "propType": "woven_rug", "anchorTile": [2.2, 4.4], "roomId": "cuarto_santi" },
+    { "id": "innf2_santi_bed", "propType": "cozy_bed", "anchorTile": [1.5, 3.3], "label": "Cama de Santi", "roomId": "cuarto_santi" },
+    { "id": "innf2_santi_desk", "propType": "wooden_table", "anchorTile": [4.6, 3.8], "label": "Escritorio de Viaje", "roomId": "cuarto_santi" },
+    { "id": "innf2_trav_rug", "propType": "woven_rug", "anchorTile": [9.4, 4.2], "roomId": "cuarto_viajeros" },
+    { "id": "innf2_traveler_bed", "propType": "cozy_bed", "anchorTile": [8.6, 3.3], "label": "Litera de Viajeros", "roomId": "cuarto_viajeros" },
+    { "id": "innf2_guest_chest", "propType": "treasure_chest", "anchorTile": [11.6, 3.8], "label": "Ofrenda de Huéspedes", "essenceReward": 20, "roomId": "cuarto_viajeros" },
+    { "id": "innf2_sconce_trav", "propType": "wall_sconce", "anchorTile": [12.4, 1.05], "label": "Aplique del Cuarto", "roomId": "cuarto_viajeros" },
+    { "id": "innf2_bal_table", "propType": "wooden_table", "anchorTile": [16.0, 4.8], "label": "Mesa del Mirador", "roomId": "balcon_interior" },
+    { "id": "innf2_bal_lectern", "propType": "reading_lectern", "anchorTile": [17.4, 2.6], "label": "Libro de Huéspedes", "loreText": "Firmas de viajeros que pasaron por la Aldea del Alba antes del silencio.", "roomId": "balcon_interior" },
+    { "id": "innf2_sconce_bal", "propType": "wall_sconce", "anchorTile": [19.4, 1.05], "label": "Farol del Mirador", "roomId": "balcon_interior" },
+    { "id": "innf2_hall_table", "propType": "wooden_table", "anchorTile": [3.2, 10.2], "label": "Consola del Corredor", "roomId": "pasillo_posada" },
+    { "id": "innf2_sconce_hall", "propType": "wall_sconce", "anchorTile": [8.1, 7.05], "label": "Aplique del Corredor", "roomId": "pasillo_posada" }
+  ],
+  "npcs": [],
+  "lights": [
+    { "id": "innf2_l_win", "preset": "skylight_cool", "fixtureId": "innf2_win_santi", "radius": 150, "roomId": "cuarto_santi" },
+    { "id": "innf2_l_trav", "preset": "lantern_warm_subtle", "fixtureId": "innf2_sconce_trav", "radius": 135, "roomId": "cuarto_viajeros" },
+    { "id": "innf2_l_bal", "preset": "lantern_warm_subtle", "fixtureId": "innf2_sconce_bal", "radius": 135, "roomId": "balcon_interior" },
+    { "id": "innf2_l_hall", "preset": "lantern_warm_subtle", "fixtureId": "innf2_sconce_hall", "radius": 165, "roomId": "pasillo_posada" }
+  ]
+}

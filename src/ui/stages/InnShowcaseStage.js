@@ -1,12 +1,14 @@
 /**
  * @module InnShowcaseStage
- * @description Escena Tier 3 (`384×216`) de la Posada Regional (`#192330 + #D4A349`).
- * Permite elegir hora de despertar (Alba / Ocaso / Noche), plato regional y ejecutar
- * `RestSystem.performDeepRest` con transición de cielo/luz de 1.8 s.
+ * @description Escena Tier 3 (`384×216`) de la Posada Regional (`#192330 + #D4A349`)
+ * con cambio real de plano (`MEDIUM_DUO` → `WIDE_ESTABLISHING` de ventana durante transición 1.8 s)
+ * y retrato animado del Posadero Román (`InteriorSpriteAtlas`).
  */
 import { REGIONAL_MEALS } from '../../systems/RestSystem.js';
+import { getArtisanPortraitSprite, getModernPropStrip } from '../../render/InteriorSpriteAtlas.js';
 import { HoldConfirmButton } from '../components/HoldConfirmButton.js';
 import { drawPixelText } from '../../render/PixelStageCanvas.js';
+import { CinematicCameraRig, SHOT_TYPES } from './CinematicCameraRig.js';
 
 const PHASES = [
   { id: 'day', label: 'ALBA', sky: '#2C4A6E', sun: '#E6D3A3' },
@@ -23,6 +25,7 @@ export class InnShowcaseStage {
     this.progression = deps.progressionManager;
     this.skills = deps.skillTreeManager;
     this.audio = deps.audioManager;
+    this.rig = new CinematicCameraRig(SHOT_TYPES.MEDIUM_DUO);
     this.phaseIdx = 0;
     this.mealId = 'ash_broth';
     this.clock = 0;
@@ -62,6 +65,7 @@ export class InnShowcaseStage {
       onComplete: () => {
         this.ritualActive = true;
         this.ritualElapsed = 0;
+        this.rig.setShot(SHOT_TYPES.WIDE_ESTABLISHING, true);
         this.overlay.classList.add('is-ritual');
       }
     });
@@ -91,9 +95,7 @@ export class InnShowcaseStage {
     if (listEl) {
       listEl.innerHTML = Object.values(REGIONAL_MEALS).map((m) => `
         <button type="button" class="showcase-row showcase-temper-btn ${m.id === this.mealId ? 'is-next' : ''}" data-meal="${m.id}">
-          <strong>${m.id === this.mealId ? '●' : '○'}</strong>
-          <span>${m.name}</span>
-          <em>BONO</em>
+          <strong>${m.id === this.mealId ? '●' : '○'}</strong><span>${m.name}</span><em>BONO</em>
         </button>
       `).join('');
       listEl.querySelectorAll('[data-meal]').forEach((el) => {
@@ -111,10 +113,12 @@ export class InnShowcaseStage {
 
   update(dt) {
     this.clock += dt;
+    this.rig.update(dt);
     if (!this.ritualActive) return;
     this.ritualElapsed += dt;
     if (this.ritualElapsed >= 1.8) {
       this.ritualActive = false;
+      this.rig.setShot(SHOT_TYPES.MEDIUM_DUO);
       this.overlay.classList.remove('is-ritual');
       this.rest?.performDeepRest?.(this.deps, {
         targetPhase: PHASES[this.phaseIdx].id,
@@ -127,30 +131,43 @@ export class InnShowcaseStage {
 
   render(ctx, w, h) {
     const ph = PHASES[this.phaseIdx];
+    const bgX = this.rig.parallaxX(0.3);
+    const midX = this.rig.parallaxX(0.6);
+
     ctx.fillStyle = '#192330';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#233041';
     ctx.fillRect(0, 148, w, h - 148);
-    // Ventana con cielo vivo
+    ctx.fillStyle = '#3B4D63';
+    ctx.fillRect(0, 148, w, 2);
+
+    // Ventanal con cielo vivo
     ctx.fillStyle = '#0D131C';
-    ctx.fillRect(216, 36, 128, 76);
+    ctx.fillRect(216 + bgX, 34, 132, 78);
     ctx.fillStyle = ph.sky;
-    ctx.fillRect(220, 40, 120, 68);
+    ctx.fillRect(220 + bgX, 38, 124, 70);
     ctx.fillStyle = ph.sun;
-    const sunY = this.ritualActive ? Math.round(92 - Math.min(1, this.ritualElapsed / 1.8) * 34) : 56;
-    ctx.fillRect(272, sunY, 16, 16);
-    // Hogar tibio
-    ctx.fillStyle = '#2C2422';
-    ctx.fillRect(156, 98, 44, 50);
-    ctx.fillStyle = '#E09F6B';
-    ctx.fillRect(166, 118, 24, 24);
-    if (this.ritualActive) {
+    const sunY = this.ritualActive ? Math.round(92 - Math.min(1, this.ritualElapsed / 1.8) * 38) : 54;
+    ctx.fillRect(274 + bgX, sunY, 16, 16);
+    ctx.fillStyle = '#192330';
+    ctx.fillRect(281 + bgX, 38, 2, 70);
+
+    // Hogar con caldero 4-frame + Posadero Román
+    const hearth = getModernPropStrip('inn_hearth_pot', 'interior_inn');
+    if (hearth) {
+      ctx.drawImage(hearth.canvas, (Math.floor(this.clock * 4) & 3) * hearth.frameW, 0, hearth.frameW, hearth.frameH, 164 + midX, 82, 84, 66);
+    }
+    if (!this.ritualActive) {
+      const keeper = getArtisanPortraitSprite('innkeeper', Math.floor(this.clock * 3) & 3);
+      if (keeper) ctx.drawImage(keeper, 266 + midX, 72);
+    } else {
       ctx.globalAlpha = Math.sin((this.ritualElapsed / 1.8) * Math.PI) * 0.45;
       ctx.fillStyle = '#0D131C';
       ctx.fillRect(0, 0, w, h);
       ctx.globalAlpha = 1;
-      drawPixelText(ctx, `AMANECER: ${ph.label}`, 280, 130, '#D4A349', 1, '#0D131C', 'center');
+      drawPixelText(ctx, `AMANECER: ${ph.label}`, 192, 130, '#D4A349', 1, '#0D131C', 'center');
     }
+    this.rig.renderLetterbox(ctx, w, h);
   }
 
   destroy() {

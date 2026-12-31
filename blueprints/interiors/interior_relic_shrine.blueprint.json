@@ -1,30 +1,72 @@
 {
-  "blueprintVersion": 1,
+  "blueprintVersion": 2,
   "id": "interior_relic_shrine",
   "name": "Santuario de la Reliquia",
-  "worldTitle": "Interior · Santuario de Resonancia",
+  "worldTitle": "Interior · Cámara de Resonancia",
   "spaceType": "interior",
   "biome": "interior_shrine",
   "atmosphereProfileId": "interior_shrine",
   "acousticsPreset": "shrine_hall",
-  "baseFloorTile": "stone_slate",
+  "floorIndex": 0,
+  "parentInteriorId": null,
+  "requiresTorch": false,
+  "baseFloorTile": "shrine_tile",
   "wallTile": "wall_stone",
   "pathTile": "shrine_tile",
-  "ambientColor": "rgba(13, 19, 28, 0.56)",
-  "sizeTiles": { "cols": 20, "rows": 14 },
+  "ambientColor": "rgba(10, 14, 24, 0.38)",
+  "initialObjective": "Asciende las tres terrazas y alinea el sello bajo el tragaluz",
+  "sizeTiles": { "cols": 22, "rows": 18 },
   "northWallRows": 2,
-  "entrance": { "side": "south", "col": 10, "returnToExterior": true, "label": "Salida" },
-  "windowShafts": [],
+  "entrance": { "side": "south", "col": 11, "returnToExterior": true, "label": "Salida", "pathToRow": 12 },
   "zones": [
-    { "id": "brazier_corridor_w", "bounds": [3, 4, 3, 6], "floorTile": "shrine_tile", "props": ["elemental_brazier", "elemental_brazier"] },
-    { "id": "brazier_corridor_e", "bounds": [14, 4, 3, 6], "floorTile": "shrine_tile", "props": ["elemental_brazier", "elemental_brazier"] },
-    { "id": "sanctum_core", "bounds": [7, 2, 6, 4], "floorTile": "shrine_tile", "props": ["relic_pedestal", "sanctuary_altar", "solar_seal", "restoration_site"] }
+    { "id": "atrium_floor", "bounds": [1, 13, 20, 4], "floorTile": "stone_slate" },
+    { "id": "braziers_hall", "bounds": [1, 7, 20, 5], "floorTile": "shrine_tile" },
+    { "id": "presbytery_floor", "bounds": [4, 2, 14, 4], "floorTile": "shrine_tile" }
+  ],
+  "interiorWalls": [
+    { "col": 5, "row": 7, "cols": 1, "rows": 5, "archGap": { "offset": 2, "length": 2 }, "gapTile": "shrine_tile" },
+    { "col": 16, "row": 7, "cols": 1, "rows": 5, "archGap": { "offset": 2, "length": 2 }, "gapTile": "shrine_tile" }
+  ],
+  "elevationZones": [
+    { "id": "shrine_tier_2", "boundsTiles": [1, 7, 20, 5], "level": 2 },
+    { "id": "shrine_tier_3", "boundsTiles": [4, 2, 14, 4], "level": 3 }
+  ],
+  "stairs": [
+    { "col": 9, "row": 12, "cols": 4, "rows": 1 },
+    { "col": 7, "row": 6, "cols": 2, "rows": 1 },
+    { "col": 13, "row": 6, "cols": 2, "rows": 1 }
+  ],
+  "rooms": [
+    { "id": "atrio_santuario", "name": "Atrio de Entrada", "subtitle": "Terraza 1", "boundsTiles": [1, 13, 20, 4], "elevation": 1, "dimUnoccupied": false },
+    { "id": "sala_braseros", "name": "Nave de los Cuatro Braseros", "subtitle": "Terraza 2", "boundsTiles": [1, 7, 20, 5], "elevation": 2, "dimUnoccupied": false },
+    { "id": "presbiterio", "name": "Presbiterio de la Reliquia", "subtitle": "Terraza 3 · Sagrado", "boundsTiles": [4, 2, 14, 4], "elevation": 3, "dimUnoccupied": false }
+  ],
+  "props": [
+    { "id": "shrine_atrium_rug", "propType": "woven_rug", "anchorTile": [9.5, 13.5], "roomId": "atrio_santuario" },
+    { "id": "shrine_atrium_lantern_w", "propType": "stone_lantern", "anchorTile": [6.5, 13.2], "startLit": true, "label": "Farol del Atrio Oeste", "roomId": "atrio_santuario" },
+    { "id": "shrine_atrium_lantern_e", "propType": "stone_lantern", "anchorTile": [14.4, 13.2], "startLit": true, "label": "Farol del Atrio Este", "roomId": "atrio_santuario" },
+    { "id": "shrine_atrium_lectern", "propType": "reading_lectern", "anchorTile": [4.2, 14.2], "label": "Epitafio de Entrada", "loreText": "Tres escalones separan el mundo mortal del eco de la reliquia.", "roomId": "atrio_santuario" },
+    { "id": "shrine_brazier_nw", "propType": "elemental_brazier", "anchorTile": [6.5, 7.6], "startLit": true, "label": "Brasero del Fuego", "roomId": "sala_braseros" },
+    { "id": "shrine_brazier_ne", "propType": "elemental_brazier", "anchorTile": [14.4, 7.6], "startLit": true, "label": "Brasero de las Raíces", "roomId": "sala_braseros" },
+    { "id": "shrine_brazier_sw", "propType": "elemental_brazier", "anchorTile": [6.5, 10.2], "startLit": true, "label": "Brasero de la Embestida", "roomId": "sala_braseros" },
+    { "id": "shrine_brazier_se", "propType": "elemental_brazier", "anchorTile": [14.4, 10.2], "startLit": true, "label": "Brasero del Éter", "roomId": "sala_braseros" },
+    { "id": "shrine_nave_rug", "propType": "woven_rug", "anchorTile": [9.5, 8.6], "roomId": "sala_braseros" },
+    { "id": "shrine_offering_w", "propType": "reading_lectern", "anchorTile": [2.4, 9.0], "label": "Voto del Oeste", "loreText": "Aquí descansaron los juramentos de quienes custodiaron las cuatro grutas.", "roomId": "sala_braseros" },
+    { "id": "shrine_offering_e", "propType": "treasure_chest", "anchorTile": [18.4, 9.0], "label": "Cofre de Ofrendas", "essenceReward": 34, "roomId": "sala_braseros" },
+    { "id": "shrine_skylight", "propType": "floor_skylight", "anchorTile": [10.0, 3.0], "label": "Óculo Cenital", "roomId": "presbiterio" },
+    { "id": "shrine_pedestal", "propType": "relic_pedestal", "anchorTile": [10.3, 3.0], "label": "Pedestal de la Reliquia", "roomId": "presbiterio" },
+    { "id": "shrine_solar_seal", "propType": "solar_seal", "anchorTile": [6.6, 3.5], "label": "Sello Solar", "roomId": "presbiterio" },
+    { "id": "shrine_altar", "propType": "sanctuary_altar", "anchorTile": [13.8, 3.0], "label": "Altar del Vínculo", "roomId": "presbiterio" }
   ],
   "npcs": [],
   "lights": [
-    { "preset": "shrine_core", "anchorTile": [10, 4] },
-    { "preset": "shrine_brazier", "anchorTile": [4, 7] },
-    { "preset": "shrine_brazier", "anchorTile": [15, 7] },
-    { "preset": "emissive_rune", "anchorTile": [10, 4] }
+    { "id": "shrine_l_aw", "preset": "shrine_brazier", "fixtureId": "shrine_atrium_lantern_w", "radius": 135, "roomId": "atrio_santuario" },
+    { "id": "shrine_l_ae", "preset": "shrine_brazier", "fixtureId": "shrine_atrium_lantern_e", "radius": 135, "roomId": "atrio_santuario" },
+    { "id": "shrine_l_nw", "preset": "shrine_brazier", "fixtureId": "shrine_brazier_nw", "radius": 135, "roomId": "sala_braseros" },
+    { "id": "shrine_l_ne", "preset": "shrine_brazier", "fixtureId": "shrine_brazier_ne", "radius": 135, "roomId": "sala_braseros" },
+    { "id": "shrine_l_sw", "preset": "shrine_brazier", "fixtureId": "shrine_brazier_sw", "radius": 135, "roomId": "sala_braseros" },
+    { "id": "shrine_l_se", "preset": "shrine_brazier", "fixtureId": "shrine_brazier_se", "radius": 135, "roomId": "sala_braseros" },
+    { "id": "shrine_l_core", "preset": "shrine_core", "fixtureId": "shrine_pedestal", "radius": 220, "roomId": "presbiterio" },
+    { "id": "shrine_rune_exempt", "preset": "emissive_rune", "fixtureId": "shrine_solar_seal", "intensity": 0.22, "roomId": "presbiterio" }
   ]
 }

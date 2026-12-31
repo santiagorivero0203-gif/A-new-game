@@ -1,0 +1,522 @@
+{
+  "schemaVersion": 3,
+  "id": "interior_cartographer_study_f2",
+  "worldId": "interior_cartographer_study_f2",
+  "zoneId": "interior_cartographer_study_f2",
+  "name": "Cúpula del Astrolabio",
+  "worldTitle": "Interior · Torre del Astrolabio",
+  "spaceType": "interior",
+  "biome": "interior_study",
+  "layoutPreset": "interior_room",
+  "cameraClampMode": "center_void",
+  "atmosphereProfileId": "interior_study",
+  "acousticsPreset": "study_quiet",
+  "floorIndex": 1,
+  "parentInteriorId": "interior_cartographer_study",
+  "requiresTorch": false,
+  "weather": "none",
+  "cols": 16,
+  "rows": 12,
+  "tileSize": 32,
+  "startDormant": false,
+  "enableStealth": false,
+  "isInterior": true,
+  "ambientColor": "rgba(11, 16, 29, 0.34)",
+  "initialObjective": "Alinea el astrolabio bajo las ventanas o desciende al estudio",
+  "playerSpawn": {
+    "x": 240,
+    "y": 272
+  },
+  "spawnPoints": [
+    {
+      "id": "default",
+      "label": "Escalera del Estudio",
+      "x": 240,
+      "y": 272
+    }
+  ],
+  "arenaCenter": {
+    "x": 256,
+    "y": 192
+  },
+  "perimeterConfig": {
+    "enabled": false
+  },
+  "corridorZones": [],
+  "solidColliders": [],
+  "stealthZones": [],
+  "rooms": [
+    {
+      "id": "cupula_astrolabio",
+      "name": "Cúpula Astronómica",
+      "boundsTiles": [
+        1,
+        2,
+        14,
+        9
+      ],
+      "x1": 32,
+      "y1": 64,
+      "x2": 480,
+      "y2": 352,
+      "elevation": 1,
+      "subtitle": "Planta Alta"
+    }
+  ],
+  "elevationZones": [],
+  "cameraVolumes": [],
+  "karmaPropRules": [],
+  "wallWindows": [
+    {
+      "id": "studyf2_win_w",
+      "col": 3,
+      "row": 0,
+      "widthTiles": 2,
+      "style": "north_arched"
+    },
+    {
+      "id": "studyf2_win_e",
+      "col": 11,
+      "row": 0,
+      "widthTiles": 2,
+      "style": "north_arched"
+    }
+  ],
+  "windowShafts": [
+    {
+      "id": "studyf2_win_w",
+      "points": [
+        [
+          96,
+          64
+        ],
+        [
+          160,
+          64
+        ],
+        [
+          186,
+          176
+        ],
+        [
+          82,
+          176
+        ]
+      ],
+      "syncWorldClock": true,
+      "color": "#CBD5E1",
+      "alpha": 0.18,
+      "roomId": "cupula_astrolabio"
+    },
+    {
+      "id": "studyf2_win_e",
+      "points": [
+        [
+          352,
+          64
+        ],
+        [
+          416,
+          64
+        ],
+        [
+          442,
+          176
+        ],
+        [
+          338,
+          176
+        ]
+      ],
+      "syncWorldClock": true,
+      "color": "#CBD5E1",
+      "alpha": 0.18,
+      "roomId": "cupula_astrolabio"
+    }
+  ],
+  "airlockConfig": {
+    "enabled": false,
+    "corridorTiles": 10,
+    "gatePropId": null
+  },
+  "terrainGrid": [
+    [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      2
+    ],
+    [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ]
+  ],
+  "lights": [
+    {
+      "id": "studyf2_l_astro",
+      "type": "radial_spot",
+      "radius": 165,
+      "color": "#38BDF8",
+      "intensity": 0.72,
+      "flickerSpeed": 1.4,
+      "flickerAmp": 0.05,
+      "bandCount": 4,
+      "x": 255,
+      "y": 169,
+      "fixtureId": "studyf2_astrolabe",
+      "roomId": "cupula_astrolabio"
+    },
+    {
+      "id": "studyf2_l_win_w",
+      "type": "radial_spot",
+      "radius": 130,
+      "color": "#CBD5E1",
+      "intensity": 0.68,
+      "flickerSpeed": 0.6,
+      "flickerAmp": 0.02,
+      "bandCount": 4,
+      "x": 128,
+      "y": 76,
+      "fixtureId": "studyf2_win_w",
+      "roomId": "cupula_astrolabio"
+    },
+    {
+      "id": "studyf2_l_win_e",
+      "type": "radial_spot",
+      "radius": 130,
+      "color": "#CBD5E1",
+      "intensity": 0.68,
+      "flickerSpeed": 0.6,
+      "flickerAmp": 0.02,
+      "bandCount": 4,
+      "x": 384,
+      "y": 76,
+      "fixtureId": "studyf2_win_e",
+      "roomId": "cupula_astrolabio"
+    },
+    {
+      "id": "studyf2_l_sw",
+      "type": "radial_spot",
+      "radius": 120,
+      "color": "#D4A349",
+      "intensity": 0.62,
+      "flickerSpeed": 1.5,
+      "flickerAmp": 0.04,
+      "bandCount": 4,
+      "x": 68,
+      "y": 48,
+      "fixtureId": "studyf2_sconce_w",
+      "roomId": "cupula_astrolabio"
+    },
+    {
+      "id": "studyf2_l_se",
+      "type": "radial_spot",
+      "radius": 120,
+      "color": "#D4A349",
+      "intensity": 0.62,
+      "flickerSpeed": 1.5,
+      "flickerAmp": 0.04,
+      "bandCount": 4,
+      "x": 442,
+      "y": 48,
+      "fixtureId": "studyf2_sconce_e",
+      "roomId": "cupula_astrolabio"
+    }
+  ],
+  "props": [
+    {
+      "id": "studyf2_stairs_down",
+      "propType": "stairs_portal",
+      "x": 230,
+      "y": 294,
+      "targetInterior": "interior_cartographer_study",
+      "targetSpawnId": "from_f2",
+      "stairDirection": "down",
+      "label": "Bajar al Estudio",
+      "roomId": "cupula_astrolabio"
+    },
+    {
+      "id": "studyf2_center_rug",
+      "propType": "woven_rug",
+      "x": 208,
+      "y": 138,
+      "roomId": "cupula_astrolabio"
+    },
+    {
+      "id": "studyf2_astrolabe",
+      "propType": "astrolabe_stand",
+      "x": 237,
+      "y": 147,
+      "label": "Astrolabio de Latón",
+      "roomId": "cupula_astrolabio"
+    },
+    {
+      "id": "studyf2_shelf_n",
+      "propType": "tall_bookshelf",
+      "x": 230,
+      "y": 67,
+      "label": "Efemérides Celestes",
+      "loreText": "Tablas de inclinación solar que guían los haces de luz de la torre.",
+      "roomId": "cupula_astrolabio"
+    },
+    {
+      "id": "studyf2_carto_w",
+      "propType": "cartography_table",
+      "x": 70,
+      "y": 198,
+      "label": "Cartas Estelares",
+      "roomId": "cupula_astrolabio"
+    },
+    {
+      "id": "studyf2_lectern_w",
+      "propType": "reading_lectern",
+      "x": 77,
+      "y": 275,
+      "label": "Cuaderno de Lentes",
+      "loreText": "Anotaciones sobre eclipses y alineaciones de los cuatro núcleos.",
+      "roomId": "cupula_astrolabio"
+    },
+    {
+      "id": "studyf2_desk_e",
+      "propType": "monument_rubbing_desk",
+      "x": 378,
+      "y": 262,
+      "label": "Banco de Óptica",
+      "roomId": "cupula_astrolabio"
+    },
+    {
+      "id": "studyf2_sconce_w",
+      "propType": "wall_sconce",
+      "x": 58,
+      "y": 34,
+      "label": "Aplique Oeste",
+      "roomId": "cupula_astrolabio"
+    },
+    {
+      "id": "studyf2_sconce_e",
+      "propType": "wall_sconce",
+      "x": 432,
+      "y": 34,
+      "label": "Aplique Este",
+      "roomId": "cupula_astrolabio"
+    },
+    {
+      "id": "studyf2_chest",
+      "propType": "treasure_chest",
+      "x": 384,
+      "y": 192,
+      "label": "Cofre del Observatorio",
+      "essenceReward": 30,
+      "roomId": "cupula_astrolabio"
+    }
+  ],
+  "entities": [],
+  "clearingTrees": [],
+  "foliage": []
+}

@@ -22,6 +22,7 @@
     "interior_inn",
     "interior_study",
     "interior_shrine",
+    "interior_library",
     "cave_grotto",
     "cave_mycelium",
     "cave_basalt",
@@ -49,6 +50,8 @@
     "study_zenith":        { "type": "radial_spot", "radius": 190, "color": "#CBD5E1", "intensity": 0.68, "flickerSpeed": 0.8, "flickerAmp": 0.02, "bandCount": 4 },
     "shrine_brazier":      { "type": "radial_spot", "radius": 150, "color": "#D4A349", "intensity": 0.70, "flickerSpeed": 1.9, "flickerAmp": 0.05, "bandCount": 4 },
     "shrine_core":         { "type": "radial_spot", "radius": 230, "color": "#38BDF8", "intensity": 0.84, "flickerSpeed": 1.4, "flickerAmp": 0.05, "bandCount": 4 },
+    "library_sconce":      { "type": "radial_spot", "radius": 145, "color": "#E09F6B", "intensity": 0.66, "flickerSpeed": 1.7, "flickerAmp": 0.04, "bandCount": 4 },
+    "skylight_cool":       { "type": "radial_spot", "radius": 165, "color": "#CBD5E1", "intensity": 0.68, "flickerSpeed": 0.6, "flickerAmp": 0.02, "bandCount": 4 },
     "emissive_ember":      { "type": "emissive_exempt", "radius": 52, "color": "#E06D3B", "intensity": 0.42, "flickerSpeed": 2.6, "flickerAmp": 0.08, "bandCount": 3 },
     "emissive_rune":       { "type": "emissive_exempt", "radius": 56, "color": "#38BDF8", "intensity": 0.38, "flickerSpeed": 1.2, "flickerAmp": 0.06, "bandCount": 3 }
   }

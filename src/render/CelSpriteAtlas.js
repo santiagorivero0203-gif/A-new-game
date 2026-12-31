@@ -3918,28 +3918,38 @@ export class CelSpriteAtlas {
   static getInteriorFurnitureSprite(kind, biome = 'interior_wood') {
     if (typeof document === 'undefined') return null;
     const isForge = biome === 'interior_forge';
-    const key = `furn_v1_${kind}_${isForge ? 'forge' : 'wood'}`;
+    const rugPalettes = {
+      interior_forge:      { edge: '#4A3128', trim: '#C96A42', body: '#352D2B', gem: '#C96A42', fringe: '#9A8C84' },
+      interior_library:    { edge: '#4A1F25', trim: '#D4A349', body: '#692A31', gem: '#E6ECF2', fringe: '#D4A349' },
+      interior_apothecary: { edge: '#1C3530', trim: '#D4A349', body: '#274C44', gem: '#6EE7B7', fringe: '#94A3B8' },
+      interior_inn:        { edge: '#5A2A22', trim: '#D4A349', body: '#7A3E36', gem: '#EAE2D3', fringe: '#DFD5C3' },
+      interior_study:      { edge: '#1B2838', trim: '#D4A349', body: '#25394F', gem: '#94A3B8', fringe: '#CBD5E1' },
+      interior_shrine:     { edge: '#162230', trim: '#D4A349', body: '#1F3247', gem: '#38BDF8', fringe: '#CBD5E1' },
+      interior_wood:       { edge: '#6B2A26', trim: '#C8A25A', body: '#8C3B34', gem: '#EAE2D3', fringe: '#DFD5C3' }
+    };
+    const rp = rugPalettes[biome] || rugPalettes.interior_wood;
+    const key = `furn_v2_${kind}_${biome}`;
 
     if (kind === 'woven_rug') {
       return CelSpriteAtlas.getOrBake(key, 96, 64, (ctx) => {
-        ctx.fillStyle = isForge ? '#4A3128' : '#7A302B';
+        ctx.fillStyle = rp.edge;
         ctx.fillRect(4, 4, 88, 56);
-        ctx.fillStyle = '#C8A25A';
+        ctx.fillStyle = rp.trim;
         ctx.fillRect(6, 6, 84, 52);
-        ctx.fillStyle = isForge ? '#352D2B' : '#943E37';
+        ctx.fillStyle = rp.body;
         ctx.fillRect(9, 9, 78, 46);
-        ctx.fillStyle = '#D4A349';
+        ctx.fillStyle = rp.trim;
         ctx.fillRect(14, 14, 68, 2);
         ctx.fillRect(14, 48, 68, 2);
         ctx.fillRect(14, 14, 2, 36);
         ctx.fillRect(80, 14, 2, 36);
         // Medallón geométrico central
-        ctx.fillStyle = isForge ? '#C96A42' : '#EAE2D3';
+        ctx.fillStyle = rp.gem;
         ctx.fillRect(42, 26, 12, 12);
-        ctx.fillStyle = '#C8A25A';
+        ctx.fillStyle = rp.trim;
         ctx.fillRect(45, 29, 6, 6);
         // Flecos laterales
-        ctx.fillStyle = '#DFD5C3';
+        ctx.fillStyle = rp.fringe;
         for (let y = 6; y < 58; y += 4) {
           ctx.fillRect(1, y, 3, 2);
           ctx.fillRect(92, y, 3, 2);

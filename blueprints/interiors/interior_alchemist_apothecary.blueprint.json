@@ -1,5 +1,5 @@
 {
-  "blueprintVersion": 1,
+  "blueprintVersion": 2,
   "id": "interior_alchemist_apothecary",
   "name": "Botica de la Bruma",
   "worldTitle": "Interior · Botica de la Bruma",
@@ -7,26 +7,71 @@
   "biome": "interior_apothecary",
   "atmosphereProfileId": "interior_apothecary",
   "acousticsPreset": "apothecary_glass",
+  "floorIndex": 0,
+  "parentInteriorId": null,
+  "requiresTorch": false,
   "baseFloorTile": "wood_cedar",
   "wallTile": "wall_stone",
   "pathTile": "stone_slate",
-  "ambientColor": "rgba(14, 24, 22, 0.40)",
-  "sizeTiles": { "cols": 18, "rows": 12 },
+  "ambientColor": "rgba(12, 22, 20, 0.36)",
+  "initialObjective": "Destila en el alambique o sube al secadero elevado este",
+  "sizeTiles": { "cols": 22, "rows": 14 },
   "northWallRows": 2,
-  "entrance": { "side": "south", "col": 9, "returnToExterior": true, "label": "Salida" },
-  "windowShafts": [
-    { "northWallCol": 4, "widthTiles": 2, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16 },
-    { "northWallCol": 12, "widthTiles": 2, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16 }
-  ],
+  "entrance": { "side": "south", "col": 9, "returnToExterior": true, "label": "Salida", "pathToRow": 8 },
   "zones": [
-    { "id": "distill_core", "bounds": [6, 5, 6, 3], "floorTile": "stone_slate", "props": ["alchemy_alembic", "mortar_station"] },
-    { "id": "north_shelves", "bounds": [2, 2, 14, 2], "floorTile": "wood_cedar", "props": ["elixir_shelf", "herb_drying_rack", "bookshelf"] }
+    { "id": "shop_zone", "bounds": [1, 8, 12, 5], "floorTile": "wood_cedar" },
+    { "id": "distill_lab", "bounds": [1, 2, 12, 5], "floorTile": "stone_slate" },
+    { "id": "drying_loft", "bounds": [15, 2, 6, 11], "floorTile": "wood_oak" }
+  ],
+  "interiorWalls": [
+    { "col": 1, "row": 7, "cols": 12, "rows": 1, "archGap": { "offset": 6, "length": 3 }, "gapTile": "stone_slate" }
+  ],
+  "elevationZones": [
+    { "id": "apoth_loft_east", "boundsTiles": [15, 2, 6, 11], "level": 2 }
+  ],
+  "stairs": [
+    { "col": 13, "row": 9, "cols": 2, "rows": 2 }
+  ],
+  "rooms": [
+    { "id": "tienda_botica", "name": "Tienda Botánica", "subtitle": "Planta Baja", "boundsTiles": [1, 8, 12, 5], "elevation": 1, "dimUnoccupied": false },
+    { "id": "lab_destilacion", "name": "Laboratorio de Destilación", "subtitle": "Ala Norte", "boundsTiles": [1, 2, 12, 5], "elevation": 1 },
+    { "id": "secadero_alto", "name": "Invernadero y Secadero", "subtitle": "Entresuelo Este", "boundsTiles": [15, 2, 6, 11], "elevation": 2, "dimUnoccupied": false }
+  ],
+  "windowShafts": [
+    { "id": "apoth_win_w", "northWallCol": 3, "widthTiles": 2, "lengthPx": 108, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16, "roomId": "lab_destilacion" },
+    { "id": "apoth_win_e", "northWallCol": 9, "widthTiles": 2, "lengthPx": 108, "syncWorldClock": true, "color": "#CBD5E1", "alpha": 0.16, "roomId": "lab_destilacion" }
+  ],
+  "props": [
+    { "id": "apoth_alembic", "propType": "alchemy_alembic", "anchorTile": [5.6, 4.2], "label": "Alambique Principal", "roomId": "lab_destilacion" },
+    { "id": "apoth_mortar", "propType": "mortar_station", "anchorTile": [2.2, 4.6], "label": "Mortero Botánico", "roomId": "lab_destilacion" },
+    { "id": "apoth_shelf", "propType": "elixir_shelf", "anchorTile": [1.3, 2.2], "label": "Estante de Elixires", "roomId": "lab_destilacion" },
+    { "id": "apoth_books", "propType": "bookshelf", "anchorTile": [6.0, 2.1], "label": "Herbarios del Pantano", "loreText": "Notas sobre la extracción en frío de esporas luminosas sin alterar su pureza.", "roomId": "lab_destilacion" },
+    { "id": "apoth_lab_rug", "propType": "woven_rug", "anchorTile": [4.9, 4.0], "roomId": "lab_destilacion" },
+    { "id": "apoth_shop_rug", "propType": "woven_rug", "anchorTile": [7.1, 9.6], "roomId": "tienda_botica" },
+    { "id": "apoth_shop_table", "propType": "wooden_table", "anchorTile": [2.0, 9.8], "label": "Mostrador de Muestras", "roomId": "tienda_botica" },
+    { "id": "apoth_shop_shelf", "propType": "elixir_shelf", "anchorTile": [4.8, 11.4], "label": "Vitrina de Tónicos", "roomId": "tienda_botica" },
+    { "id": "apoth_sconce_shop", "propType": "wall_sconce", "anchorTile": [2.2, 7.05], "label": "Aplique de Botica", "roomId": "tienda_botica" },
+    { "id": "apoth_skylight", "propType": "floor_skylight", "anchorTile": [17.0, 5.2], "label": "Tragaluz del Secadero", "roomId": "secadero_alto" },
+    { "id": "apoth_rack", "propType": "herb_drying_rack", "anchorTile": [17.2, 2.3], "label": "Secadero de Hierbas", "roomId": "secadero_alto" },
+    { "id": "apoth_rack_s", "propType": "herb_drying_rack", "anchorTile": [18.8, 10.6], "label": "Bandeja de Raíces", "roomId": "secadero_alto" },
+    { "id": "apoth_table", "propType": "wooden_table", "anchorTile": [16.5, 7.6], "label": "Mesa de Infusiones", "roomId": "secadero_alto" },
+    { "id": "apoth_arch_lab", "propType": "interior_arch", "anchorTile": [7.5, 6.9], "label": "Arco del Laboratorio", "roomId": "lab_destilacion" }
   ],
   "npcs": [
-    { "id": "apothecary_master", "role": "alchemist", "variant": "alchemist", "name": "Maestra Selene", "anchorTile": [9, 4], "shopTitle": "BOTICA DE LA BRUMA", "shopSubtitle": "Destilados botánicos y tónicos permanentes." }
+    {
+      "id": "apothecary_master",
+      "role": "alchemist",
+      "variant": "alchemist",
+      "name": "Maestra Selene",
+      "anchorTile": [8.1, 10.0],
+      "roomId": "tienda_botica",
+      "shopTitle": "BOTICA DE LA BRUMA",
+      "shopSubtitle": "Destilados botánicos y tónicos permanentes."
+    }
   ],
   "lights": [
-    { "preset": "alembic_sage", "anchorTile": [9, 5] },
-    { "preset": "lantern_warm_subtle", "anchorTile": [3, 3], "onlyAtNight": true }
+    { "id": "apoth_l_alembic", "preset": "alembic_sage", "fixtureId": "apoth_alembic", "radius": 180, "roomId": "lab_destilacion" },
+    { "id": "apoth_l_sky", "preset": "skylight_cool", "fixtureId": "apoth_skylight", "radius": 165, "roomId": "secadero_alto" },
+    { "id": "apoth_l_shop", "preset": "lantern_warm_subtle", "fixtureId": "apoth_sconce_shop", "radius": 155, "roomId": "tienda_botica" }
   ]
 }
