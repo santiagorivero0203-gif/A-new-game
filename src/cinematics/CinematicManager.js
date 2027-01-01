@@ -250,13 +250,17 @@ export class CinematicManager {
     }
 
     window.addEventListener('keydown', (e) => {
-      if (!this.isPlaying) return;
+      if (!this.isPlaying || this._isExternallyPaused) return;
       if (e.code === 'Space' || e.code === 'Enter') {
         e.preventDefault();
         this.advance();
       } else if (e.code === 'Escape') {
         e.preventDefault();
-        this.skip();
+        if (typeof this.onPauseRequest === 'function') {
+          this.onPauseRequest();
+        } else {
+          this.skip();
+        }
       }
     });
   }
@@ -412,7 +416,9 @@ export class CinematicManager {
         this.transitionLayer.className = 'cinematic-transition-layer transition-fade-black';
         break;
       case 'FlashBlanco':
-        this.transitionLayer.className = 'cinematic-transition-layer transition-flash-white';
+        this.transitionLayer.className = this.safeFlashMode
+          ? 'cinematic-transition-layer transition-crossfade'
+          : 'cinematic-transition-layer transition-crossfade';
         break;
       case 'Crossfade':
         this.transitionLayer.className = 'cinematic-transition-layer transition-crossfade';

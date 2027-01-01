@@ -2,16 +2,27 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
   <title>Be a Legend — El Legado de la Reliquia</title>
+  <meta name="theme-color" content="#0D131C" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Be a Legend" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/pwa/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/pwa/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230D131C'/%3E%3Cpolygon points='16,4 20.5,11.5 28,16 20.5,20.5 16,28 11.5,20.5 4,16 11.5,11.5' fill='%23D4A349'/%3E%3C/svg%3E" />
 
   <!-- Google Fonts: Tipografía Sans-Serif nítida y expresiva -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
 
-  <!-- Hoja de Estilos 2D Cel-Shaded y Arquitectura Responsiva 16:9 / 9:16 -->
+  <!-- Design Tokens W3C DTCG 2025.10 + Arquitectura Modular UI/QTE + Estilos Legacy HUD -->
+  <link rel="stylesheet" href="/src/ui/tokens.generated.css">
+  <link rel="stylesheet" href="/src/ui/components.css">
   <link rel="stylesheet" href="/src/ui/ui.css">
 
   <style>
@@ -771,6 +782,16 @@
                     </div>
                     <button type="button" id="btn-replay-tutorial" class="cel-action-btn secondary">VER GUÍA</button>
                   </div>
+
+                  <div class="st-setting-card">
+                    <div class="st-setting-info">
+                      <div>
+                        <strong>Accesibilidad, Tema y QTEs (XAG v3.2)</strong>
+                        <p>Alto contraste, daltonismo, texto 200%, glifos multi-mando, Hold/Toggle y Sala de Prueba QTE.</p>
+                      </div>
+                    </div>
+                    <button type="button" id="btn-open-a11y-settings" class="cel-action-btn primary">ABRIR AJUSTES</button>
+                  </div>
                 </div>
 
                 <!-- Acciones exclusivas de Partida en Curso (Pausa / In-Game) -->
@@ -1162,6 +1183,18 @@
   </div>
 
   <div id="interior-fade-veil" aria-hidden="true"></div>
+
+  <!-- ARQUITECTURA MODULAR UI & QTE (W3C DTCG 2025.10 + MVVM + FocusScopeStack + XAG v3.2) -->
+  <div id="UI_SafeZone_Root" class="ui-arch-safe-zone" data-ui-node="UI_SafeZone_Root"></div>
+  <div id="UI_Menu_Main_Host" hidden></div>
+  <div id="UI_Menu_Settings_Host" hidden></div>
+  <div id="UI_QTE_Arena_Host" hidden></div>
+  <div id="UI_Pause_Overlay_Host" hidden></div>
+  <div id="UI_Modal_Confirm_Host" hidden></div>
+  <div id="HUD_QTE_Container" hidden></div>
+  <div id="UI_LiveRegion_Polite" class="ui-sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="UI_LiveRegion_Assertive" class="ui-sr-only" aria-live="assertive" aria-atomic="true"></div>
+
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

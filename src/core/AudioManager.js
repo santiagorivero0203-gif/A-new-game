@@ -1056,6 +1056,70 @@ export class AudioManager {
       }
       osc.start(now);
       osc.stop(now + 0.1);
-    } catch (_) {}
+    } catch (err) {
+      console.debug('[AudioManager] playWaterDrip falló:', err?.message || err);
+    }
+  }
+
+  /**
+   * Ajusta el volumen maestro del bus Web Audio [0..1].
+   * @param {number} volume
+   */
+  setVolume(volume) {
+    const n = Number(volume);
+    this.volume = Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.55;
+    if (this.ctx && this.masterGain && !this.muted) {
+      this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.02);
+    }
+  }
+
+  /** Audio breve de Hover UI (48 ms, rate-limited). */
+  playUiHover() {
+    if (this._throttleSfx('ui_hover', 65)) return;
+    this._playTone({ type: 'sine', freqStart: 540, freqEnd: 620, duration: 0.048, gain: 0.032 });
+  }
+
+  /** Audio breve de Focus UI (55 ms, distinto de Hover, rate-limited). */
+  playUiFocus() {
+    if (this._throttleSfx('ui_focus', 60)) return;
+    this._playTone({ type: 'triangle', freqStart: 420, freqEnd: 520, duration: 0.055, gain: 0.04 });
+  }
+
+  /** Audio táctil de confirmación Pressed (60 ms, rate-limited). */
+  playUiPress() {
+    if (this._throttleSfx('ui_press', 45)) return;
+    this._playTone({ type: 'triangle', freqStart: 560, freqEnd: 780, duration: 0.06, gain: 0.06 });
+  }
+
+  /** Audio breve de retorno / cierre modal (70 ms). */
+  playUiBack() {
+    if (this._throttleSfx('ui_back', 60)) return;
+    this._playTone({ type: 'sine', freqStart: 440, freqEnd: 290, duration: 0.07, gain: 0.05 });
+  }
+
+  /** Audio discreto de error o acción bloqueada (90 ms). */
+  playUiError() {
+    if (this._throttleSfx('ui_error', 80)) return;
+    this._playTone({ type: 'sawtooth', freqStart: 185, freqEnd: 140, duration: 0.09, gain: 0.045 });
+  }
+
+  /**
+   * Señales acústicas diferenciadas por fase para redundancia sensorial en QTEs.
+   * @param {'anticipation'|'window_open'|'progress_tick'|'success'|'fail'} phase
+   */
+  playQteCue(phase) {
+    if (phase === 'anticipation') {
+      this._playTone({ type: 'sine', freqStart: 310, freqEnd: 465, duration: 0.09, gain: 0.065 });
+    } else if (phase === 'window_open') {
+      this._playTone({ type: 'triangle', freqStart: 620, freqEnd: 880, duration: 0.085, gain: 0.09 });
+    } else if (phase === 'progress_tick') {
+      if (this._throttleSfx('qte_tick', 95)) return;
+      this._playTone({ type: 'sine', freqStart: 520, freqEnd: 560, duration: 0.04, gain: 0.04 });
+    } else if (phase === 'success') {
+      this._playTone({ type: 'triangle', freqStart: 523.25, freqEnd: 783.99, duration: 0.095, gain: 0.1 });
+      this._playTone({ type: 'sine', freqStart: 783.99, freqEnd: 1046.5, duration: 0.095, gain: 0.07, delay: 0.05 });
+    } else if (phase === 'fail') {
+      this._playTone({ type: 'sawtooth', freqStart: 220, freqEnd: 130, duration: 0.11, gain: 0.07 });
+    }
   }
 }

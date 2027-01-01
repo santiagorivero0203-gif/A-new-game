@@ -70,6 +70,7 @@ import { levelRepository } from './editor/LevelRepository.js';
 import { formatControlPrompts } from './utils/textFormatter.js';
 import assetsManifest from './data/assets.json';
 import initialCaveLevelData from './data/levels/cave_exit_intro.json';
+import { bootstrapUiArchitecture } from './ui/bootstrapUiArchitecture.js';
 
 // Fija en memoria el Mundo 1 inicial para garantizar transición instantánea tras el prólogo sin depender de red
 pinWorldData('cave_exit_intro', initialCaveLevelData);
@@ -3915,7 +3916,9 @@ addTouchClick(btnToMainMenu, () => {
   if (sanctuaryModalEl) sanctuaryModalEl.classList.add('hidden');
   if (worldMapModalEl) worldMapModalEl.classList.add('hidden');
   uiManager.unmountSanctuary();
-  if (mainMenuEl) {
+  if (typeof uiArch !== 'undefined' && uiArch) {
+    uiArch.showMainMenu();
+  } else if (mainMenuEl) {
     mainMenuEl.classList.add('menu-cover-active');
     mainMenuEl.classList.remove('hidden');
   }
@@ -4023,7 +4026,9 @@ async function launchLevelEditor() {
     container: document.getElementById('game-container'),
     onExit: () => {
       engine.pause(false);
-      if (mainMenuEl) {
+      if (typeof uiArch !== 'undefined' && uiArch) {
+        uiArch.showMainMenu();
+      } else if (mainMenuEl) {
         mainMenuEl.classList.remove('hidden');
         mainMenuEl.classList.add('menu-cover-active');
       }
@@ -4366,6 +4371,9 @@ window.addEventListener('keydown', (e) => {
   // Si el editor de niveles está en pantalla, no interferir con sus atajos ni iniciar juego
   if (document.getElementById('level-editor-overlay')) return;
 
+  // Respetar prioridad exclusiva de la pila modular ScreenStack / FocusScopeStack
+  if (typeof uiArch !== 'undefined' && uiArch?.hasBlockingScreen?.()) return;
+
   const currentState = stateManager.get('game_state');
 
   // Avance desde Pantalla de Título con Enter o Espacio (si el modal de ajustes no está abierto)
@@ -4523,3 +4531,71 @@ if (mainMenuEl) {
     }
   }, { passive: true });
 }
+
+// =========================================================================
+// 14. ARQUITECTURA MODULAR UI & QTE (DTCG 2025.10, MVVM, FocusStack, XAG v3.2)
+// =========================================================================
+const uiArch = bootstrapUiArchitecture({
+  audioManager,
+  inputManager,
+  stateManager,
+  camera,
+  minimapRenderer,
+  qteEngine,
+  cinematicManager,
+  buildVersion: (typeof __APP_VERSION__ !== 'undefined' && __APP_VERSION__) ? __APP_VERSION__ : 'v·dev',
+  readSaveSummary: () => {
+    try {
+      const hasRawCampaign = Boolean(localStorage.getItem('be_a_legend_campaign_v1'));
+      const coresCount = progressionManager?.getWorldTier?.() || 0;
+      const worldName = currentWorldMeta?.name || 'Claro de la Reliquia';
+      return {
+        hasSave: hasRawCampaign || coresCount > 0,
+        profileName: 'Santi · Portador de la Reliquia',
+        locationName: worldName,
+        coresCount,
+        error: null
+      };
+    } catch (err) {
+      return {
+        hasSave: false,
+        profileName: '',
+        locationName: '',
+        coresCount: 0,
+        error: `No se pudo consultar la partida guardada: ${err?.message || err}`
+      };
+    }
+  },
+  onStartGame: () => startGame(),
+  onStartNewGame: () => {
+    resetFreshCampaignSession();
+    startGame();
+  },
+  onOpenLevelEditor: () => void launchLevelEditor(),
+  onReplayTutorial: () => {
+    _resetTutorialProgress();
+    if (stateManager.get('game_state') === 'STATE_PLAYING' && worldInitialized) {
+      _openTutorialStep('step_1_hud');
+    }
+  },
+  onClearSaveData: () => {
+    try {
+      resetFreshCampaignSession();
+      return true;
+    } catch (err) {
+      console.warn('[main] Error al borrar progreso guardado:', err);
+      return false;
+    }
+  }
+});
+
+// Enlazar acceso a Accesibilidad y Sala QTE desde la pestaña Sistema del Santuario in-game
+const btnOpenA11ySettings = document.getElementById('btn-open-a11y-settings');
+if (btnOpenA11ySettings) {
+  addTouchClick(btnOpenA11ySettings, () => {
+    uiArch.openSettings(btnOpenA11ySettings);
+  });
+}
+
+// Exponer utilidades de auditoría QA en desarrollo/navegador
+window.__BE_A_LEGEND_UI__ = uiArch;

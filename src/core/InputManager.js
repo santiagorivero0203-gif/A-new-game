@@ -415,13 +415,60 @@ export class InputManager {
   }
 
   /**
+   * Bloquea o habilita la captura global de teclas/ratón del gameplay mientras un menú o modal está activo.
+   * Permite que `Tab`, `Shift+Tab`, Flechas, `Enter` y `Espacio` naveguen la UI de forma nativa.
+   * @param {boolean} blocked
+   */
+  setUiInputBlocked(blocked) {
+    const next = Boolean(blocked);
+    if (this._uiInputBlocked === next) return;
+    this._uiInputBlocked = next;
+    if (next) {
+      this.clearTransientInputs();
+    }
+  }
+
+  /**
+   * Limpia todas las entradas transitorias y sostenidas para evitar acciones pegadas
+   * al abrir modales, perder el foco o pausar durante QTEs.
+   */
+  clearTransientInputs() {
+    this.keys = {};
+    this.isAttackPressed = false;
+    this.isAbilityPressed = false;
+    this.isStrongAttackPressed = false;
+    this.isHealPressed = false;
+    this.isDashPressed = false;
+    this.isSprintPressed = false;
+    this.isDefendPressed = false;
+    this.isStealthPressed = false;
+    this.isRadialMenuOpen = false;
+    this.radialSelectionIndex = -1;
+    this.isTouchSprintActive = false;
+    this._isTouchDashHeld = false;
+    this.isMouseAiming = false;
+    if (this.joystickVector) this.joystickVector.set(0, 0);
+    clearTimeout(this._timerAttack);
+    clearTimeout(this._timerHeal);
+    clearTimeout(this._timerDash);
+    clearTimeout(this._timerAbility);
+    clearTimeout(this._timerStrong);
+    clearTimeout(this._timerStealth);
+    clearTimeout(this._joyIdleTimer);
+    this._joyIdleTimer = null;
+  }
+
+  /**
    * Enlaza los manejadores de eventos globales (Teclado físico, ratón y rueda).
    * @private
    */
   _bindEvents() {
     // --- 1. Teclado Físico (Estándar de la Industria + Hotkeys Rápidos) ---
     window.addEventListener('keydown', (e) => {
-      // No capturar entradas ni disparar acciones del juego mientras el tutorial guiado pausa la escena
+      // No capturar entradas ni disparar acciones del juego mientras el tutorial o un modal UI está activo
+      if (this._uiInputBlocked) {
+        return;
+      }
       if (typeof document !== 'undefined' && document.body && document.body.classList.contains('tutorial-active')) {
         return;
       }
@@ -546,6 +593,7 @@ export class InputManager {
 
     // --- 2. Rueda del Ratón (Mouse Wheel) para Ciclar Poderes al Vuelo ---
     window.addEventListener('wheel', (e) => {
+      if (this._uiInputBlocked) return;
       if (typeof document !== 'undefined' && document.body && document.body.classList.contains('tutorial-active')) {
         return;
       }
@@ -591,12 +639,13 @@ export class InputManager {
     });
 
     window.addEventListener('mousedown', (e) => {
+      if (this._uiInputBlocked) return;
       if (typeof document !== 'undefined' && document.body && document.body.classList.contains('tutorial-active')) {
         return;
       }
       // Ignorar clics sobre botones, tarjetas, medallón del HUD o modales de la interfaz DOM
       if (e.target && typeof e.target.closest === 'function') {
-        if (e.target.closest('button, .modal-box, .menu-card, .radial-sector, .cinematic-overlay, .tutorial-guide-overlay, .tutorial-guide-card, .tutorial-scrim, .dialogue-card, .hud-interact-prompt, .rpg-crest-module, .touch-action-btn, .touch-mini-btn')) {
+        if (e.target.closest('button, .modal-box, .menu-card, .radial-sector, .cinematic-overlay, .tutorial-guide-overlay, .tutorial-guide-card, .tutorial-scrim, .dialogue-card, .hud-interact-prompt, .rpg-crest-module, .touch-action-btn, .touch-mini-btn, .ui-arch-screen, .ui-arch-modal, #HUD_QTE_Container')) {
           return;
         }
       }

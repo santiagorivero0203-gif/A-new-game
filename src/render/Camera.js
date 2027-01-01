@@ -174,8 +174,22 @@ export class Camera {
    * @param {number} [duration=0.25] - Duración estimada en segundos
    */
   shake(intensity = 0.5, duration = 0.25) {
+    if (this.shakeSuppressed) return;
     this.trauma = Math.min(1.0, this.trauma + intensity);
     this.shakeDuration = Math.max(0.1, duration);
+  }
+
+  /**
+   * Suprime o reanuda el temblor de cámara (ej. obligatorio durante ventanas activas de QTE
+   * o cuando el usuario activa Reducir Movimiento).
+   * @param {boolean} suppressed
+   */
+  setShakeSuppressed(suppressed) {
+    this.shakeSuppressed = Boolean(suppressed);
+    if (this.shakeSuppressed) {
+      this.trauma = 0;
+      this.shakeOffset.set(0, 0);
+    }
   }
 
   /**

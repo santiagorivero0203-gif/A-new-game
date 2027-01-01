@@ -1,0 +1,567 @@
+{
+  "$schema": "https://tr.designtokens.org/format/2025.10/",
+  "$description": "Be a Legend — Fuente única de Design Tokens W3C DTCG 2025.10 (3 niveles: global -> semantic -> component) con 3 modos (default, high-contrast, colorblind-safe).",
+  "global": {
+    "color": {
+      "slate": {
+        "980": { "$value": "#05080D", "$type": "color", "$extensions": { "oklch": "oklch(0.1328 0.0132 255.5)" } },
+        "960": { "$value": "#06090E", "$type": "color", "$extensions": { "oklch": "oklch(0.1419 0.0138 256.8)" } },
+        "950": { "$value": "#090E16", "$type": "color", "$extensions": { "oklch": "oklch(0.1627 0.0189 259.5)" } },
+        "920": { "$value": "#0A0F16", "$type": "color", "$extensions": { "oklch": "oklch(0.1670 0.0167 256.0)" } },
+        "900": { "$value": "#0D131C", "$type": "color", "$extensions": { "oklch": "oklch(0.1869 0.0203 257.6)" } },
+        "880": { "$value": "#0E151F", "$type": "color", "$extensions": { "oklch": "oklch(0.1945 0.0226 256.9)" } },
+        "850": { "$value": "#121A24", "$type": "color", "$extensions": { "oklch": "oklch(0.2179 0.0223 255.6)" } },
+        "820": { "$value": "#182434", "$type": "color", "$extensions": { "oklch": "oklch(0.2588 0.0338 256.2)" } },
+        "800": { "$value": "#192330", "$type": "color", "$extensions": { "oklch": "oklch(0.2557 0.0281 255.2)" } },
+        "700": { "$value": "#223041", "$type": "color", "$extensions": { "oklch": "oklch(0.3075 0.0352 254.0)" } },
+        "600": { "$value": "#2F4054", "$type": "color", "$extensions": { "oklch": "oklch(0.3693 0.0414 252.8)" } },
+        "550": { "$value": "#3B5068", "$type": "color", "$extensions": { "oklch": "oklch(0.4272 0.0468 252.5)" } },
+        "500": { "$value": "#5F7793", "$type": "color", "$extensions": { "oklch": "oklch(0.5610 0.0520 252.6)" } },
+        "450": { "$value": "#6B85A3", "$type": "color", "$extensions": { "oklch": "oklch(0.6077 0.0548 252.3)" } },
+        "400": { "$value": "#8397AC", "$type": "color", "$extensions": { "oklch": "oklch(0.6680 0.0387 249.7)" } },
+        "380": { "$value": "#889CB2", "$type": "color", "$extensions": { "oklch": "oklch(0.6847 0.0397 250.9)" } },
+        "350": { "$value": "#8EA6C2", "$type": "color", "$extensions": { "oklch": "oklch(0.7186 0.0477 251.4)" } },
+        "300": { "$value": "#A8BCD1", "$type": "color", "$extensions": { "oklch": "oklch(0.7868 0.0372 249.6)" } },
+        "250": { "$value": "#B0C0D1", "$type": "color", "$extensions": { "oklch": "oklch(0.8009 0.0299 249.8)" } },
+        "220": { "$value": "#B6C6D8", "$type": "color", "$extensions": { "oklch": "oklch(0.8200 0.0308 251.3)" } },
+        "200": { "$value": "#B8CCE0", "$type": "color", "$extensions": { "oklch": "oklch(0.8365 0.0355 248.3)" } },
+        "120": { "$value": "#DCE6F2", "$type": "color", "$extensions": { "oklch": "oklch(0.9209 0.0196 252.9)" } },
+        "100": { "$value": "#E6ECF2", "$type": "color", "$extensions": { "oklch": "oklch(0.9403 0.0104 247.9)" } },
+        "0":   { "$value": "#FFFFFF", "$type": "color", "$extensions": { "oklch": "oklch(1.0000 0.0000 89.9)" } }
+      },
+      "brass": {
+        "700": { "$value": "#B98A35", "$type": "color", "$extensions": { "oklch": "oklch(0.6632 0.1194 79.4)" } },
+        "500": { "$value": "#D4A349", "$type": "color", "$extensions": { "oklch": "oklch(0.7442 0.1213 80.1)" } },
+        "400": { "$value": "#E0B562", "$type": "color", "$extensions": { "oklch": "oklch(0.7939 0.1170 81.9)" } },
+        "350": { "$value": "#E6B450", "$type": "color", "$extensions": { "oklch": "oklch(0.7968 0.1298 82.2)" } },
+        "300": { "$value": "#F0C565", "$type": "color", "$extensions": { "oklch": "oklch(0.8423 0.1244 85.4)" } },
+        "250": { "$value": "#F3D27A", "$type": "color", "$extensions": { "oklch": "oklch(0.8734 0.1137 89.4)" } },
+        "200": { "$value": "#FAD06C", "$type": "color", "$extensions": { "oklch": "oklch(0.8742 0.1276 86.8)" } },
+        "150": { "$value": "#FAD985", "$type": "color", "$extensions": { "oklch": "oklch(0.8961 0.1160 88.2)" } },
+        "100": { "$value": "#FFF2A6", "$type": "color", "$extensions": { "oklch": "oklch(0.9543 0.0962 99.7)" } }
+      },
+      "okabe": {
+        "orange700": { "$value": "#C48600", "$type": "color", "$extensions": { "oklch": "oklch(0.6746 0.1436 79.3)" } },
+        "orange500": { "$value": "#E69F00", "$type": "color", "$extensions": { "oklch": "oklch(0.7524 0.1604 75.5)" } },
+        "orange400": { "$value": "#F2B226", "$type": "color", "$extensions": { "oklch": "oklch(0.8027 0.1612 79.0)" } },
+        "yellow":    { "$value": "#F0E442", "$type": "color", "$extensions": { "oklch": "oklch(0.9016 0.1721 105.0)" } },
+        "sky":       { "$value": "#56B4E9", "$type": "color", "$extensions": { "oklch": "oklch(0.7345 0.1174 236.2)" } },
+        "vermilion": { "$value": "#FF9666", "$type": "color", "$extensions": { "oklch": "oklch(0.7739 0.1413 44.7)" } },
+        "vermilionDark": { "$value": "#8A3A14", "$type": "color", "$extensions": { "oklch": "oklch(0.4316 0.1146 43.2)" } },
+        "purple":    { "$value": "#DF95BF", "$type": "color", "$extensions": { "oklch": "oklch(0.7558 0.1034 344.8)" } }
+      },
+      "accent": {
+        "emerald":    { "$value": "#34D399", "$type": "color", "$extensions": { "oklch": "oklch(0.7729 0.1535 163.2)" } },
+        "emeraldHi":  { "$value": "#74F2BE", "$type": "color", "$extensions": { "oklch": "oklch(0.8751 0.1357 164.1)" } },
+        "sky":        { "$value": "#38BDF8", "$type": "color", "$extensions": { "oklch": "oklch(0.7535 0.1390 232.7)" } },
+        "skyHi":      { "$value": "#7DD3FC", "$type": "color", "$extensions": { "oklch": "oklch(0.8276 0.1013 230.3)" } },
+        "roseLight":  { "$value": "#FF7B8E", "$type": "color", "$extensions": { "oklch": "oklch(0.7405 0.1611 12.9)" } },
+        "roseHi":     { "$value": "#FFA3B0", "$type": "color", "$extensions": { "oklch": "oklch(0.8105 0.1099 10.6)" } },
+        "roseDeep":   { "$value": "#8A1C32", "$type": "color", "$extensions": { "oklch": "oklch(0.3948 0.1388 12.2)" } },
+        "roseDeepHi": { "$value": "#7A1128", "$type": "color", "$extensions": { "oklch": "oklch(0.3545 0.1355 12.5)" } },
+        "coral":      { "$value": "#FF8A65", "$type": "color", "$extensions": { "oklch": "oklch(0.7546 0.1512 38.3)" } },
+        "coralHi":    { "$value": "#FFB38A", "$type": "color", "$extensions": { "oklch": "oklch(0.8296 0.1045 49.2)" } }
+      },
+      "neutral": {
+        "wireBg":      { "$value": "#1C1C1C", "$type": "color" },
+        "wireSurface": { "$value": "#2A2A2A", "$type": "color" },
+        "wireBorder":  { "$value": "#A0A0A0", "$type": "color" },
+        "wireText":    { "$value": "#F0F0F0", "$type": "color" },
+        "wireMuted":   { "$value": "#C4C4C4", "$type": "color" },
+        "wireAccent":  { "$value": "#D8D8D8", "$type": "color" },
+        "wireBlack":   { "$value": "#111111", "$type": "color" },
+        "scrimBase":   { "$value": "#05080D", "$type": "color" }
+      }
+    },
+    "space": {
+      "0":  { "$value": "0px", "$type": "dimension" },
+      "1":  { "$value": "4px", "$type": "dimension" },
+      "2":  { "$value": "8px", "$type": "dimension" },
+      "3":  { "$value": "12px", "$type": "dimension" },
+      "4":  { "$value": "16px", "$type": "dimension" },
+      "5":  { "$value": "20px", "$type": "dimension" },
+      "6":  { "$value": "24px", "$type": "dimension" },
+      "8":  { "$value": "32px", "$type": "dimension" },
+      "11": { "$value": "44px", "$type": "dimension" },
+      "12": { "$value": "48px", "$type": "dimension" }
+    },
+    "radius": {
+      "none": { "$value": "0px", "$type": "dimension" },
+      "sm":   { "$value": "4px", "$type": "dimension" },
+      "md":   { "$value": "8px", "$type": "dimension" },
+      "lg":   { "$value": "12px", "$type": "dimension" },
+      "pill": { "$value": "999px", "$type": "dimension" }
+    },
+    "font": {
+      "family": {
+        "display": { "$value": "'Outfit', system-ui, sans-serif", "$type": "fontFamily" },
+        "body":    { "$value": "'Inter', system-ui, sans-serif", "$type": "fontFamily" }
+      },
+      "size": {
+        "desktopBase": { "$value": "18px", "$type": "dimension" },
+        "tvBase":      { "$value": "26px", "$type": "dimension" },
+        "xs":          { "$value": "0.875rem", "$type": "dimension" },
+        "sm":          { "$value": "0.95rem", "$type": "dimension" },
+        "md":          { "$value": "1rem", "$type": "dimension" },
+        "lg":          { "$value": "1.2rem", "$type": "dimension" },
+        "xl":          { "$value": "1.55rem", "$type": "dimension" },
+        "display":     { "$value": "2.65rem", "$type": "dimension" }
+      },
+      "weight": {
+        "regular":  { "$value": 400, "$type": "fontWeight" },
+        "medium":   { "$value": 500, "$type": "fontWeight" },
+        "semibold": { "$value": 600, "$type": "fontWeight" },
+        "bold":     { "$value": 700, "$type": "fontWeight" },
+        "heavy":    { "$value": 800, "$type": "fontWeight" }
+      },
+      "lineHeight": {
+        "tight":  { "$value": 1.15, "$type": "number" },
+        "normal": { "$value": 1.45, "$type": "number" }
+      }
+    },
+    "duration": {
+      "instant":         { "$value": "45ms", "$type": "duration" },
+      "hover":           { "$value": "120ms", "$type": "duration" },
+      "fast":            { "$value": "150ms", "$type": "duration" },
+      "standard":        { "$value": "200ms", "$type": "duration" },
+      "spinnerDelay":    { "$value": "1000ms", "$type": "duration" },
+      "qteAnticipation": { "$value": "1000ms", "$type": "duration" },
+      "qteWindow":       { "$value": "1500ms", "$type": "duration" },
+      "qteResolve":      { "$value": "220ms", "$type": "duration" }
+    },
+    "ratio": {
+      "safeZoneDefault": { "$value": 0.9, "$type": "number" },
+      "safeZoneMin":     { "$value": 0.85, "$type": "number" },
+      "safeZoneMax":     { "$value": 1.0, "$type": "number" },
+      "pressScale":      { "$value": 0.96, "$type": "number" },
+      "hoverScale":      { "$value": 1.03, "$type": "number" },
+      "maxFlashArea":    { "$value": 0.2, "$type": "number" },
+      "maxFlashHz":      { "$value": 3, "$type": "number" },
+      "scrimLight":      { "$value": 0.52, "$type": "number" },
+      "scrimMedium":     { "$value": 0.72, "$type": "number" },
+      "scrimDark":       { "$value": 0.88, "$type": "number" },
+      "scrimPanel":      { "$value": 0.92, "$type": "number" },
+      "scrimBackdrop":   { "$value": 0.82, "$type": "number" },
+      "glyphScaleS":     { "$value": 0.85, "$type": "number" },
+      "glyphScaleM":     { "$value": 1.0, "$type": "number" },
+      "glyphScaleL":     { "$value": 1.25, "$type": "number" },
+      "glyphScaleXl":    { "$value": 1.5, "$type": "number" },
+      "disabledOpacity": { "$value": 0.88, "$type": "number" }
+    },
+    "border": {
+      "thin":   { "$value": "1px", "$type": "dimension" },
+      "base":   { "$value": "1.5px", "$type": "dimension" },
+      "strong": { "$value": "2px", "$type": "dimension" },
+      "focus":  { "$value": "3px", "$type": "dimension" }
+    },
+    "z": {
+      "canvas":    { "$value": 1, "$type": "number" },
+      "hud":       { "$value": 15, "$type": "number" },
+      "qte":       { "$value": 55, "$type": "number" },
+      "menu":      { "$value": 60, "$type": "number" },
+      "modal":     { "$value": 70, "$type": "number" },
+      "confirm":   { "$value": 80, "$type": "number" },
+      "announcer": { "$value": 95, "$type": "number" }
+    },
+    "easing": {
+      "standard": { "$value": "cubic-bezier(0.22, 1, 0.36, 1)", "$type": "cubicBezier" },
+      "snappy":   { "$value": "cubic-bezier(0.2, 0.8, 0.2, 1)", "$type": "cubicBezier" }
+    }
+  },
+  "semantic": {
+    "color": {
+      "bg": {
+        "deep": {
+          "$value": "{global.color.slate.900}",
+          "$type": "color",
+          "$description": "Fondo base profundo para el Edge Layer y capas recedidas.",
+          "$extensions": { "modes": { "default": "{global.color.slate.900}", "high-contrast": "{global.color.slate.960}", "colorblind-safe": "{global.color.slate.900}" } }
+        },
+        "recessed": {
+          "$value": "{global.color.slate.850}",
+          "$type": "color",
+          "$description": "Fondo de carriles, campos hundidos y vistas previas internas.",
+          "$extensions": { "modes": { "default": "{global.color.slate.850}", "high-contrast": "{global.color.slate.920}", "colorblind-safe": "{global.color.slate.850}" } }
+        }
+      },
+      "surface": {
+        "menu": {
+          "base": {
+            "$value": "{global.color.slate.800}",
+            "$type": "color",
+            "$description": "Superficie arquitectónica principal de paneles y tarjetas de menú.",
+            "$extensions": { "modes": { "default": "{global.color.slate.800}", "high-contrast": "{global.color.slate.880}", "colorblind-safe": "{global.color.slate.800}" } }
+          },
+          "elevated": {
+            "$value": "{global.color.slate.700}",
+            "$type": "color",
+            "$description": "Superficie elevada para estado hover y tarjetas secundarias interactivas.",
+            "$extensions": { "modes": { "default": "{global.color.slate.700}", "high-contrast": "{global.color.slate.820}", "colorblind-safe": "{global.color.slate.700}" } }
+          }
+        }
+      },
+      "border": {
+        "subtle": {
+          "$value": "{global.color.slate.600}",
+          "$type": "color",
+          "$description": "Divisor decorativo interior de bajo peso visual.",
+          "$extensions": { "modes": { "default": "{global.color.slate.600}", "high-contrast": "{global.color.slate.350}", "colorblind-safe": "{global.color.slate.550}" } }
+        },
+        "control": {
+          "$value": "{global.color.slate.500}",
+          "$type": "color",
+          "$description": "Contorno interactivo de botones, switches y sliders con contraste no-textual >= 3:1.",
+          "$extensions": { "modes": { "default": "{global.color.slate.500}", "high-contrast": "{global.color.slate.200}", "colorblind-safe": "{global.color.slate.450}" } }
+        }
+      },
+      "text": {
+        "primary": {
+          "$value": "{global.color.slate.100}",
+          "$type": "color",
+          "$description": "Tipografía principal de títulos, etiquetas y cuerpo con contraste AA/AAA.",
+          "$extensions": { "modes": { "default": "{global.color.slate.100}", "high-contrast": "{global.color.slate.0}", "colorblind-safe": "{global.color.slate.100}" } }
+        },
+        "secondary": {
+          "$value": "{global.color.slate.250}",
+          "$type": "color",
+          "$description": "Tipografía secundaria y descripciones de apoyo (APCA |Lc| >= 60).",
+          "$extensions": { "modes": { "default": "{global.color.slate.250}", "high-contrast": "{global.color.slate.120}", "colorblind-safe": "{global.color.slate.220}" } }
+        },
+        "disabled": {
+          "$value": "{global.color.slate.400}",
+          "$type": "color",
+          "$description": "Etiqueta legible para controles bloqueados o deshabilitados (contraste >= 3:1).",
+          "$extensions": { "modes": { "default": "{global.color.slate.400}", "high-contrast": "{global.color.slate.300}", "colorblind-safe": "{global.color.slate.380}" } }
+        }
+      },
+      "action": {
+        "primary": {
+          "$value": "{global.color.brass.500}",
+          "$type": "color",
+          "$description": "Acento principal único controlado (latón mate / Okabe-Ito naranja) para CTA primario y selección.",
+          "$extensions": { "modes": { "default": "{global.color.brass.500}", "high-contrast": "{global.color.brass.300}", "colorblind-safe": "{global.color.okabe.orange500}" } }
+        },
+        "primaryHover": {
+          "$value": "{global.color.brass.400}",
+          "$type": "color",
+          "$description": "Realce sutil del acento primario bajo cursor fino.",
+          "$extensions": { "modes": { "default": "{global.color.brass.400}", "high-contrast": "{global.color.brass.150}", "colorblind-safe": "{global.color.okabe.orange400}" } }
+        },
+        "primaryPressed": {
+          "$value": "{global.color.brass.700}",
+          "$type": "color",
+          "$description": "Tono hundido del acento primario durante pulsación activa (< 60 ms).",
+          "$extensions": { "modes": { "default": "{global.color.brass.700}", "high-contrast": "{global.color.brass.500}", "colorblind-safe": "{global.color.okabe.orange700}" } }
+        },
+        "onPrimary": {
+          "$value": "{global.color.slate.950}",
+          "$type": "color",
+          "$description": "Texto e iconos de alto contraste sobre el relleno del CTA primario.",
+          "$extensions": { "modes": { "default": "{global.color.slate.950}", "high-contrast": "{global.color.slate.980}", "colorblind-safe": "{global.color.slate.950}" } }
+        }
+      },
+      "focus": {
+        "outer": {
+          "$value": "{global.color.brass.250}",
+          "$type": "color",
+          "$description": "Anillo exterior de foco para teclado/mando claramente distinto del hover.",
+          "$extensions": { "modes": { "default": "{global.color.brass.250}", "high-contrast": "{global.color.brass.100}", "colorblind-safe": "{global.color.okabe.yellow}" } }
+        },
+        "inner": {
+          "$value": "{global.color.slate.900}",
+          "$type": "color",
+          "$description": "Separador interno oscuro del doble anillo de foco.",
+          "$extensions": { "modes": { "default": "{global.color.slate.900}", "high-contrast": "{global.color.slate.980}", "colorblind-safe": "{global.color.slate.900}" } }
+        }
+      },
+      "status": {
+        "dangerText": {
+          "$value": "{global.color.accent.roseLight}",
+          "$type": "color",
+          "$description": "Texto e iconos de peligro/error con luminancia elevada que nunca colapsa en fondo oscuro.",
+          "$extensions": { "modes": { "default": "{global.color.accent.roseLight}", "high-contrast": "{global.color.accent.roseHi}", "colorblind-safe": "{global.color.okabe.vermilion}" } }
+        },
+        "dangerSurface": {
+          "$value": "{global.color.accent.roseDeep}",
+          "$type": "color",
+          "$description": "Superficie de acción destructiva o alerta crítica emparejada con texto claro.",
+          "$extensions": { "modes": { "default": "{global.color.accent.roseDeep}", "high-contrast": "{global.color.accent.roseDeepHi}", "colorblind-safe": "{global.color.okabe.vermilionDark}" } }
+        },
+        "success": {
+          "$value": "{global.color.accent.emerald}",
+          "$type": "color",
+          "$description": "Confirmación positiva, éxito de QTE y estado guardado.",
+          "$extensions": { "modes": { "default": "{global.color.accent.emerald}", "high-contrast": "{global.color.accent.emeraldHi}", "colorblind-safe": "{global.color.okabe.sky}" } }
+        },
+        "warning": {
+          "$value": "{global.color.brass.350}",
+          "$type": "color",
+          "$description": "Advertencia contextual y precaución sin depender solo de color.",
+          "$extensions": { "modes": { "default": "{global.color.brass.350}", "high-contrast": "{global.color.brass.200}", "colorblind-safe": "{global.color.okabe.yellow}" } }
+        },
+        "info": {
+          "$value": "{global.color.accent.sky}",
+          "$type": "color",
+          "$description": "Información contextual neutra e indicadores de dispositivo.",
+          "$extensions": { "modes": { "default": "{global.color.accent.sky}", "high-contrast": "{global.color.accent.skyHi}", "colorblind-safe": "{global.color.okabe.purple}" } }
+        }
+      },
+      "qte": {
+        "anticipation": {
+          "$value": "{global.color.brass.500}",
+          "$type": "color",
+          "$description": "Color del anillo de anticipación obligatorio de 1.0 s antes de abrir la ventana QTE.",
+          "$extensions": { "modes": { "default": "{global.color.brass.500}", "high-contrast": "{global.color.brass.300}", "colorblind-safe": "{global.color.okabe.yellow}" } }
+        },
+        "window": {
+          "$value": "{global.color.accent.emerald}",
+          "$type": "color",
+          "$description": "Color de ventana activa abierta en el motor QTE (acompañado de doble contorno y sonido).",
+          "$extensions": { "modes": { "default": "{global.color.accent.emerald}", "high-contrast": "{global.color.accent.emeraldHi}", "colorblind-safe": "{global.color.okabe.sky}" } }
+        },
+        "urgent": {
+          "$value": "{global.color.accent.coral}",
+          "$type": "color",
+          "$description": "Color de último tercio de ventana QTE — libre de rojo saturado por seguridad fotosensible.",
+          "$extensions": { "modes": { "default": "{global.color.accent.coral}", "high-contrast": "{global.color.accent.coralHi}", "colorblind-safe": "{global.color.okabe.vermilion}" } }
+        },
+        "scrim": {
+          "$value": "{global.color.neutral.scrimBase}",
+          "$type": "color",
+          "$description": "Respaldo oscuro configurable detrás del glifo QTE para legibilidad extrema en combate.",
+          "$extensions": { "modes": { "default": "{global.color.neutral.scrimBase}", "high-contrast": "{global.color.slate.980}", "colorblind-safe": "{global.color.neutral.scrimBase}" } }
+        }
+      }
+    },
+    "space": {
+      "controlGap": {
+        "$value": "{global.space.3}",
+        "$type": "dimension",
+        "$description": "Separación mínima entre controles interactivos (supera >= 8 px obligatorio)."
+      },
+      "sectionGap": {
+        "$value": "{global.space.5}",
+        "$type": "dimension",
+        "$description": "Separación vertical entre bloques lógicos de un menú."
+      },
+      "panelPad": {
+        "$value": "{global.space.5}",
+        "$type": "dimension",
+        "$description": "Relleno interno estándar para paneles modulares 9-slice."
+      },
+      "inlineGap": {
+        "$value": "{global.space.2}",
+        "$type": "dimension",
+        "$description": "Espacio entre glifo SVG y etiqueta textual dentro de un botón."
+      },
+      "safeInsetFallback": {
+        "$value": "{global.space.4}",
+        "$type": "dimension",
+        "$description": "Margen de seguridad por defecto cuando no existen safe-area-insets del sistema."
+      }
+    },
+    "radius": {
+      "panel": {
+        "$value": "{global.radius.lg}",
+        "$type": "dimension",
+        "$description": "Radio modular para ventanas y modales principales."
+      },
+      "control": {
+        "$value": "{global.radius.md}",
+        "$type": "dimension",
+        "$description": "Radio para botones, tarjetas de ajuste y campos."
+      },
+      "pill": {
+        "$value": "{global.radius.pill}",
+        "$type": "dimension",
+        "$description": "Radio completo para interruptores y etiquetas de estado."
+      }
+    },
+    "font": {
+      "display": {
+        "$value": "{global.font.family.display}",
+        "$type": "fontFamily",
+        "$description": "Tipografía display editorial para títulos y emblemas."
+      },
+      "body": {
+        "$value": "{global.font.family.body}",
+        "$type": "fontFamily",
+        "$description": "Tipografía de alta legibilidad para cuerpo, opciones y HUD."
+      },
+      "baseSize": {
+        "$value": "{global.font.size.desktopBase}",
+        "$type": "dimension",
+        "$description": "Tamaño base legible a 1080p en escritorio (>= 18 px); escalable a TV (26 px) y hasta 200%."
+      },
+      "tvBaseSize": {
+        "$value": "{global.font.size.tvBase}",
+        "$type": "dimension",
+        "$description": "Tamaño base legible a 1080p en modo TV / consola (>= 26 px)."
+      }
+    },
+    "duration": {
+      "instant": {
+        "$value": "{global.duration.instant}",
+        "$type": "duration",
+        "$description": "Respuesta táctil del estado Pressed (< 60 ms)."
+      },
+      "hover": {
+        "$value": "{global.duration.hover}",
+        "$type": "duration",
+        "$description": "Transición de realce en estado Hover (80–150 ms, nunca > 250 ms)."
+      },
+      "panelTransition": {
+        "$value": "{global.duration.standard}",
+        "$type": "duration",
+        "$description": "Transición de apertura y cambio de pestaña mediante transform y opacity."
+      },
+      "spinnerDelay": {
+        "$value": "{global.duration.spinnerDelay}",
+        "$type": "duration",
+        "$description": "Espera mínima antes de mostrar spinner en estado Loading (< 1 s se suprime)."
+      },
+      "qteAnticipation": {
+        "$value": "{global.duration.qteAnticipation}",
+        "$type": "duration",
+        "$description": "Duración obligatoria del anillo de anticipación QTE antes de abrir ventana."
+      },
+      "qteWindow": {
+        "$value": "{global.duration.qteWindow}",
+        "$type": "duration",
+        "$description": "Duración base de la ventana activa QTE (1.0x)."
+      }
+    },
+    "ratio": {
+      "safeZoneDefault": {
+        "$value": "{global.ratio.safeZoneDefault}",
+        "$type": "number",
+        "$description": "Proporción interior Title-Safe por defecto (0.9 = 90%)."
+      },
+      "hoverScale": {
+        "$value": "{global.ratio.hoverScale}",
+        "$type": "number",
+        "$description": "Incremento sutil de escala en Hover (+3%)."
+      },
+      "pressScale": {
+        "$value": "{global.ratio.pressScale}",
+        "$type": "number",
+        "$description": "Reducción táctil en la cara visual del botón Pressed manteniendo el hitbox fijo."
+      },
+      "scrimPanel": {
+        "$value": "{global.ratio.scrimPanel}",
+        "$type": "number",
+        "$description": "Opacidad de fondo de paneles de menú sobre escenas ilustradas."
+      },
+      "scrimBackdrop": {
+        "$value": "{global.ratio.scrimBackdrop}",
+        "$type": "number",
+        "$description": "Opacidad del telón detrás de modales de confirmación."
+      },
+      "maxFlashArea": {
+        "$value": "{global.ratio.maxFlashArea}",
+        "$type": "number",
+        "$description": "Fracción máxima de pantalla permitida para pulsos luminosos XAG v3.2."
+      },
+      "maxFlashHz": {
+        "$value": "{global.ratio.maxFlashHz}",
+        "$type": "number",
+        "$description": "Límite máximo de destellos por segundo para seguridad fotosensible."
+      }
+    },
+    "z": {
+      "canvas":    { "$value": "{global.z.canvas}", "$type": "number", "$description": "Capa de simulación en Canvas." },
+      "hud":       { "$value": "{global.z.hud}", "$type": "number", "$description": "Capa base de HUD en gameplay." },
+      "qte":       { "$value": "{global.z.qte}", "$type": "number", "$description": "Overlay vectorial QTE sobre la escena." },
+      "menu":      { "$value": "{global.z.menu}", "$type": "number", "$description": "Menú principal y pantallas completas." },
+      "modal":     { "$value": "{global.z.modal}", "$type": "number", "$description": "Modales de ajustes y escena de práctica." },
+      "confirm":   { "$value": "{global.z.confirm}", "$type": "number", "$description": "Diálogos modales destructivos de confirmación." },
+      "announcer": { "$value": "{global.z.announcer}", "$type": "number", "$description": "Regiones aria-live fuera de subárboles inert." }
+    },
+    "easing": {
+      "standard": {
+        "$value": "{global.easing.standard}",
+        "$type": "cubicBezier",
+        "$description": "Curva de desaceleración sobria para entradas de panel."
+      },
+      "snappy": {
+        "$value": "{global.easing.snappy}",
+        "$type": "cubicBezier",
+        "$description": "Curva rápida para hover, focus y respuestas táctiles."
+      }
+    }
+  },
+  "component": {
+    "control": {
+      "minTarget": {
+        "$value": "{global.space.11}",
+        "$type": "dimension",
+        "$description": "Área táctil y clicable mínima obligatoria (44×44 px)."
+      },
+      "borderWidth": {
+        "$value": "{global.border.base}",
+        "$type": "dimension",
+        "$description": "Grosor base del contorno estructural de controles."
+      },
+      "selectedBorderWidth": {
+        "$value": "{global.border.strong}",
+        "$type": "dimension",
+        "$description": "Grosor reforzado para pestañas y toggles seleccionados."
+      }
+    },
+    "focus": {
+      "ring": {
+        "width": {
+          "$value": "{global.border.focus}",
+          "$type": "dimension",
+          "$description": "Grosor del anillo exterior de foco (>= 2 px)."
+        },
+        "offset": {
+          "$value": "{global.border.focus}",
+          "$type": "dimension",
+          "$description": "Separación entre el control y el anillo exterior de foco."
+        },
+        "innerWidth": {
+          "$value": "{global.border.strong}",
+          "$type": "dimension",
+          "$description": "Grosor del separador interior del doble anillo."
+        }
+      }
+    },
+    "qte": {
+      "ring": {
+        "stroke": {
+          "anticipation": {
+            "$value": "{semantic.color.qte.anticipation}",
+            "$type": "color",
+            "$description": "Sobrescritura de trazo del anillo en fase de anticipación."
+          },
+          "window": {
+            "$value": "{semantic.color.qte.window}",
+            "$type": "color",
+            "$description": "Sobrescritura de trazo del anillo en ventana activa."
+          },
+          "urgent": {
+            "$value": "{semantic.color.qte.urgent}",
+            "$type": "color",
+            "$description": "Sobrescritura de trazo del anillo en tramo urgente (no rojo saturado)."
+          }
+        }
+      },
+      "scrim": {
+        "opacity": {
+          "light":  { "$value": "{global.ratio.scrimLight}", "$type": "number", "$description": "Opacidad del scrim claro tras el glifo QTE." },
+          "medium": { "$value": "{global.ratio.scrimMedium}", "$type": "number", "$description": "Opacidad del scrim medio tras el glifo QTE." },
+          "dark":   { "$value": "{global.ratio.scrimDark}", "$type": "number", "$description": "Opacidad del scrim oscuro tras el glifo QTE." }
+        }
+      },
+      "glyph": {
+        "scale": {
+          "s":  { "$value": "{global.ratio.glyphScaleS}", "$type": "number", "$description": "Escala pequeña de glifo QTE." },
+          "m":  { "$value": "{global.ratio.glyphScaleM}", "$type": "number", "$description": "Escala estándar de glifo QTE." },
+          "l":  { "$value": "{global.ratio.glyphScaleL}", "$type": "number", "$description": "Escala grande de glifo QTE." },
+          "xl": { "$value": "{global.ratio.glyphScaleXl}", "$type": "number", "$description": "Escala extra grande de glifo QTE." }
+        }
+      }
+    }
+  }
+}

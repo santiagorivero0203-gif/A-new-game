@@ -57,7 +57,8 @@ export class QTEEngine {
     try {
       if (typeof localStorage === 'undefined') return false;
       return localStorage.getItem(QTE_ASSIST_KEY) === '1';
-    } catch (_) {
+    } catch (err) {
+      console.warn('[QTEEngine] No se pudo leer preferencia QTE:', err?.message || err);
       return false;
     }
   }
@@ -67,9 +68,19 @@ export class QTEEngine {
     try {
       if (typeof window === 'undefined' || !window.matchMedia) return false;
       return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    } catch (_) {
+    } catch (err) {
+      console.warn('[QTEEngine] No se pudo detectar prefers-reduced-motion:', err?.message || err);
       return false;
     }
+  }
+
+  /**
+   * Enlaza el nuevo motor determinista `QTEViewModel` para ejecutar los QTEs de combate
+   * con anticipación de 1.0 s, ventana de 1.5 s, input buffering y reglas XAG v3.2.
+   * @param {import('./QTEViewModel.js').QTEViewModel|null} viewModel
+   */
+  setViewModel(viewModel) {
+    this._qteViewModel = viewModel || null;
   }
 
   /**
@@ -82,7 +93,9 @@ export class QTEEngine {
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(QTE_ASSIST_KEY, this.assistEnabled ? '1' : '0');
       }
-    } catch (_) {}
+    } catch (err) {
+      console.warn('[QTEEngine] No se pudo guardar preferencia QTE:', err?.message || err);
+    }
   }
 
   /**
@@ -264,6 +277,20 @@ export class QTEEngine {
     if (!isHighTier) return false;
 
     const duration = this.assistEnabled ? 0.78 : 0.58;
+    if (this._qteViewModel) {
+      this._qteViewModel.start({
+        id: `combat_${kind}_${Date.now()}`,
+        action: kind === 'blade_clash' ? 'parry' : 'attack',
+        mode: 'tap',
+        direction: '▲',
+        worldTarget: target.pos ? { x: target.pos.x + (target.width || 0) * 0.5, y: target.pos.y } : null,
+        failureConsequence: 'tactical_damage',
+        onComplete: (outcome) => {
+          this._lastResolvedGrade = outcome?.grade || 'miss';
+          if (typeof onResolve === 'function') onResolve(this._lastResolvedGrade);
+        }
+      });
+    }
     this.activeCombatQte = {
       kind,
       target,
@@ -271,6 +298,7 @@ export class QTEEngine {
       elapsed: 0,
       duration,
       sweetCenter: 0.68,
+      viaViewModel: Boolean(this._qteViewModel),
       onResolve: typeof onResolve === 'function' ? onResolve : null
     };
     this.combatCooldown = 12.0;
@@ -291,11 +319,14 @@ export class QTEEngine {
     if (!q) return;
 
     if (!q.target || q.target.isDead || !q.player || q.player.isDead) {
+      if (q.viaViewModel && this._qteViewModel) this._qteViewModel.skip();
       this._endCombatQte(context, 'miss');
       return;
     }
 
-    q.elapsed += rawDt;
+    if (context?.camera && typeof context.camera.setShakeSuppressed === 'function') {
+      context.camera.setShakeSuppressed(true);
+    }
     if (context?.engine && context.engine.hitStopTimer <= 0) {
       context.engine.setTimeScale(0.24);
     }
@@ -303,16 +334,32 @@ export class QTEEngine {
       context.camera.targetZoomBoost = Math.max(context.camera.targetZoomBoost || 0, 0.16);
     }
 
-    const inp = context?.inputManager;
+    // FIX HITO 0: `_gameContext` expone `context.input` (no `context.inputManager`)
+    const inp = context?.input || context?.inputManager;
     const triggered = Boolean(
       inp && (
-        inp.isKeyPressed('KeyJ') ||
-        inp.isKeyPressed('KeyK') ||
-        inp.isKeyPressed('KeyE') ||
-        inp.isKeyPressed('Space') ||
-        inp.isAttackTriggered?.()
+        inp.isAttackPressed ||
+        inp.isDashPressed ||
+        inp.isKeyPressed?.('KeyJ') ||
+        inp.isKeyPressed?.('KeyK') ||
+        inp.isKeyPressed?.('KeyE') ||
+        inp.isKeyPressed?.('Space')
       )
     );
+
+    if (q.viaViewModel && this._qteViewModel) {
+      const vmSnap = this._qteViewModel.getSnapshot();
+      if (triggered && vmSnap.active && vmSnap.action) {
+        this._qteViewModel.handleActionDown(vmSnap.action);
+      }
+      this._qteViewModel.step(rawDt);
+      if (!this._qteViewModel.getSnapshot().active) {
+        this._endCombatQte(context, this._lastResolvedGrade || 'bronze', true);
+      }
+      return;
+    }
+
+    q.elapsed += rawDt;
 
     if (triggered && q.elapsed >= 0.08) {
       const p = q.elapsed / q.duration;
@@ -328,7 +375,7 @@ export class QTEEngine {
   }
 
   /** @private */
-  _endCombatQte(context, grade) {
+  _endCombatQte(context, grade, alreadyResolved = false) {
     const q = this.activeCombatQte;
     this.activeCombatQte = null;
     this._lastResolvedGrade = grade;
@@ -337,19 +384,23 @@ export class QTEEngine {
     }
     if (context?.camera) {
       context.camera.targetZoomBoost = 0;
+      if (typeof context.camera.setShakeSuppressed === 'function') {
+        context.camera.setShakeSuppressed(false);
+      }
     }
-    if (q && q.onResolve) {
+    if (!alreadyResolved && q && q.onResolve) {
       q.onResolve(grade);
     }
   }
 
   /**
    * Dibuja el anillo rúnico pixel-art de latón contrayéndose sobre el enemigo en `#main-canvas`.
+   * Cuando `QTEViewModel` + `QTEOverlayView` están enlazados, el render lo realiza SVG/GPU.
    * @param {CanvasRenderingContext2D} ctx
    */
   renderCombatOverlay(ctx) {
     const q = this.activeCombatQte;
-    if (!q || !ctx || !q.target) return;
+    if (!q || q.viaViewModel || !ctx || !q.target) return;
 
     const cx = Math.round(q.target.pos.x + q.target.width * 0.5);
     const cy = Math.round(q.target.pos.y + q.target.height * 0.45);
