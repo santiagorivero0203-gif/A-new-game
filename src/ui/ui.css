@@ -946,8 +946,58 @@ body.dialogue-open .combo-hud {
   pointer-events: none;
 }
 
+.hud-minimap-collapse-btn {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  z-index: 4;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(13, 19, 28, 0.96);
+  border: 1.5px solid rgba(212, 163, 73, 0.72);
+  color: #e7c97f;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.hud-minimap-collapse-btn:hover,
+.hud-minimap-collapse-btn:focus-visible {
+  background: rgba(34, 47, 64, 0.98);
+  transform: scale(1.08);
+  outline: none;
+}
+
+.hud-minimap-collapse-btn .mm-icon-show {
+  display: none;
+}
+
 .hud-minimap-wrap.is-collapsed {
-  padding: 5px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+}
+
+.hud-minimap-wrap.is-collapsed .hud-minimap-collapse-btn {
+  position: static;
+  width: 20px;
+  height: 20px;
+  box-shadow: none;
+}
+
+.hud-minimap-wrap.is-collapsed .hud-minimap-collapse-btn .mm-icon-hide {
+  display: none;
+}
+
+.hud-minimap-wrap.is-collapsed .hud-minimap-collapse-btn .mm-icon-show {
+  display: block;
 }
 
 .hud-minimap-wrap.is-collapsed canvas {
@@ -6850,6 +6900,32 @@ body.tutorial-active #virtual-gamepad .touch-actions-cluster:not(.tutorial-spotl
 
 .hud-journal-toast.hidden {
   display: none;
+}
+
+body.touch-controls-active .hud-journal-toast {
+  top: calc(var(--safe-top, 8px) + 56px);
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translateX(-50%);
+  max-width: min(320px, 62vw);
+  padding: 6px 12px;
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 900px), (max-height: 540px) {
+  .hud-journal-toast {
+    top: calc(var(--safe-top, 8px) + 56px);
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    transform: translateX(-50%);
+    max-width: min(320px, 62vw);
+    padding: 6px 12px;
+    font-size: 11px;
+    text-align: center;
+  }
 }
 
 .st-journal-subtabs {

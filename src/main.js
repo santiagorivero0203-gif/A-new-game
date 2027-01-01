@@ -757,17 +757,37 @@ function _pulseSettingCard(btnEl) {
  * Sincroniza el estado visual del interruptor animado de Minimapa en Ajustes.
  * @private
  */
+const btnMinimapCollapse = document.getElementById('btn-minimap-collapse');
+
 function syncMinimapBtnLabel() {
-  if (!btnToggleMinimap) return;
   const visible = !minimapRenderer.collapsed;
-  const txtEl = btnToggleMinimap.querySelector('.st-switch-state-text');
-  if (txtEl) txtEl.textContent = visible ? 'VISIBLE' : 'PLEGADO';
-  else btnToggleMinimap.textContent = visible ? 'VISIBLE' : 'PLEGADO';
-  btnToggleMinimap.classList.toggle('is-on', visible);
-  btnToggleMinimap.classList.toggle('is-off', !visible);
-  btnToggleMinimap.setAttribute('aria-checked', visible ? 'true' : 'false');
+  if (btnToggleMinimap) {
+    const txtEl = btnToggleMinimap.querySelector('.st-switch-state-text');
+    if (txtEl) txtEl.textContent = visible ? 'VISIBLE' : 'PLEGADO';
+    else btnToggleMinimap.textContent = visible ? 'VISIBLE' : 'PLEGADO';
+    btnToggleMinimap.classList.toggle('is-on', visible);
+    btnToggleMinimap.classList.toggle('is-off', !visible);
+    btnToggleMinimap.setAttribute('aria-checked', visible ? 'true' : 'false');
+  }
+  if (btnMinimapCollapse) {
+    btnMinimapCollapse.setAttribute('aria-label', visible ? 'Ocultar radar' : 'Mostrar radar');
+    btnMinimapCollapse.setAttribute('title', visible ? 'Ocultar radar [N]' : 'Mostrar radar [N]');
+  }
 }
 syncMinimapBtnLabel();
+
+if (btnMinimapCollapse) {
+  addTouchClick(btnMinimapCollapse, (e) => {
+    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    minimapRenderer.toggleCollapsed();
+    _saveUiPrefs();
+    syncMinimapBtnLabel();
+    if (audioManager && typeof audioManager.playRunicResonance === 'function') {
+      audioManager.playRunicResonance();
+    }
+  });
+}
 
 if (hudMinimapWrap) {
   addTouchClick(hudMinimapWrap, (e) => {

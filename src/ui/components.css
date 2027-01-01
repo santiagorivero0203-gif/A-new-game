@@ -1264,18 +1264,141 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-height: 540px) {
+  .ui-arch-screen,
+  .ui-arch-modal {
+    --ui-font-base: 13px;
+    --ui-space-panel-pad: 12px;
+    --ui-space-section-gap: 10px;
+    --ui-space-control-gap: 8px;
+    --ui-space-inline-gap: 6px;
+  }
   .ui-panel-9slice {
-    padding: var(--ui-space-control-gap);
+    padding: var(--ui-space-control-gap) var(--ui-space-panel-pad);
+  }
+  .ui-9slice-corner {
+    width: 12px;
+    height: 12px;
+  }
+  .ui-arch-modal {
+    padding: var(--ui-space-inline-gap);
   }
   .ui-modal-shell {
-    max-height: 96vh;
+    max-height: 96dvh;
+    gap: var(--ui-space-inline-gap);
+    padding: var(--ui-space-control-gap) var(--ui-space-panel-pad);
+  }
+  .ui-modal-header {
+    align-items: center;
+    gap: var(--ui-space-inline-gap);
+    flex-wrap: nowrap;
+  }
+  .ui-modal-heading-group {
+    flex: 1 1 auto;
+  }
+  .ui-modal-title {
+    font-size: calc(var(--ui-font-base) * 1.25 * var(--ui-text-scale));
+    line-height: 1.15;
+  }
+  .ui-modal-subtitle {
+    font-size: calc(var(--ui-font-base) * 0.8 * var(--ui-text-scale));
+    line-height: 1.25;
+  }
+  .ui-modal-header .ui-btn {
+    width: auto;
+    flex-shrink: 0;
+    min-height: 36px;
+  }
+  .ui-modal-header .ui-btn-face {
+    min-height: 36px;
+    padding: var(--ui-space-inline-gap) var(--ui-space-control-gap);
+  }
+  .ui-tabs-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: var(--ui-space-inline-gap);
+    padding-bottom: var(--ui-space-inline-gap);
+    flex-shrink: 0;
+    scrollbar-width: none;
+  }
+  .ui-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+    min-height: 36px;
+    padding: 4px var(--ui-space-control-gap);
+    font-size: calc(var(--ui-font-base) * 0.88 * var(--ui-text-scale));
+  }
+  .ui-settings-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: var(--ui-space-inline-gap);
+  }
+  .ui-settings-list {
+    gap: var(--ui-space-inline-gap);
+  }
+  .ui-setting-row {
+    padding: var(--ui-space-inline-gap) var(--ui-space-control-gap);
+    gap: var(--ui-space-inline-gap);
+  }
+  .ui-setting-copy {
+    flex: 1 1 160px;
+  }
+  .ui-setting-label {
+    font-size: var(--ui-font-base);
+    line-height: 1.2;
+  }
+  .ui-setting-desc {
+    font-size: calc(var(--ui-font-base) * 0.82 * var(--ui-text-scale));
+    line-height: 1.25;
+  }
+  .ui-segmented-group {
+    gap: 4px;
+  }
+  .ui-segmented-btn,
+  .ui-switch {
+    min-height: 36px;
+    min-width: 36px;
+    padding: 4px var(--ui-space-inline-gap);
+    font-size: calc(var(--ui-font-base) * 0.84 * var(--ui-text-scale));
+  }
+  .ui-btn-face {
+    min-height: 38px;
+    padding: var(--ui-space-inline-gap) var(--ui-space-control-gap);
+  }
+  .ui-footer-bar {
+    padding: 4px var(--ui-space-inline-gap);
+    gap: var(--ui-space-inline-gap);
+  }
+  .ui-prompt-pair,
+  .ui-glyph-badge {
+    font-size: calc(var(--ui-font-base) * 0.78 * var(--ui-text-scale));
   }
   .ui-corner-btn {
     padding: var(--ui-space-inline-gap);
+    min-height: 38px;
+    min-width: 38px;
   }
   .ui-corner-btn-label {
     display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .ui-tabs-bar {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-height: 460px) {
+  .ui-modal-subtitle {
+    display: none;
+  }
+  .ui-footer-bar,
+  .ui-modal-footer {
+    display: none;
+  }
+  .ui-arch-modal .ui-modal-shell {
+    max-height: 97dvh;
   }
 }
 

@@ -255,8 +255,18 @@
             </button>
           </div>
 
-          <!-- Minimapa Táctico Periférico Crisp (Clic o [M] Mapa Completo · [N] Plegar) -->
+          <!-- Minimapa Táctico Periférico Crisp (Clic o [M] Mapa Completo · Botón × o [N] Ocultar) -->
           <div id="hud-minimap-wrap" class="hud-minimap-wrap" role="button" tabindex="0" aria-label="Abrir Mapa Regional Completo (Tecla M)" title="Abrir Mapa Regional Completo (Clic o [M] · [N] Plegar)">
+            <button type="button" id="btn-minimap-collapse" class="hud-minimap-collapse-btn" aria-label="Ocultar radar" title="Ocultar radar [N]">
+              <svg class="mm-icon-hide" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+              <svg class="mm-icon-show" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z" />
+                <circle cx="12" cy="12" r="2.5" />
+              </svg>
+            </button>
             <canvas id="hud-minimap-canvas" width="96" height="96"></canvas>
             <span class="hud-minimap-badge">
               <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -786,8 +796,8 @@
                   <div class="st-setting-card">
                     <div class="st-setting-info">
                       <div>
-                        <strong>Accesibilidad, Tema y QTEs (XAG v3.2)</strong>
-                        <p>Alto contraste, daltonismo, texto 200%, glifos multi-mando, Hold/Toggle y Sala de Prueba QTE.</p>
+                        <strong>Accesibilidad y Controles</strong>
+                        <p>Alto contraste, daltonismo, texto grande, iconos de mando y ayudas de reflejos.</p>
                       </div>
                     </div>
                     <button type="button" id="btn-open-a11y-settings" class="cel-action-btn primary">ABRIR AJUSTES</button>

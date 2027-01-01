@@ -132,6 +132,42 @@ export function computePerimeterTrees(levelData, terrainGrid = null) {
     );
   };
 
+  const portalProps = Array.isArray(levelData.props)
+    ? levelData.props.filter((p) => p && (
+      p.propType === 'door_portal'
+      || p.propType === 'stairs_portal'
+      || p.doorStyle === 'cave_entrance'
+    ))
+    : [];
+
+  const isInsidePortalSafeZone = (tx, ty) => {
+    if (portalProps.length === 0) return false;
+    // Margen generoso alrededor del arco de puerta/cueva para que ni tronco ni copa tapen el acceso
+    const ax1 = tx + 10;
+    const ay1 = ty + 14;
+    const ax2 = tx + 74;
+    const ay2 = ty + 96;
+    for (let i = 0; i < portalProps.length; i++) {
+      const p = portalProps[i];
+      const px = typeof p.x === 'number' ? p.x : 0;
+      const py = typeof p.y === 'number' ? p.y : 0;
+      const pw = typeof p.width === 'number' && p.width > 0 ? p.width : 84;
+      const ph = typeof p.height === 'number' && p.height > 0 ? p.height : 72;
+      const padX = p.doorStyle === 'cave_entrance' ? 40 : 22;
+      const padTop = p.doorStyle === 'cave_entrance' ? 28 : 16;
+      const padBottom = p.doorStyle === 'cave_entrance' ? 24 : 18;
+      if (
+        ax1 <= px + pw + padX
+        && ax2 >= px - padX
+        && ay1 <= py + ph + padBottom
+        && ay2 >= py - padTop
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   const isTrunkOnBlockedTile = (tx, ty) => {
     if (!grid) return false;
     // Hitbox canónica del tronco de Tree.js (offsetX: 30, offsetY: 78, w: 24, h: 18)
@@ -152,6 +188,7 @@ export function computePerimeterTrees(levelData, terrainGrid = null) {
   const trees = [];
   const tryPushTree = (tx, ty) => {
     if (isInsideCaveSafeZone(tx, ty)) return;
+    if (isInsidePortalSafeZone(tx, ty)) return;
     if (isTrunkOnBlockedTile(tx, ty)) return;
     trees.push({ x: tx, y: ty });
   };

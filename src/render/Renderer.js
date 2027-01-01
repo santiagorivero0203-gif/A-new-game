@@ -223,8 +223,11 @@ export class Renderer {
         && (ent.hasTag('player') || ent.hasTag('enemy') || ent.hasTag('npc'));
       if (!isActor) continue;
 
+      const elevLiftY = ent.visualElevation > 1
+        ? -Math.round((Math.max(1, ent.visualElevation) - 1) * 10)
+        : 0;
       const fx = ent.pos.x + ent.width * 0.5;
-      const fy = ent.pos.y + ent.height - 3;
+      const fy = ent.pos.y + ent.height - 3 + elevLiftY;
       let sx = sunSkewX * 0.45;
       let sy = 2;
 
