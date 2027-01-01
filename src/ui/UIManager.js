@@ -1278,7 +1278,20 @@ export class UIManager {
   updateHordeHUD(stateManager) {
     if (!stateManager) return;
 
-    // 0. Rumbo / Objetivo Activo del Nivel y Brújula Funcional estilo God of War Ragnarök
+    // 0. Visibilidad contextual de la brújula superior: se oculta en interiores, diálogos, tutoriales y menús de objeto
+    if (this.objectiveTracker) {
+      const isInterior = Boolean(stateManager.get('is_interior'));
+      const oamOpen = Boolean(document.getElementById('object-action-modal') && !document.getElementById('object-action-modal').classList.contains('hidden'));
+      const tutOpen = Boolean(document.getElementById('tutorial-guide-overlay') && !document.getElementById('tutorial-guide-overlay').classList.contains('hidden'));
+      const showcaseOpen = document.body.classList.contains('showcase-active');
+      const shouldHideCompass = isInterior || this._dialogueVisible || oamOpen || tutOpen || showcaseOpen;
+      if (this._lastCompassHidden !== shouldHideCompass) {
+        this._lastCompassHidden = shouldHideCompass;
+        this.objectiveTracker.classList.toggle('is-compass-hidden', shouldHideCompass);
+      }
+    }
+
+    // 1. Rumbo / Objetivo Activo del Nivel y Brújula Funcional estilo God of War Ragnarök
     const rawObjective = stateManager.get('level_objective') || 'Explora el Claro del Santuario';
     const isMobile = this._isMobileActive();
     if (rawObjective !== this._lastRawObjective || isMobile !== this._lastObjectiveMobile) {

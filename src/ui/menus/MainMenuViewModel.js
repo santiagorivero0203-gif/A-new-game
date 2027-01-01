@@ -23,6 +23,7 @@ export class MainMenuViewModel {
     this._listeners = new Set();
     this._launching = false;
     this.state = {
+      screenPhase: 'title',
       hasSave: false,
       profileName: '',
       locationName: '',
@@ -75,6 +76,20 @@ export class MainMenuViewModel {
 
   retryLoad() {
     this.refresh();
+  }
+
+  /** Avanza de la pantalla de título minimalista a las 3 opciones principales. */
+  enterMenu() {
+    if (this.state.screenPhase === 'menu') return;
+    this.state = { ...this.state, screenPhase: 'menu' };
+    this._emit();
+  }
+
+  /** Vuelve de las opciones principales a la pantalla de título minimalista. */
+  returnToTitle() {
+    if (this.state.screenPhase === 'title') return;
+    this.state = { ...this.state, screenPhase: 'title' };
+    this._emit();
   }
 
   async playOrContinue() {

@@ -935,6 +935,34 @@ export class AudioManager {
   }
 
   /**
+   * Sonido acogedor al dejarse caer en la cama (amortiguación del colchón + roce de sábanas).
+   */
+  playBedDrop() {
+    this._playTone({ type: 'sine', freqStart: 135, freqEnd: 52, duration: 0.22, gain: 0.22 });
+    this._playNoiseBurst({ duration: 0.26, filterType: 'lowpass', freqStart: 780, freqEnd: 240, q: 0.8, gain: 0.12, delay: 0.03 });
+    this._playNoiseBurst({ duration: 0.20, filterType: 'bandpass', freqStart: 1100, freqEnd: 520, q: 0.9, gain: 0.08, delay: 0.08 });
+  }
+
+  /**
+   * Sonido de apertura de cofre: pestillo metálico, crujido breve de madera y acorde cálido.
+   */
+  playChestOpen() {
+    this._playTone({ type: 'square', freqStart: 620, freqEnd: 290, duration: 0.055, gain: 0.08 });
+    this._playTone({ type: 'sawtooth', freqStart: 165, freqEnd: 245, duration: 0.20, gain: 0.045, delay: 0.06 });
+    this._playNoiseBurst({ duration: 0.14, filterType: 'bandpass', freqStart: 920, freqEnd: 460, q: 1.4, gain: 0.06, delay: 0.08 });
+    this._playTone({ type: 'triangle', freqStart: 587.33, freqEnd: 587.33, duration: 0.18, gain: 0.07, delay: 0.16 });
+    this._playTone({ type: 'triangle', freqStart: 880, freqEnd: 880, duration: 0.24, gain: 0.06, delay: 0.22 });
+  }
+
+  /**
+   * Destello corto y nítido al inspeccionar o recoger un objeto.
+   */
+  playItemInspect() {
+    this._playTone({ type: 'sine', freqStart: 659.25, freqEnd: 659.25, duration: 0.11, gain: 0.065 });
+    this._playTone({ type: 'sine', freqStart: 987.77, freqEnd: 987.77, duration: 0.18, gain: 0.055, delay: 0.055 });
+  }
+
+  /**
    * Tintineo de cristal botánico en la botica o estantes de elixires.
    */
   playGlassClink() {

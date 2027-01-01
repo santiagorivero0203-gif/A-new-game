@@ -1318,6 +1318,7 @@ async function loadWorld(worldKey, options = {}) {
     const isInteriorSession = Boolean(interiorMeta || nextLevelData.isInterior);
     const isCaveSession = isInteriorSession && (worldKey.startsWith('cave_') || String(worldMeta.biome || '').startsWith('cave_'));
     _isCurrentWorldInterior = isInteriorSession;
+    stateManager.set('is_interior', isInteriorSession);
     CelSpriteAtlas.isDarkCave = isCaveSession;
     // En cuevas subterráneas o sótanos oscuros (`requiresTorch`) Santi enciende su antorcha automáticamente
     player.torchLit = Boolean(isCaveSession || nextLevelData.requiresTorch);

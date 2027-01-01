@@ -2255,6 +2255,9 @@ export class InteractableProp extends Entity {
       if (extraItemLabel && context?.uiManager?.pushRewardFeed) {
         context.uiManager.pushRewardFeed({ id: 'chest_gear', label: extraItemLabel, text: 'Equipado', accent: '#38BDF8' });
       }
+      if (context?.audioManager && typeof context.audioManager.playChestOpen === 'function') {
+        context.audioManager.playChestOpen();
+      }
       if (context?.audioManager && typeof context.audioManager.playZeldaItemFanfare === 'function') {
         context.audioManager.playZeldaItemFanfare('chest');
       } else if (context?.audioManager && typeof context.audioManager.playHeal === 'function') {
