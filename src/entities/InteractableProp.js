@@ -1465,9 +1465,6 @@ export class InteractableProp extends Entity {
   interact(stateManager, context = null) {
     const player = stateManager ? stateManager.get('player') : null;
     const spec = getInteractableSpec(this.propType);
-    if (player && typeof player.triggerInteractionPose === 'function' && spec.playerPose) {
-      player.triggerInteractionPose(spec.playerPose, spec.durationSec || 0.55);
-    }
     if (context?.propAnimator && spec.propAnim) {
       context.propAnimator.trigger(this, spec.propAnim, spec.durationSec || 0.45);
     }
@@ -3508,6 +3505,21 @@ export class InteractableProp extends Entity {
     else if (this.propType === 'dungeon_seal_altar') action = this.isConsumed ? 'SELLADO' : 'PRUEBA';
     else if (this.propType === 'treasure_chest') action = this.isConsumed ? 'ABIERTO' : (isTouch ? 'COFRE' : 'ABRIR COFRE');
     else if (this.propType === 'door_portal') action = this.returnToExterior ? 'SALIR' : 'ENTRAR';
+    else if (this.propType === 'stairs_portal') action = this.stairDirection === 'down' ? 'BAJAR' : 'SUBIR';
+    else if (this.propType === 'quench_trough') action = 'TEMPLAR';
+    else if (this.propType === 'alchemy_alembic') action = 'DESTILAR';
+    else if (this.propType === 'herb_drying_rack') action = 'HIERBAS';
+    else if (this.propType === 'mortar_station') action = 'MOLER';
+    else if (this.propType === 'elixir_shelf') action = 'ELIXIRES';
+    else if (this.propType === 'inn_counter') action = 'POSADA';
+    else if (this.propType === 'inn_hearth_pot') action = 'CALDERO';
+    else if (this.propType === 'rumor_board') action = 'RUMORES';
+    else if (this.propType === 'cartography_table') action = 'MAPA';
+    else if (this.propType === 'monument_rubbing_desk') action = 'CALCAR';
+    else if (this.propType === 'astrolabe_stand') action = 'ASTROLABIO';
+    else if (this.propType === 'mineral_vein') action = this.isConsumed ? 'AGOTADA' : 'MINAR';
+    else if (this.propType === 'wall_sconce') action = 'ANTORCHA';
+    else if (this.propType === 'reading_lectern' || this.propType === 'tall_bookshelf') action = 'LEER';
     else if (this.propType === 'world_portal') action = this._isPortalSealed ? 'SELLADO' : this.worldLabel.toUpperCase();
     const label = `${prefix} ${action}`;
     const by = Math.round(topY - 17 + Math.sin(this.animClock * 1.6) * 2);
@@ -3567,7 +3579,7 @@ export class InteractableProp extends Entity {
       }
     }
     if (this.playerNearby && this.label) {
-      this._drawCompactPrompt(ctx, x + this.width * 0.5, y - 14, `[E] ${this.label}`);
+      this._drawPromptBadge(ctx, x + this.width * 0.5, y - 8);
     }
   }
 }

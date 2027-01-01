@@ -938,6 +938,22 @@ const _combatFocusCache = { x: 0, y: 0 };
  * @param {Object} levelData
  * @param {string} biomeKey
  */
+/**
+ * Determina en Zero-GC si `playerLight` debe estar encendida (solo antorcha, cuevas/interiores oscuros o noche/eclipse exterior).
+ * @param {Object|null} levelData
+ * @param {boolean} isInterior
+ * @param {Object|null} phaseInfo
+ * @returns {boolean}
+ */
+function _shouldEnablePlayerLight(levelData, isInterior, phaseInfo) {
+  if (!player) return false;
+  if (player.torchLit) return true;
+  if (CelSpriteAtlas.isDarkCave) return true;
+  if (levelData && levelData.requiresTorch) return true;
+  if (isInterior) return false;
+  return Boolean(phaseInfo && (phaseInfo.isNight || phaseInfo.isEclipse));
+}
+
 function syncWorldLights(levelData, biomeKey) {
   lightManager.clearLights();
   const profileId = levelData.atmosphereProfileId || levelData.biome || biomeKey;
@@ -954,8 +970,8 @@ function syncWorldLights(levelData, biomeKey) {
   if (Array.isArray(levelData.windowShafts) && levelData.windowShafts.length > 0) {
     lightManager.setWindowShafts(levelData.windowShafts);
   }
-  // En interiores bien iluminados sin antorcha no se apila playerLight (evita manchas quemadas)
-  playerLight.disabled = Boolean(isInt && !levelData.requiresTorch && !player.torchLit);
+  // Luz del jugador estrictamente en lugares oscuros (antorcha, cuevas, requiresTorch o noche/eclipse exterior)
+  playerLight.disabled = !_shouldEnablePlayerLight(levelData, isInt, worldClock ? worldClock.getPhaseInfo() : null);
   _activePlayerLightRef = lightManager.addLight(playerLight) || null;
 
   if (Array.isArray(levelData.lights) && levelData.lights.length > 0) {
@@ -2052,8 +2068,9 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
     if (enteredRoom && uiManager && typeof uiManager.showSubRegionBanner === 'function') {
       uiManager.showSubRegionBanner(enteredRoom.name, currentWorldMeta?.name || 'INTERIOR');
     }
-    playerLight.disabled = Boolean(!currentLevelData?.requiresTorch && !player.torchLit);
   }
+  const currentPhaseInfo = worldClock ? worldClock.getPhaseInfo() : null;
+  playerLight.disabled = !_shouldEnablePlayerLight(currentLevelData, _isCurrentWorldInterior, currentPhaseInfo);
   minimapRenderer.revealIfMovedTile(_playerCenterCache.x, _playerCenterCache.y, 7);
   playerLight.x = _playerCenterCache.x;
   playerLight.y = _playerCenterCache.y;
@@ -2070,9 +2087,9 @@ function update(deltaTime, rawDeltaTime = deltaTime) {
     playerLight.flickerSpeed = 1.6;
   } else {
     playerLight.color = POWER_LIGHT_COLORS[equippedPower] || '#38bdf8';
-    playerLight.radius = 140;
-    playerLight.intensity = 0.75;
-    playerLight.flickerSpeed = 2.0;
+    playerLight.radius = 112;
+    playerLight.intensity = 0.52;
+    playerLight.flickerSpeed = 1.8;
   }
   _syncPlayerLightRef();
 
@@ -2224,12 +2241,14 @@ function render(deltaTime) {
 // 8. Inicialización del Motor en Pantalla de Título (STATE_MENU) con CERO bucles activos y CERO pre-carga
 engine = new Engine(update, render);
 overlayController.bind({ engine, stateManager, inputManager, uiManager });
-// Restaura el contexto 2D si un fotograma falló a mitad de dibujado (pila save/restore desbalanceada)
+// Restaura el estado del contexto 2D si un fotograma falló sin borrar el lienzo a negro sólido
 engine.onFrameError = () => {
   const ctx = renderer && renderer.ctx;
   if (!ctx) return;
-  if (typeof ctx.reset === 'function') ctx.reset();
-  else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.imageSmoothingEnabled = false;
 };
 cinematicManager.onWake = () => {
   if (typeof engine !== 'undefined' && engine) engine.resume();

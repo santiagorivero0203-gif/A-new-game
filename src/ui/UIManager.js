@@ -1140,6 +1140,7 @@ export class UIManager {
       this._lastTouchShow = false;
       this._lastRadialOpen = false;
     }
+    this._syncCompassVisibility(null);
   }
 
   /**
@@ -1272,24 +1273,52 @@ export class UIManager {
   }
 
   /**
+   * Sincroniza la visibilidad contextual de la brújula superior sin generar basura en memoria.
+   * Se oculta en interiores, diálogos, tutoriales, modales y banners para evitar solapamientos.
+   * @param {import('../core/StateManager.js').StateManager|null} stateManager
+   * @private
+   */
+  _syncCompassVisibility(stateManager) {
+    if (!this.objectiveTracker || typeof document === 'undefined') return;
+    const isVisibleById = (id) => {
+      const el = document.getElementById(id);
+      return Boolean(el && !el.classList.contains('hidden'));
+    };
+    const isInterior = Boolean(stateManager ? stateManager.get('is_interior') : this._lastIsInterior);
+    if (stateManager) this._lastIsInterior = isInterior;
+    const body = document.body;
+    const showcaseOpen = Boolean(body && body.classList.contains('showcase-active'));
+    const tutorialClassOpen = Boolean(body && body.classList.contains('tutorial-active'));
+    const sanctuaryOpen = Boolean(this.sanctuaryModal && !this.sanctuaryModal.classList.contains('hidden'));
+    const hordeBannerOpen = Boolean(this.hordeBanner && !this.hordeBanner.classList.contains('hidden'));
+    const shouldHideCompass =
+      isInterior ||
+      this._dialogueVisible ||
+      showcaseOpen ||
+      tutorialClassOpen ||
+      sanctuaryOpen ||
+      hordeBannerOpen ||
+      isVisibleById('object-action-modal') ||
+      isVisibleById('tutorial-guide-overlay') ||
+      isVisibleById('world-map-modal') ||
+      isVisibleById('artisan-shop-modal') ||
+      isVisibleById('hud-subregion-banner');
+
+    if (this._lastCompassHidden !== shouldHideCompass) {
+      this._lastCompassHidden = shouldHideCompass;
+      this.objectiveTracker.classList.toggle('is-compass-hidden', shouldHideCompass);
+    }
+  }
+
+  /**
    * Actualiza el Rumbo de Misión del Nivel Introductorio y el Tracker/Banner de Hordas Opcionales.
    * @param {import('../core/StateManager.js').StateManager} stateManager
    */
   updateHordeHUD(stateManager) {
     if (!stateManager) return;
 
-    // 0. Visibilidad contextual de la brújula superior: se oculta en interiores, diálogos, tutoriales y menús de objeto
-    if (this.objectiveTracker) {
-      const isInterior = Boolean(stateManager.get('is_interior'));
-      const oamOpen = Boolean(document.getElementById('object-action-modal') && !document.getElementById('object-action-modal').classList.contains('hidden'));
-      const tutOpen = Boolean(document.getElementById('tutorial-guide-overlay') && !document.getElementById('tutorial-guide-overlay').classList.contains('hidden'));
-      const showcaseOpen = document.body.classList.contains('showcase-active');
-      const shouldHideCompass = isInterior || this._dialogueVisible || oamOpen || tutOpen || showcaseOpen;
-      if (this._lastCompassHidden !== shouldHideCompass) {
-        this._lastCompassHidden = shouldHideCompass;
-        this.objectiveTracker.classList.toggle('is-compass-hidden', shouldHideCompass);
-      }
-    }
+    // 0. Visibilidad contextual de la brújula superior
+    this._syncCompassVisibility(stateManager);
 
     // 1. Rumbo / Objetivo Activo del Nivel y Brújula Funcional estilo God of War Ragnarök
     const rawObjective = stateManager.get('level_objective') || 'Explora el Claro del Santuario';

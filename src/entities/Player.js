@@ -7,7 +7,6 @@ import { EtherAbility } from '../combat/EtherAbility.js';
 import { PLAYER_STATS } from '../data/PlayerStats.js';
 import { KEYBINDINGS } from '../core/InputManager.js';
 import { CelSpriteAtlas } from '../render/CelSpriteAtlas.js';
-import { getSantiInteractionSprite } from '../render/InteriorSpriteAtlas.js';
 
 /**
  * @module Player
@@ -189,15 +188,14 @@ export class Player extends Entity {
   }
 
   /**
-   * Activa una de las 5 poses de micro-interacción de Santi sobre el lienzo del mundo.
-   * @param {'interact_reach'|'kneel_tend'|'pull_heavy'|'inspect_weapon'|'sketch_journal'} pose
-   * @param {number} [durationSec=0.6]
+   * Mantenido por compatibilidad de firma: deshabilitado para conservar siempre el sprite real de Santi
+   * (evita el cambio momentáneo al sprite gris de interacción).
+   * @param {'interact_reach'|'kneel_tend'|'pull_heavy'|'inspect_weapon'|'sketch_journal'} _pose
+   * @param {number} [_durationSec=0.6]
    */
-  triggerInteractionPose(pose, durationSec = 0.6) {
-    if (!pose) return;
-    this.interactionPose = pose;
-    this.interactionPoseDuration = Math.max(0.25, durationSec);
-    this.interactionPoseTimer = this.interactionPoseDuration;
+  triggerInteractionPose(_pose, _durationSec = 0.6) {
+    this.interactionPose = null;
+    this.interactionPoseTimer = 0;
   }
 
   /**
@@ -2008,15 +2006,6 @@ export class Player extends Entity {
     }
 
     const elevLiftY = -Math.round((Math.max(1, this.visualElevation || 1) - 1) * 10);
-
-    if (this.interactionPose) {
-      const fIdx = Math.floor(this.animClock * 6) & 3;
-      const poseSpr = getSantiInteractionSprite(this.interactionPose, fIdx, this.facing, this.activeSwordTint || '#38BDF8');
-      if (poseSpr) {
-        ctx.drawImage(poseSpr, Math.round(this.pos.x), Math.round(this.pos.y - 4 + elevLiftY));
-        return;
-      }
-    }
 
     if (elevLiftY !== 0) {
       ctx.save();
